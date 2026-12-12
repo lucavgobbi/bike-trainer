@@ -53,3 +53,30 @@ test('slider resets and re-sends for a replaced trainer; a refused send can be r
   await act(async () => { fireEvent.pointerUp(screen.getByLabelText('Grade')) })
   expect(spy).toHaveBeenCalledWith(5)
 })
+
+test('grade is sent when the drag ends outside the slider (lost capture / cancel), once', async () => {
+  const trainer = new SimTrainer()
+  await trainer.connect()
+  const spy = vi.spyOn(trainer, 'setSimulation')
+  useLiveStore.getState().attach(trainer)
+  render(<TrainerControls />)
+  const slider = screen.getByLabelText('Grade')
+
+  fireEvent.pointerDown(slider)
+  fireEvent.change(slider, { target: { value: '7' } })
+  await act(async () => {
+    fireEvent.pointerUp(slider)
+    fireEvent.lostPointerCapture(slider)
+  })
+  expect(spy).toHaveBeenCalledTimes(1)
+
+  fireEvent.change(slider, { target: { value: '3' } })
+  await act(async () => { fireEvent.pointerCancel(slider) })
+  expect(spy).toHaveBeenCalledTimes(2)
+  expect(spy).toHaveBeenLastCalledWith(3)
+
+  // Only lostpointercapture fires (release outside, no pointerup on the slider).
+  fireEvent.change(slider, { target: { value: '4' } })
+  await act(async () => { fireEvent.lostPointerCapture(slider) })
+  expect(spy).toHaveBeenLastCalledWith(4)
+})

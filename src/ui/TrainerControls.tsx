@@ -13,6 +13,7 @@ export default function TrainerControls() {
   const [grade, setGrade] = useState(0)
   // Tied to the trainer instance, so a detached/replaced trainer never inherits it.
   const lastSent = useRef<{ trainer: unknown; grade: number } | null>(null)
+  const pending = useRef<{ trainer: unknown; grade: number } | null>(null)
   const [prevTrainer, setPrevTrainer] = useState(trainer)
   if (prevTrainer !== trainer) {
     setPrevTrainer(trainer)
@@ -28,10 +29,19 @@ export default function TrainerControls() {
     const t = trainer as TrainerDevice
     const last = lastSent.current
     if (last && last.trainer === t && last.grade === value) return
+    const p = pending.current
+    if (p && p.trainer === t && p.grade === value) return // same release reported twice
+    const mine = { trainer: t, grade: value }
+    pending.current = mine
     // Record only after success, so a refused send can be retried at the same value.
-    t.setSimulation(value).then(() => {
-      lastSent.current = { trainer: t, grade: value }
-    }, swallow)
+    t.setSimulation(value).then(
+      () => {
+        lastSent.current = mine
+      },
+      swallow,
+    ).finally(() => {
+      if (pending.current === mine) pending.current = null
+    })
   }
 
   const sendWatts = () => {
@@ -53,7 +63,11 @@ export default function TrainerControls() {
           type="range" min={-10} max={20} step={0.5} value={grade} disabled={!enabled}
           aria-label="Grade"
           onChange={(e) => setGrade(Number(e.target.value))}
+          // Capture the pointer so a release outside the slider still ends the drag here.
+          onPointerDown={(e) => e.currentTarget.setPointerCapture?.(e.pointerId)}
           onPointerUp={(e) => sendGrade(Number(e.currentTarget.value))}
+          onPointerCancel={(e) => sendGrade(Number(e.currentTarget.value))}
+          onLostPointerCapture={(e) => sendGrade(Number(e.currentTarget.value))}
           onKeyUp={(e) => {
             if (VALUE_KEYS.has(e.key)) sendGrade(Number(e.currentTarget.value))
           }}
