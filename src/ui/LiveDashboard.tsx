@@ -3,7 +3,9 @@ import { useLiveStore } from '../state/liveStore'
 import { selectDisplayMetrics, type DisplayMetric } from '../state/metrics'
 import { selectRideMode } from '../state/liveStore'
 import { useThrottled } from '../state/useThrottled'
+import { useSettingsStore } from '../state/settingsStore'
 import MetricTile from './MetricTile'
+import { kmhToSpeed, speedUnit } from './units'
 
 /** Flat primitives, so the throttled shallow comparison only re-renders on real changes. */
 function selectDashboard(s: ReturnType<typeof useLiveStore.getState>) {
@@ -33,13 +35,19 @@ const metric = (value: number | null, sourceName: string | null): DisplayMetric 
 
 export default function LiveDashboard() {
   const d = useThrottled(selectDashboard)
+  const system = useSettingsStore((s) => s.unitSystem)
   return (
     <section aria-label="Live metrics">
       <div className="mode">Mode: <strong>{d.mode ? d.mode.toUpperCase() : '—'}</strong></div>
       <div className="tiles">
         <MetricTile label="Power" unit="W" metric={metric(d.pv, d.ps)} />
         <MetricTile label="Cadence" unit="rpm" metric={metric(d.cv, d.cs)} />
-        <MetricTile label="Speed" unit="km/h" metric={metric(d.sv, d.ss)} />
+        <MetricTile
+          label="Speed"
+          unit={speedUnit(system)}
+          decimals={1}
+          metric={metric(d.sv === null ? null : kmhToSpeed(d.sv, system), d.ss)}
+        />
         <MetricTile label="Heart rate" unit="bpm" metric={metric(d.hv, d.hs)} />
       </div>
     </section>
