@@ -3,6 +3,7 @@ import BrowserNotice from './BrowserNotice'
 import ByteInspector from './ByteInspector'
 import DevicePanel from './DevicePanel'
 import LiveDashboard from './LiveDashboard'
+import RoutePanel from './RoutePanel'
 import SettingsPanel from './SettingsPanel'
 import SimControls from './SimControls'
 import TrainerControls from './TrainerControls'
@@ -16,6 +17,7 @@ export default function App() {
       <DevicePanel />
       <TrainerControls />
       <SimControls />
+      <RoutePanel />
       <SettingsPanel />
       <ByteInspector />
     </main>
