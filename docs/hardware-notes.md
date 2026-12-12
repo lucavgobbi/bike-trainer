@@ -3,7 +3,9 @@
 Setup: Wahoo app closed. Run `npm run dev`, open `http://localhost:5173/bike-trainer/` in Chrome.
 Fill in each result field, then share this file.
 
-Date: ____  Chrome version: ____  OS: ____
+Date: 2026-12-12  Chrome version: ____  OS: ____
+
+**Owner summary (2026-12-12):** the app works with the real hardware and connects to the devices. Per Task 10 Step 3, FTMS control is treated as working, so milestone 2 (route mode core) proceeds without a Wahoo-proprietary-control task. Per-item details below can still be filled in.
 
 ## 1. Trainer pairing
 Click **Pair** on the Trainer row. The KICKR CORE 2 appears in the picker and connects.
