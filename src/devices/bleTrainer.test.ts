@@ -17,7 +17,7 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 /** Feature: SIM + ERG supported. Range 0–2000 W step 1. Control Point answers every op with `result`. */
-function makeFake(result = 0x01): FakeDevice {
+function makeFake(result = 0x01, startResult = result): FakeDevice {
   return createFakeDevice({
     name: 'KICKR CORE 2',
     services: {
@@ -26,15 +26,15 @@ function makeFake(result = 0x01): FakeDevice {
         [SUPPORTED_POWER_RANGE]: { value: [0x00, 0x00, 0xd0, 0x07, 0x01, 0x00] },
         [INDOOR_BIKE_DATA]: {},
         [FTMS_CONTROL_POINT]: {
-          onWrite: (bytes, ch) => ch.notify([0x80, bytes[0], result]),
+          onWrite: (bytes, ch) => ch.notify([0x80, bytes[0], bytes[0] === 0x07 ? startResult : result]),
         },
       },
     },
   })
 }
 
-function setup(result = 0x01) {
-  const fake = makeFake(result)
+function setup(result = 0x01, startResult = result) {
+  const fake = makeFake(result, startResult)
   const log = new ByteLog()
   const trainer = new BleTrainer(fake, log)
   const cp = fake.ch(FTMS_SERVICE, FTMS_CONTROL_POINT)
@@ -152,4 +152,17 @@ test('disconnect() does not trigger a reconnect', async () => {
   await vi.advanceTimersByTimeAsync(60000)
   expect(fake.gatt.connectCount).toBe(1)
   expect(trainer.status).toBe('disconnected')
+})
+
+test('rejected Start/Resume is logged, raises no control error, and the stored command is re-sent', async () => {
+  const { log, trainer, cp } = setup(0x01, 0x04)
+  const errors: ControlPointError[] = []
+  trainer.onControlError((e) => errors.push(e))
+  await trainer.setTargetPower(200) // stored before control is established
+  await trainer.connect()
+  expect(errors).toEqual([])
+  expect(trainer.status).toBe('connected')
+  expect(cp.writes).toEqual([[0x00], [0x07], [0x05, 0xc8, 0x00]])
+  expect(trainer.controlMode).toBe('erg')
+  expect(log.entries().some((e) => e.decoded?.includes('start/resume rejected (failed)'))).toBe(true)
 })

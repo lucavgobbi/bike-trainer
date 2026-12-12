@@ -89,6 +89,18 @@ export abstract class BleDevice {
     })
   }
 
+  /** A log line with no packet bytes (e.g. a rejected command that was tolerated). */
+  protected logNote(uuid: number, decoded: string): void {
+    this.log.add({
+      t: Date.now(),
+      device: this.name,
+      direction: 'in',
+      characteristic: characteristicName(uuid),
+      hex: '',
+      decoded,
+    })
+  }
+
   /** Read a characteristic and log the bytes. */
   protected async read(
     service: BluetoothRemoteGATTService,

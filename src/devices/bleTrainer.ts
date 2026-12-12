@@ -142,7 +142,13 @@ export class BleTrainer extends BleDevice implements TrainerDevice {
     // it must not fail the connection itself.
     try {
       await this.queue.send(encodeRequestControl())
-      await this.queue.send(encodeStartOrResume())
+      try {
+        await this.queue.send(encodeStartOrResume())
+      } catch (e) {
+        // Trainers may reject Start/Resume when already started: note it and carry on.
+        if (!(e instanceof ControlPointError) || !this.device.gatt?.connected) throw e
+        this.logNote(FTMS_CONTROL_POINT, `start/resume rejected (${e.result}), continuing`)
+      }
       this.controlReady = true
       if (this.lastCommand) await this.send(this.lastCommand)
     } catch (e) {
