@@ -37,3 +37,6 @@ pnpm-debug.log*
 # Local test data (personal GPX routes, exported rides)
 *.fit
 local-data/
+
+# oh-my-captain tracing
+.oh-my-captain/
