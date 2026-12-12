@@ -30,6 +30,7 @@ export class GradeSender {
 
   /** Baseline: send 0% (puts the trainer in SIM mode and lets a steep start ease in). */
   begin(nowMs: number): Promise<boolean> {
+    if (this.inFlight) return this.inFlight // one write at a time: share the pending one
     if (this.trainer.status !== 'connected') return Promise.resolve(false)
     return this.send(0, nowMs)
   }

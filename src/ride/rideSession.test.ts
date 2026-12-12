@@ -65,6 +65,17 @@ describe('RideSession', () => {
     await session.stop()
   })
 
+  it('ride start writes the 0% baseline exactly once', async () => {
+    const t = new RecTrainer()
+    await t.connect()
+    const { session } = setup({ trainer: () => t })
+    await session.start()
+    expect(t.calls).toEqual([0])
+    await run(500)
+    expect(t.calls.filter((g) => g === 0).length).toBe(1)
+    await session.stop()
+  })
+
   it('difficulty 50 halves the trainer grade but not the avatar grade', async () => {
     const t = new RecTrainer()
     await t.connect()

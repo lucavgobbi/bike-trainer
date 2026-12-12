@@ -48,11 +48,12 @@ export class RideSession {
     if (this.status !== 'idle') return
     this.status = 'riding'
     this.last = this.deps.now()
-    this.syncTrainer()
+    // syncTrainer owns the 0% baseline. begin() never rejects; a false result (trainer not ready)
+    // is retried by update().
+    const baseline = this.syncTrainer()
     this.timer = setInterval(() => this.tick(), TICK_MS)
     this.publish()
-    // begin() never rejects; a false result (trainer not ready) is retried by update().
-    await this.sender?.begin(this.deps.now())
+    await baseline
     this.publish()
   }
 
@@ -80,12 +81,12 @@ export class RideSession {
   }
 
   /** A sender for the trainer that is attached now; none when there is no usable trainer. */
-  private syncTrainer(): void {
+  private syncTrainer(): Promise<boolean> | null {
     const t = this.deps.getTrainer()
-    if (t === this.senderTrainer) return
+    if (t === this.senderTrainer) return null
     this.senderTrainer = t
     this.sender = t ? new GradeSender(t) : null
-    if (this.sender) void this.sender.begin(this.deps.now())
+    return this.sender ? this.sender.begin(this.deps.now()) : null
   }
 
   private tick(): void {

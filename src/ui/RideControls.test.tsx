@@ -96,3 +96,23 @@ test('imperial units show mi and mph during a ride', async () => {
   expect(within(tileOf('Distance · Ride physics')).getByText('mi')).toBeInTheDocument()
   expect(within(tileOf('Speed · Ride physics')).getByText('mph')).toBeInTheDocument()
 })
+
+test('mid-ride the profile keeps the ridden route and route changes are disabled', async () => {
+  await attachSims()
+  render(<App />)
+  await click('Ride demo route')
+  await click('Start')
+  await advance(2000)
+  const before = document.querySelector('.ep-line')?.getAttribute('d')
+  act(() => {
+    useRouteSelection.getState().select({
+      ...useRouteSelection.getState().route!,
+      samples: useRouteSelection.getState().route!.samples.slice(0, 5),
+      lengthM: 40,
+      name: 'Other',
+    })
+  })
+  expect(document.querySelector('.ep-line')?.getAttribute('d')).toBe(before)
+  expect(screen.getByRole('button', { name: 'Ride demo route' })).toBeDisabled()
+  expect(document.querySelector('input[type="file"]')).toBeDisabled()
+})

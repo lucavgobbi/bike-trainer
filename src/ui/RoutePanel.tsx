@@ -12,15 +12,19 @@ import { formatDistance, formatElevation } from './units'
 
 /** The selected route's elevation profile, with the rider marker while a ride exists. */
 export function RouteProfile() {
-  const route = useRouteSelection((s) => s.route)
+  const selected = useRouteSelection((s) => s.route)
+  const rideRoute = useRideStore((s) => s.route)
   const system = useSettingsStore((s) => s.unitSystem)
   const status = useRideStore((s) => s.snapshot.status)
   const distanceM = useRideStore((s) => s.snapshot.distanceM)
+  // The ride keeps its own route until reset, whatever is selected meanwhile.
+  const riding = status !== 'idle' && rideRoute !== null
+  const route = riding ? rideRoute : selected
   if (!route) return null
   return (
     <ElevationProfile
       route={route}
-      positionM={status === 'idle' ? null : distanceM}
+      positionM={riding ? distanceM : null}
       formatDistance={(m) => formatDistance(m, system)}
       formatElevation={(m) => formatElevation(m, system)}
     />
@@ -45,6 +49,7 @@ export default function RoutePanel({ library, showProfile = true }: { library?: 
   const [routes, setRoutes] = useState<RouteSummary[]>([])
   const [storageOk, setStorageOk] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const rideActive = useRideStore((s) => s.snapshot.status === 'riding' || s.snapshot.status === 'paused')
   const [confirmId, setConfirmId] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
@@ -110,9 +115,9 @@ export default function RoutePanel({ library, showProfile = true }: { library?: 
       <h2>Route</h2>
       <div className="route-actions">
         <label>
-          Load GPX file <input type="file" accept=".gpx" onChange={onFile} />
+          Load GPX file <input type="file" accept=".gpx" onChange={onFile} disabled={rideActive} />
         </label>
-        <button type="button" onClick={() => select(buildRoute('Demo route', demoRoutePoints()))}>
+        <button type="button" disabled={rideActive} onClick={() => select(buildRoute('Demo route', demoRoutePoints()))}>
           Ride demo route
         </button>
       </div>
@@ -125,14 +130,15 @@ export default function RoutePanel({ library, showProfile = true }: { library?: 
               <span>
                 {r.name} · {formatDistance(r.lengthM, system)} · ↑ {formatElevation(r.ascentM, system)}
               </span>
-              <button type="button" onClick={() => void choose(r.id, r.name)}>Select</button>
-              <button type="button" onClick={() => void remove(r.id)}>
+              <button type="button" disabled={rideActive} onClick={() => void choose(r.id, r.name)}>Select</button>
+              <button type="button" disabled={rideActive} onClick={() => void remove(r.id)}>
                 {confirmId === r.id ? 'Confirm delete' : 'Delete'}
               </button>
             </li>
           ))}
         </ul>
       )}
+      {rideActive && <p className="setting-note">Stop the ride to change routes</p>}
       {selected && <p>Selected: <strong>{selected.name}</strong></p>}
       {selected && showProfile && <RouteProfile />}
     </section>
