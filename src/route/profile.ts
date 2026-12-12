@@ -22,23 +22,29 @@ function haversine(a: GpxPoint, b: GpxPoint): number {
 
 /** Fill missing elevations by linear interpolation over distance; the ends take the nearest known value. */
 function fillElevation(dist: number[], ele: (number | null)[]): number[] {
-  const known = ele.map((e, i) => (e === null ? -1 : i)).filter((i) => i >= 0)
-  const out: number[] = new Array(ele.length)
-  for (let i = 0; i < ele.length; i++) {
+  const n = ele.length
+  // Nearest known index before / after each point, in one pass each.
+  const prevKnown: number[] = new Array(n)
+  const nextKnown: number[] = new Array(n)
+  let last = -1
+  for (let i = 0; i < n; i++) {
+    if (ele[i] !== null) last = i
+    prevKnown[i] = last
+  }
+  last = -1
+  for (let i = n - 1; i >= 0; i--) {
+    if (ele[i] !== null) last = i
+    nextKnown[i] = last
+  }
+  const out: number[] = new Array(n)
+  for (let i = 0; i < n; i++) {
     const e = ele[i]
     if (e !== null) {
       out[i] = e
       continue
     }
-    let prev = -1
-    let next = -1
-    for (const k of known) {
-      if (k < i) prev = k
-      else {
-        next = k
-        break
-      }
-    }
+    const prev = prevKnown[i]
+    const next = nextKnown[i]
     if (prev < 0) out[i] = ele[next] as number
     else if (next < 0) out[i] = ele[prev] as number
     else {
@@ -85,19 +91,28 @@ function despike(d: number[], e: number[]): void {
       break
     }
   }
-  // End points: a steep first/last segment followed by a gentle one.
-  if (n >= 3) {
+  // Ends: a run of 1…MAX_SPIKE_RUN bad points, then a steep step onto a gentle stretch.
+  fixHead(d, e)
+  const total = d[n - 1]
+  const rd = d.map((x) => total - x).reverse()
+  const re = [...e].reverse()
+  fixHead(rd, re)
+  re.reverse().forEach((v, k) => (e[k] = v))
+}
+
+/**
+ * First m (1…MAX_SPIKE_RUN) points are bad when the step m-1 → m is steep and the next segment is
+ * gentle. A real steep ramp keeps its steepness past point m, so it is left alone.
+ */
+function fixHead(d: number[], e: number[]): void {
+  const n = e.length
+  for (let m = 1; m <= MAX_SPIKE_RUN && m + 1 < n; m++) {
     if (
-      Math.abs(gradeBetween(d, e, 0, 1)) > SPIKE_GRADE_PCT &&
-      Math.abs(gradeBetween(d, e, 1, 2)) < SPIKE_GRADE_PCT / 2
+      Math.abs(gradeBetween(d, e, m - 1, m)) > SPIKE_GRADE_PCT &&
+      Math.abs(gradeBetween(d, e, m, m + 1)) < SPIKE_GRADE_PCT / 2
     ) {
-      e[0] = e[1]
-    }
-    if (
-      Math.abs(gradeBetween(d, e, n - 2, n - 1)) > SPIKE_GRADE_PCT &&
-      Math.abs(gradeBetween(d, e, n - 3, n - 2)) < SPIKE_GRADE_PCT / 2
-    ) {
-      e[n - 1] = e[n - 2]
+      for (let k = 0; k < m; k++) e[k] = e[m]
+      return
     }
   }
 }
@@ -176,6 +191,12 @@ export function buildRoute(name: string, points: GpxPoint[]): Route {
   })
 
   // 8.
+  let minEleM = Infinity
+  let maxEleM = -Infinity
+  for (const v of ele) {
+    if (v < minEleM) minEleM = v
+    if (v > maxEleM) maxEleM = v
+  }
   let ascentM = 0
   let descentM = 0
   for (let i = 1; i < ele.length; i++) {
@@ -190,8 +211,8 @@ export function buildRoute(name: string, points: GpxPoint[]): Route {
     samples,
     ascentM,
     descentM,
-    minEleM: Math.min(...ele),
-    maxEleM: Math.max(...ele),
+    minEleM,
+    maxEleM,
     hasElevation,
   }
 }

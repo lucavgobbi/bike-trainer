@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { useSettingsStore } from '../state/settingsStore'
 import './App.css'
 import BrowserNotice from './BrowserNotice'
 import ByteInspector from './ByteInspector'
@@ -11,6 +13,10 @@ import SimControls from './SimControls'
 import TrainerControls from './TrainerControls'
 
 export default function App() {
+  // Load saved settings once; until this finishes, saving is held back so defaults can't overwrite them.
+  useEffect(() => {
+    void useSettingsStore.getState().hydrate()
+  }, [])
   return (
     <main className="app">
       <h1>Bike Trainer</h1>

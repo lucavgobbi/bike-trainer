@@ -45,6 +45,20 @@ describe('buildRoute', () => {
   flatOut('dense run of three is removed', line(100, DENSE, at([50, 51, 52], 150)))
   flatOut('bad first point', line(21, SPARSE, at([0], 150)))
   flatOut('bad last point', line(21, SPARSE, at([20], 150)))
+  flatOut('bad first two points', line(21, SPARSE, at([0, 1], 150)))
+  flatOut('bad first three points', line(21, SPARSE, at([0, 1, 2], 150)))
+  flatOut('bad last two points', line(21, SPARSE, at([19, 20], 150)))
+  flatOut('bad last three points', line(21, SPARSE, at([18, 19, 20], 150)))
+  flatOut('dense bad tail of three', line(100, DENSE, at([97, 98, 99], 150)))
+  flatOut('dense bad head of two (dip)', line(100, DENSE, at([0, 1], 40)))
+
+  it('a very large route neither overflows the stack nor is slow (min/max, missing elevation)', () => {
+    const pts = line(250_000, DENSE, (i) => (i % 2 === 0 ? 100 + (i % 50) : null))
+    const r = buildRoute('big', pts)
+    expect(r.samples.length).toBeGreaterThan(200_000)
+    expect(r.minEleM).toBeLessThanOrEqual(r.maxEleM)
+    expect(Number.isFinite(r.minEleM)).toBe(true)
+  })
 
   it('keeps a real sparse crest', () => {
     const r = buildRoute('t', line(21, SPARSE, (i) => 100 + 8 * Math.min(i, 20 - i)))
