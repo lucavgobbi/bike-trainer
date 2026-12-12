@@ -210,6 +210,32 @@ describe('RideSession', () => {
     await session.stop()
   })
 
+  it('pause releases the trainer to 0% and resume ramps back without a jump', async () => {
+    const t = new RecTrainer()
+    await t.connect()
+    const { session, last } = setup({ trainer: () => t })
+    await session.start()
+    await run(10_000)
+    expect(t.gradePercent).toBeGreaterThan(2)
+    session.pause()
+    await run(10)
+    expect(t.gradePercent).toBe(0)
+    expect(last().trainerGradePct).toBe(0)
+    await run(5000)
+    expect(t.gradePercent).toBe(0)
+    session.resume()
+    let prev = 0
+    const writes = t.calls.length
+    for (let s = 0; s < 6; s++) {
+      await run(1000)
+      expect(t.gradePercent - prev).toBeLessThanOrEqual(2.0001)
+      prev = t.gradePercent
+    }
+    expect(t.calls.length).toBeGreaterThan(writes)
+    expect(t.gradePercent).toBeGreaterThan(0)
+    await session.stop()
+  })
+
   it('safety chain: a spike in the GPX never reaches the trainer', async () => {
     const t = new RecTrainer()
     await t.connect()

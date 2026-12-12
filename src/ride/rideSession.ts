@@ -60,6 +60,9 @@ export class RideSession {
     if (this.status !== 'riding') return
     this.status = 'paused'
     this.engine.pause()
+    // No resistance while stopped; resume() ramps back through the sender's normal rate limit.
+    const release = this.sender?.release()
+    void release?.then(() => this.publish())
     this.publish()
   }
 
