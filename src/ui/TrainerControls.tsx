@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import type { TrainerDevice } from '../devices/types'
+import { useRideStore } from '../ride/rideStore'
 import { useLiveStore } from '../state/liveStore'
+import { NOT_PERMITTED } from './controlErrors'
 
 const VALUE_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'])
-const NOT_PERMITTED = 'The trainer refused control. Close the Wahoo app or Zwift and reconnect.'
 
 export default function TrainerControls() {
   const trainer = useLiveStore((s) => s.devices.trainer)
@@ -20,7 +21,9 @@ export default function TrainerControls() {
     setGrade(0)
   }
   const [watts, setWatts] = useState(150)
-  const enabled = !!trainer && 'setSimulation' in trainer && status === 'connected'
+  const rideActive = useRideStore((s) => s.snapshot.status === 'riding' || s.snapshot.status === 'paused')
+  const canControl = !!trainer && 'setSimulation' in trainer && status === 'connected'
+  const enabled = canControl && !rideActive
 
   // Failures reject AND reach the store via onControlError; the store drives the alert.
   const swallow = () => {}
@@ -57,6 +60,7 @@ export default function TrainerControls() {
           <button onClick={() => useLiveStore.getState().clearControlError()} aria-label="Dismiss">✕</button>
         </div>
       )}
+      {rideActive && <p className="setting-note">A route ride is controlling the trainer</p>}
       <label className="control">
         <span>Grade: <strong>{grade.toFixed(1)}%</strong></span>
         <input

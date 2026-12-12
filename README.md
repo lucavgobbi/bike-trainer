@@ -13,6 +13,14 @@ Open <http://localhost:5173/bike-trainer/> in **Chrome** (or Edge). Web Bluetoot
 
 Close the Wahoo app (and Zwift etc.) first — the trainer accepts only one controlling connection.
 
+## Route mode
+
+1. Pair (or use simulated) trainer and power meter.
+2. Load a GPX file (stored in your browser only) or click **Ride demo route**.
+3. Press **Start**. Speed comes from your power (ride physics) and the trainer's resistance follows the route grade, eased and limited to −10%…+20%.
+
+Close the Wahoo app first, and keep the tab visible: a hidden tab throttles timers and the ride effectively pauses.
+
 ## Scripts
 
 - `npm test` — unit tests (Vitest)

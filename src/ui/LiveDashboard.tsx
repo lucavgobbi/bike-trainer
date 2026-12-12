@@ -3,12 +3,15 @@ import { useLiveStore } from '../state/liveStore'
 import { selectDisplayMetrics, type DisplayMetric } from '../state/metrics'
 import { selectRideMode } from '../state/liveStore'
 import { useThrottled } from '../state/useThrottled'
+import { useRideStore } from '../ride/rideStore'
 import { useSettingsStore } from '../state/settingsStore'
 import MetricTile from './MetricTile'
 import { kmhToSpeed, speedUnit } from './units'
 
 /** Flat primitives, so the throttled shallow comparison only re-renders on real changes. */
 function selectDashboard(s: ReturnType<typeof useLiveStore.getState>) {
+  const ride = useRideStore.getState().snapshot
+  const rideActive = ride.status === 'riding' || ride.status === 'paused'
   const m = selectDisplayMetrics({
     latest: s.latest,
     names: {
@@ -19,9 +22,10 @@ function selectDashboard(s: ReturnType<typeof useLiveStore.getState>) {
     mode: selectRideMode(s),
     preferredPowerSource: s.preferredPowerSource,
     now: Date.now(),
+    virtualSpeedKmh: rideActive ? ride.speedMs * 3.6 : null,
   })
   const trainer = s.devices.trainer
-  const mode = (trainer as Partial<TrainerDevice> | undefined)?.controlMode ?? null
+  const mode = rideActive ? 'sim' : ((trainer as Partial<TrainerDevice> | undefined)?.controlMode ?? null)
   return {
     pv: m.power.value, ps: m.power.sourceName,
     cv: m.cadence.value, cs: m.cadence.sourceName,

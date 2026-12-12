@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ChangeEvent } from 'react'
 import { demoRoutePoints } from '../route/demo'
 import { GpxError, parseGpx } from '../route/gpx'
+import { useRideStore } from '../ride/rideStore'
 import { buildRoute, RouteError } from '../route/profile'
 import { useRouteSelection } from '../route/selection'
 import { useSettingsStore } from '../state/settingsStore'
@@ -8,6 +9,23 @@ import { StorageError } from '../storage/idb'
 import { RouteLibrary, type RouteSummary } from '../storage/routeLibrary'
 import { ElevationProfile } from './ElevationProfile'
 import { formatDistance, formatElevation } from './units'
+
+/** The selected route's elevation profile, with the rider marker while a ride exists. */
+export function RouteProfile() {
+  const route = useRouteSelection((s) => s.route)
+  const system = useSettingsStore((s) => s.unitSystem)
+  const status = useRideStore((s) => s.snapshot.status)
+  const distanceM = useRideStore((s) => s.snapshot.distanceM)
+  if (!route) return null
+  return (
+    <ElevationProfile
+      route={route}
+      positionM={status === 'idle' ? null : distanceM}
+      formatDistance={(m) => formatDistance(m, system)}
+      formatElevation={(m) => formatElevation(m, system)}
+    />
+  )
+}
 
 let defaultLibrary: RouteLibrary | null = null
 const getDefaultLibrary = () => (defaultLibrary ??= new RouteLibrary())
@@ -19,7 +37,7 @@ const messageOf = (e: unknown) =>
     ? e.message
     : 'Something went wrong with this route'
 
-export default function RoutePanel({ library }: { library?: RouteLibrary }) {
+export default function RoutePanel({ library, showProfile = true }: { library?: RouteLibrary; showProfile?: boolean }) {
   const lib = library ?? getDefaultLibrary()
   const system = useSettingsStore((s) => s.unitSystem)
   const selected = useRouteSelection((s) => s.route)
@@ -115,17 +133,8 @@ export default function RoutePanel({ library }: { library?: RouteLibrary }) {
           ))}
         </ul>
       )}
-      {selected && (
-        <>
-          <p>Selected: <strong>{selected.name}</strong></p>
-          <ElevationProfile
-            route={selected}
-            positionM={null}
-            formatDistance={(m) => formatDistance(m, system)}
-            formatElevation={(m) => formatElevation(m, system)}
-          />
-        </>
-      )}
+      {selected && <p>Selected: <strong>{selected.name}</strong></p>}
+      {selected && showProfile && <RouteProfile />}
     </section>
   )
 }
