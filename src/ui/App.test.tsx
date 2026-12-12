@@ -10,6 +10,11 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+test('renders the app heading', () => {
+  render(<App />)
+  expect(screen.getByRole('heading', { name: 'Bike Trainer' })).toBeInTheDocument()
+})
+
 test('without Web Bluetooth: notice shown, Pair disabled, simulated enabled', () => {
   vi.stubGlobal('navigator', { ...navigator, bluetooth: undefined })
   render(<App />)

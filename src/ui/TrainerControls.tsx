@@ -11,17 +11,29 @@ export default function TrainerControls() {
   const error = useLiveStore((s) => s.lastControlError)
   const errorResult = useLiveStore((s) => s.lastControlErrorResult)
   const [grade, setGrade] = useState(0)
-  const lastSentGrade = useRef<number | null>(null)
+  // Tied to the trainer instance, so a detached/replaced trainer never inherits it.
+  const lastSent = useRef<{ trainer: unknown; grade: number } | null>(null)
+  const [prevTrainer, setPrevTrainer] = useState(trainer)
+  if (prevTrainer !== trainer) {
+    setPrevTrainer(trainer)
+    setGrade(0)
+  }
   const [watts, setWatts] = useState(150)
   const enabled = !!trainer && 'setSimulation' in trainer && status === 'connected'
 
   // Failures reject AND reach the store via onControlError; the store drives the alert.
   const swallow = () => {}
   const sendGrade = (value: number) => {
-    if (!enabled || value === lastSentGrade.current) return
-    lastSentGrade.current = value
-    ;(trainer as TrainerDevice).setSimulation(value).catch(swallow)
+    if (!enabled) return
+    const t = trainer as TrainerDevice
+    const last = lastSent.current
+    if (last && last.trainer === t && last.grade === value) return
+    // Record only after success, so a refused send can be retried at the same value.
+    t.setSimulation(value).then(() => {
+      lastSent.current = { trainer: t, grade: value }
+    }, swallow)
   }
+
   const sendWatts = () => {
     if (enabled) (trainer as TrainerDevice).setTargetPower(watts).catch(swallow)
   }
