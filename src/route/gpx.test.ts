@@ -45,6 +45,11 @@ describe('parseGpx', () => {
     expect(parseGpx(xml, 'f').points).toEqual([{ lat: 1, lon: 1, eleM: null }])
   })
 
+  it('skips points with empty or whitespace coordinates instead of reading them as 0', () => {
+    const xml = '<gpx><trk><trkseg><trkpt lat="" lon=" "/><trkpt lat="1" lon="1"/></trkseg></trk></gpx>'
+    expect(parseGpx(xml, 'f').points).toEqual([{ lat: 1, lon: 1, eleM: null }])
+  })
+
   it('rejects bad input with clear messages', () => {
     expect(() => parseGpx('not xml <<', 'f')).toThrow(GpxError)
     expect(() => parseGpx('not xml <<', 'f')).toThrow(/not valid GPX/)

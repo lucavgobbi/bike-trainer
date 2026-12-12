@@ -20,9 +20,12 @@ function childText(parent: Element | undefined, tag: string): string | null {
 }
 
 function readPoint(el: Element): GpxPoint | null {
-  const lat = Number(el.getAttribute('lat'))
-  const lon = Number(el.getAttribute('lon'))
-  if (!el.hasAttribute('lat') || !el.hasAttribute('lon')) return null
+  const latText = el.getAttribute('lat')?.trim()
+  const lonText = el.getAttribute('lon')?.trim()
+  // Number('') is 0, so an empty attribute must be rejected before converting.
+  if (!latText || !lonText) return null
+  const lat = Number(latText)
+  const lon = Number(lonText)
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null
   const eleText = childText(el, 'ele')
   const ele = eleText === null ? NaN : Number(eleText)
