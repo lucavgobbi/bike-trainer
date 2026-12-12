@@ -1,0 +1,6 @@
+.elevation-profile { width: 100%; height: auto; display: block; background: #131820; border: 1px solid #232b36; border-radius: 12px; }
+.elevation-profile .ep-area { fill: #2a3646; }
+.elevation-profile .ep-ridden { fill: #3b82f6; }
+.elevation-profile .ep-line { fill: none; stroke: #9aa7b5; stroke-width: 2; }
+.elevation-profile .ep-marker { fill: #fbbf24; stroke: #131820; stroke-width: 3; }
+.elevation-profile text { fill: #9aa7b5; font-size: 14px; }
