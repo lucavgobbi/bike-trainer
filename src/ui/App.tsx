@@ -1,3 +1,21 @@
+import './App.css'
+import BrowserNotice from './BrowserNotice'
+import ByteInspector from './ByteInspector'
+import DevicePanel from './DevicePanel'
+import LiveDashboard from './LiveDashboard'
+import SimControls from './SimControls'
+import TrainerControls from './TrainerControls'
+
 export default function App() {
-  return <h1>Bike Trainer</h1>
+  return (
+    <main className="app">
+      <h1>Bike Trainer</h1>
+      <BrowserNotice />
+      <LiveDashboard />
+      <DevicePanel />
+      <TrainerControls />
+      <SimControls />
+      <ByteInspector />
+    </main>
+  )
 }
