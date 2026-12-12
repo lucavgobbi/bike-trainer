@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ControlPointError } from '../ble/controlPointQueue'
+import { SimPowerMeter } from '../devices/sim/simPowerMeter'
 import { SimHeartRate } from '../devices/sim/simHeartRate'
 import { SimTrainer } from '../devices/sim/simTrainer'
 import type { SensorReading, TrainerDevice } from '../devices/types'
 import { Emitter } from '../util/emitter'
-import { selectRideMode, useLiveStore } from './liveStore'
+import { selectRideMode, selectTrainer, useLiveStore } from './liveStore'
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(async () => {
@@ -115,4 +116,13 @@ test('control error is cleared when the trainer is detached or replaced', () => 
   store.setState({ lastControlError: 'x', lastControlErrorResult: 'controlNotPermitted' })
   store.getState().attach(new SimTrainer())
   expect(store.getState().lastControlError).toBeNull()
+})
+
+test('selectTrainer returns the attached trainer, null with only a power meter', () => {
+  expect(selectTrainer(useLiveStore.getState())).toBeNull()
+  useLiveStore.getState().attach(new SimPowerMeter())
+  expect(selectTrainer(useLiveStore.getState())).toBeNull()
+  const t = new SimTrainer()
+  useLiveStore.getState().attach(t)
+  expect(selectTrainer(useLiveStore.getState())).toBe(t)
 })

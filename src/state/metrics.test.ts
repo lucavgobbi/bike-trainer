@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { DeviceKind } from '../devices/types'
-import { selectDisplayMetrics, type LatestReading, type RideMode } from './metrics'
+import { VIRTUAL_SPEED_SOURCE, selectDisplayMetrics, type LatestReading, type RideMode } from './metrics'
 
 const names = { trainer: 'KICKR CORE 2', powerMeter: '4iiii', heartRate: 'TICKR' }
 const NOW = 10_000
@@ -86,4 +86,18 @@ test('a fresh heart rate and trainer speed are shown with their sources; zero is
   expect(m.heartRate).toEqual({ value: 140, sourceName: 'TICKR' })
   expect(m.speedKmh).toEqual({ value: 0, sourceName: 'KICKR CORE 2' })
   expect(m.power).toEqual({ value: 0, sourceName: 'KICKR CORE 2' })
+})
+
+test('virtual speed overrides a fresh trainer speed and names Ride physics', () => {
+  const latest = { trainer: { reading: { speedKmh: 25.5 }, at: 9900 } }
+  const m = selectDisplayMetrics({ latest, names, mode: 'route', preferredPowerSource: 'powerMeter', now: NOW, virtualSpeedKmh: 31.2 })
+  expect(m.speedKmh).toEqual({ value: 31.2, sourceName: VIRTUAL_SPEED_SOURCE })
+  expect(VIRTUAL_SPEED_SOURCE).toBe('Ride physics')
+})
+
+test('null or omitted virtual speed keeps the trainer speed', () => {
+  const latest = { trainer: { reading: { speedKmh: 25.5 }, at: 9900 } }
+  const base = { latest, names, mode: 'route' as const, preferredPowerSource: 'powerMeter' as const, now: NOW }
+  expect(selectDisplayMetrics({ ...base, virtualSpeedKmh: null }).speedKmh).toEqual({ value: 25.5, sourceName: 'KICKR CORE 2' })
+  expect(selectDisplayMetrics(base).speedKmh).toEqual({ value: 25.5, sourceName: 'KICKR CORE 2' })
 })

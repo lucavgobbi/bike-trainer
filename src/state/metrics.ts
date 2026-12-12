@@ -20,6 +20,9 @@ export interface DisplayMetrics {
 /** A value with no fresh reading for this long displays as "—". */
 export const STALE_AFTER_MS = 3000
 
+/** Source label for speed computed by the ride physics instead of read from the trainer. */
+export const VIRTUAL_SPEED_SOURCE = 'Ride physics'
+
 const NONE: DisplayMetric = { value: null, sourceName: null }
 
 export function selectDisplayMetrics(input: {
@@ -28,8 +31,10 @@ export function selectDisplayMetrics(input: {
   mode: RideMode
   preferredPowerSource: 'powerMeter' | 'trainer'
   now: number
+  /** Route mode: simulated speed replaces the trainer's own reading. */
+  virtualSpeedKmh?: number | null
 }): DisplayMetrics {
-  const { latest, names, mode, preferredPowerSource, now } = input
+  const { latest, names, mode, preferredPowerSource, now, virtualSpeedKmh } = input
 
   /** First source in `kinds` that is fresh and has the field. */
   const pick = (kinds: DeviceKind[], field: keyof SensorReading): DisplayMetric => {
@@ -48,7 +53,10 @@ export function selectDisplayMetrics(input: {
     // Workout (ERG): power always comes from the trainer. Route (SIM): preferred, then the other.
     power: pick(mode === 'workout' ? ['trainer'] : [preferredPowerSource, otherPower], 'power'),
     cadence: pick(['powerMeter', 'trainer'], 'cadence'),
-    speedKmh: pick(['trainer'], 'speedKmh'),
+    speedKmh:
+      typeof virtualSpeedKmh === 'number'
+        ? { value: virtualSpeedKmh, sourceName: VIRTUAL_SPEED_SOURCE }
+        : pick(['trainer'], 'speedKmh'),
     heartRate: pick(['heartRate'], 'heartRate'),
   }
 }

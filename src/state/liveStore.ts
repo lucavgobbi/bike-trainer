@@ -106,3 +106,8 @@ export function selectRideMode(s: LiveState): RideMode {
   const trainer = s.devices.trainer
   return trainer && isTrainer(trainer) && trainer.controlMode === 'erg' ? 'workout' : 'route'
 }
+
+export function selectTrainer(s: LiveState): TrainerDevice | null {
+  const trainer = s.devices.trainer
+  return trainer && isTrainer(trainer) ? trainer : null
+}
