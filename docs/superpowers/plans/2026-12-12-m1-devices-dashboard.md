@@ -16,7 +16,7 @@
 
 ## Global Constraints
 
-- Static site only, no server code; deployable to GitHub Pages (Vite `base: './'`).
+- Static site only, no server code; deployable to GitHub Pages at `/bike-trainer/` (Vite `base: '/bike-trainer/'`). Dev server still runs at `http://localhost:5173/bike-trainer/`.
 - Web Bluetooth requires a secure context (HTTPS or `localhost`) and a user click to pair. Chromium only. Other browsers must still load the app, show a clear notice, and allow simulated devices.
 - All protocol parsing/encoding is hand-written with short comments citing the field layout from the Bluetooth spec. No BLE/FTMS libraries.
 - Every displayed metric shows its source device (e.g. "Power · KICKR CORE 2").
@@ -39,7 +39,7 @@
 
 ```
 index.html
-vite.config.ts                 # base './', vitest config (jsdom)
+vite.config.ts                 # base '/bike-trainer/', vitest config (jsdom)
 .github/workflows/deploy.yml   # GitHub Pages deploy on push to main
 src/
   main.tsx
@@ -94,12 +94,12 @@ Tests live next to the code as `*.test.ts(x)`.
 - Create: `package.json`, `vite.config.ts`, `tsconfig*.json`, `index.html`, `src/main.tsx`, `src/ui/App.tsx`, `.github/workflows/deploy.yml`, `README.md`, `src/ui/App.test.tsx`
 
 - [ ] **Step 1: Scaffold.** `npm create vite@latest . -- --template react-ts` (in the existing repo; keep `.gitignore` and `docs/`). Add deps: `zustand`. Dev deps: `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, `@types/web-bluetooth`. Remove template demo assets.
-- [ ] **Step 2: Configure.** `vite.config.ts`: `base: './'`, `test: { environment: 'jsdom', setupFiles: ['src/test-setup.ts'] }` (setup imports `@testing-library/jest-dom/vitest`). `tsconfig.app.json`: `strict: true`, add `"types": ["web-bluetooth"]`. Scripts: `dev`, `build` (`tsc -b && vite build`), `test` (`vitest run`), `preview`.
+- [ ] **Step 2: Configure.** `vite.config.ts`: `base: '/bike-trainer/'`, `test: { environment: 'jsdom', setupFiles: ['src/test-setup.ts'] }` (setup imports `@testing-library/jest-dom/vitest`). `tsconfig.app.json`: `strict: true`, add `"types": ["web-bluetooth"]`. Scripts: `dev`, `build` (`tsc -b && vite build`), `test` (`vitest run`), `preview`.
 - [ ] **Step 3: Minimal `App`** rendering an `<h1>Bike Trainer</h1>`.
 - [ ] **Step 4: Deploy workflow.** `.github/workflows/deploy.yml`: on push to `main` → `actions/checkout`, `actions/setup-node` (node 24, npm cache), `npm ci`, `npm test`, `npm run build`, `actions/upload-pages-artifact` (path `dist`), `actions/deploy-pages`. Permissions `pages: write`, `id-token: write`.
-- [ ] **Step 5: README** — what it is, `npm run dev`, open in Chrome at `http://localhost:5173`, the "close the Wahoo app first" note.
+- [ ] **Step 5: README** — what it is, `npm run dev`, open in Chrome at `http://localhost:5173/bike-trainer/`, the "close the Wahoo app first" note.
 - [ ] **Step 6: Test.** `App.test.tsx`: renders, `getByRole('heading', { name: 'Bike Trainer' })` is in the document.
-- [ ] **Step 7: Verify.** `npm test` → 1 passed. `npm run build` → exits 0, `dist/index.html` uses relative asset paths (`./assets/`).
+- [ ] **Step 7: Verify.** `npm test` → 1 passed. `npm run build` → exits 0, `dist/index.html` references assets under `/bike-trainer/assets/`.
 - [ ] **Step 8: Commit** `chore: scaffold Vite + React + TS app with Pages deploy`.
 
 ---
@@ -383,7 +383,7 @@ What each component must do (layout and styling are the builder's call — dark,
 - Create: `docs/hardware-notes.md` (template written by the builder, filled in by the owner)
 
 - [ ] **Step 1 (builder):** Write `docs/hardware-notes.md` with the checklist below and blank result fields. Commit `docs: add hardware check checklist`.
-- [ ] **Step 2 (owner):** With the Wahoo app closed, run `npm run dev` and open `http://localhost:5173` in Chrome. Check and record each item:
+- [ ] **Step 2 (owner):** With the Wahoo app closed, run `npm run dev` and open `http://localhost:5173/bike-trainer/` in Chrome. Check and record each item:
   1. The KICKR CORE 2 appears in the picker when you click Pair trainer, and connects. Record the device name shown.
   2. Capabilities line: SIM ✓? ERG ✓? Power range? Copy the hex of the Feature read from the inspector.
   3. While pedalling, power, cadence and speed update, labelled with the KICKR.
