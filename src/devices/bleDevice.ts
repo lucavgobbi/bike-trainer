@@ -25,11 +25,12 @@ export abstract class BleDevice {
     this.device = device
     this.log = log
     this.reconnector = new Reconnector(() => this.connectOnce())
-    device.addEventListener('gattserverdisconnected', () => {
-      if (this.userDisconnected) return
-      this.onDropped()
-      this.reconnector.handleDisconnect()
-    })
+  }
+
+  private readonly onGattDisconnected = () => {
+    if (this.userDisconnected) return
+    this.onDropped()
+    this.reconnector.handleDisconnect()
   }
 
   get name(): string {
@@ -50,12 +51,15 @@ export abstract class BleDevice {
 
   async connect(): Promise<void> {
     this.userDisconnected = false
+    // Re-adding the same listener is a no-op, so repeated connects don't stack it.
+    this.device.addEventListener('gattserverdisconnected', this.onGattDisconnected)
     await this.reconnector.start()
   }
 
   async disconnect(): Promise<void> {
     this.userDisconnected = true
     this.reconnector.stop()
+    this.device.removeEventListener('gattserverdisconnected', this.onGattDisconnected)
     this.removeListeners()
     this.onDropped()
     this.device.gatt?.disconnect()

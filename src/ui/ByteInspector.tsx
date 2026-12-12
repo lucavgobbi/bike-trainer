@@ -9,21 +9,37 @@ export default function ByteInspector() {
   const [entries, setEntries] = useState<ByteLogEntry[]>([])
   const [paused, setPaused] = useState(false)
   const [filter, setFilter] = useState('all')
+  const [open, setOpen] = useState(false)
 
   useEffect(() => {
-    if (paused) return
-    const refresh = () => setEntries(log.entries())
+    if (paused || !open) return
+    // Refresh only when the log changed, at most 4 Hz (leading edge, then one trailing refresh).
+    let timer: ReturnType<typeof setTimeout> | null = null
+    let dirty = false
+    const refresh = () => {
+      dirty = false
+      setEntries(log.entries())
+      timer = setTimeout(() => {
+        timer = null
+        if (dirty) refresh()
+      }, 250)
+    }
     refresh()
-    // Packets can arrive many times per second; refresh at 4 Hz rather than per packet.
-    const id = setInterval(refresh, 250)
-    return () => clearInterval(id)
-  }, [log, paused])
+    const off = log.onChange(() => {
+      if (timer) dirty = true
+      else refresh()
+    })
+    return () => {
+      off()
+      if (timer) clearTimeout(timer)
+    }
+  }, [log, paused, open])
 
   const names = [...new Set(entries.map((e) => e.device))]
   const shown = entries.filter((e) => filter === 'all' || e.device === filter).slice(-SHOWN)
 
   return (
-    <details className="panel inspector">
+    <details className="panel inspector" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>Byte inspector</summary>
       <div className="inspector-bar">
         <button onClick={() => setPaused((p) => !p)} aria-pressed={paused}>

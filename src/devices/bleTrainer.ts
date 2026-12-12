@@ -61,6 +61,7 @@ export class BleTrainer extends BleDevice implements TrainerDevice {
   private controlPoint: BluetoothRemoteGATTCharacteristic | null = null
   private controlReady = false
   private lastCommand: ControlCommand | null = null
+  private establishing: Promise<void> | null = null
 
   constructor(device: BluetoothDevice, log: ByteLog) {
     super(device, log)
@@ -141,15 +142,7 @@ export class BleTrainer extends BleDevice implements TrainerDevice {
     // A rejected command (e.g. control not permitted) is surfaced via onControlError;
     // it must not fail the connection itself.
     try {
-      await this.queue.send(encodeRequestControl())
-      try {
-        await this.queue.send(encodeStartOrResume())
-      } catch (e) {
-        // Trainers may reject Start/Resume when already started: note it and carry on.
-        if (!(e instanceof ControlPointError) || !this.device.gatt?.connected) throw e
-        this.logNote(FTMS_CONTROL_POINT, `start/resume rejected (${e.result}), continuing`)
-      }
-      this.controlReady = true
+      await this.establishControl()
       if (this.lastCommand) await this.send(this.lastCommand)
     } catch (e) {
       if (!(e instanceof ControlPointError) || !this.device.gatt?.connected) throw e
@@ -157,15 +150,40 @@ export class BleTrainer extends BleDevice implements TrainerDevice {
     }
   }
 
-  /** Remember the command (re-sent after a reconnect); write it now if control is established. */
+  /** Request Control then Start/Resume (whose rejection is tolerated). Shared so callers don't race. */
+  private establishControl(): Promise<void> {
+    this.establishing ??= (async () => {
+      try {
+        await this.queue.send(encodeRequestControl())
+        try {
+          await this.queue.send(encodeStartOrResume())
+        } catch (e) {
+          // Trainers may reject Start/Resume when already started: note it and carry on.
+          if (!(e instanceof ControlPointError) || !this.device.gatt?.connected) throw e
+          this.logNote(FTMS_CONTROL_POINT, `start/resume rejected (${e.result}), continuing`)
+        }
+        this.controlReady = true
+      } finally {
+        this.establishing = null
+      }
+    })()
+    return this.establishing
+  }
+
+  /**
+   * Remember the command (re-sent after a reconnect). While connected, write it now, first
+   * (re-)requesting control if an earlier request was refused. While disconnected or
+   * reconnecting, defer silently.
+   */
   private async command(cmd: ControlCommand): Promise<void> {
     this.lastCommand = cmd
-    if (!this.controlReady) return
+    if (!this.controlReady && this.status !== 'connected') return
     try {
+      if (!this.controlReady) await this.establishControl()
       await this.send(cmd)
     } catch (e) {
       // After a drop the queue rejects everything; that isn't a control error.
-      if (e instanceof ControlPointError && this.controlReady) this.controlErrors.emit(e)
+      if (e instanceof ControlPointError && this.status === 'connected') this.controlErrors.emit(e)
       throw e
     }
   }

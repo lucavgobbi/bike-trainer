@@ -51,6 +51,7 @@ export default function DevicePanel() {
     })
 
   const connect = (kind: DeviceKind, device: Device) => {
+    setError(kind, null)
     useLiveStore.getState().attach(device)
     device.connect().catch((e: unknown) => setError(kind, e instanceof Error ? e.message : String(e)))
   }

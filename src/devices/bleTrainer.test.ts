@@ -108,6 +108,41 @@ test('control not permitted on Request Control: connect resolves, onControlError
   expect(cp.writes).toEqual([[0x00]])
 })
 
+test('refused Request Control is retried on the next command once the other app is closed', async () => {
+  let result = 0x05
+  const fake = createFakeDevice({
+    name: 'KICKR CORE 2',
+    services: {
+      [FTMS_SERVICE]: {
+        [FTMS_FEATURE]: { value: [0x02, 0x40, 0x00, 0x00, 0x08, 0x20, 0x00, 0x00] },
+        [SUPPORTED_POWER_RANGE]: { value: [0x00, 0x00, 0xd0, 0x07, 0x01, 0x00] },
+        [INDOOR_BIKE_DATA]: {},
+        [FTMS_CONTROL_POINT]: {
+          onWrite: (bytes, ch) => ch.notify([0x80, bytes[0], result]),
+        },
+      },
+    },
+  })
+  const trainer = new BleTrainer(fake, new ByteLog())
+  const cp = fake.ch(FTMS_SERVICE, FTMS_CONTROL_POINT)
+  const errors: ControlPointError[] = []
+  trainer.onControlError((e) => errors.push(e))
+  await trainer.connect()
+  expect(errors).toHaveLength(1)
+
+  // Still refused: the command rejects and the error fires again.
+  await expect(trainer.setTargetPower(200)).rejects.toMatchObject({ result: 'controlNotPermitted' })
+  expect(errors).toHaveLength(2)
+
+  // The other app is closed: Request Control, Start/Resume, then the command.
+  result = 0x01
+  const before = cp.writes.length
+  await trainer.setTargetPower(200)
+  expect(cp.writes.slice(before)).toEqual([[0x00], [0x07], [0x05, 0xc8, 0x00]])
+  expect(trainer.controlMode).toBe('erg')
+  expect(errors).toHaveLength(2)
+})
+
 test('after a drop and reconnect the connect sequence and last command are re-sent', async () => {
   const { fake, trainer, cp } = setup()
   await trainer.connect()
@@ -165,4 +200,15 @@ test('rejected Start/Resume is logged, raises no control error, and the stored c
   expect(cp.writes).toEqual([[0x00], [0x07], [0x05, 0xc8, 0x00]])
   expect(trainer.controlMode).toBe('erg')
   expect(log.entries().some((e) => e.decoded?.includes('start/resume rejected (failed)'))).toBe(true)
+})
+
+test('disconnect removes the gattserverdisconnected listener; connect re-adds it', async () => {
+  const { fake, trainer } = setup()
+  const add = vi.spyOn(fake, 'addEventListener')
+  const remove = vi.spyOn(fake, 'removeEventListener')
+  await trainer.connect()
+  await trainer.disconnect()
+  expect(remove).toHaveBeenCalledWith('gattserverdisconnected', add.mock.calls[0][1])
+  await trainer.connect()
+  expect(add).toHaveBeenCalledTimes(2)
 })

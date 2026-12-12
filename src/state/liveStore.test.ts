@@ -101,3 +101,18 @@ test('ride mode follows the trainer control mode', async () => {
   await t.setSimulation(3)
   expect(selectRideMode(useLiveStore.getState())).toBe('route')
 })
+
+test('control error is cleared when the trainer is detached or replaced', () => {
+  const store = useLiveStore
+  const t = new SimTrainer()
+  store.getState().attach(t)
+  store.setState({ lastControlError: 'x', lastControlErrorResult: 'controlNotPermitted' })
+  store.getState().detach('trainer')
+  expect(store.getState().lastControlError).toBeNull()
+  expect(store.getState().lastControlErrorResult).toBeNull()
+
+  store.getState().attach(new SimTrainer())
+  store.setState({ lastControlError: 'x', lastControlErrorResult: 'controlNotPermitted' })
+  store.getState().attach(new SimTrainer())
+  expect(store.getState().lastControlError).toBeNull()
+})

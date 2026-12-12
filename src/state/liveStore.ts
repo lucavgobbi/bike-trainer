@@ -66,6 +66,7 @@ export const useLiveStore = create<LiveState>()((set, get) => ({
       const latest = { ...st.latest }
       delete latest[kind]
       return {
+        ...(kind === 'trainer' ? { lastControlError: null, lastControlErrorResult: null } : {}),
         devices: { ...st.devices, [kind]: device },
         status: { ...st.status, [kind]: device.status },
         latest,
@@ -82,7 +83,12 @@ export const useLiveStore = create<LiveState>()((set, get) => ({
       delete devices[kind]
       delete status[kind]
       delete latest[kind]
-      return { devices, status, latest }
+      return {
+        ...(kind === 'trainer' ? { lastControlError: null, lastControlErrorResult: null } : {}),
+        devices,
+        status,
+        latest,
+      }
     })
   },
 
