@@ -139,10 +139,10 @@
       },
       {
        "name": "buildings",
-       "vertexCount": 192,
-       "indexCount": 288,
-       "positionSum": -2127.063,
-       "colorSum": 327.867
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -1947.922,
+       "colorSum": 362.223
       },
       {
        "name": "markings",
@@ -160,35 +160,35 @@
        "name": "road",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -8400,
+       "positionSum": -8399.078,
        "colorSum": 0
       },
       {
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -24994.2,
+       "positionSum": -25013.129,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": 126,
+       "positionSum": 145.895,
        "colorSum": 0
       },
       {
        "name": "buildings",
        "vertexCount": 192,
        "indexCount": 288,
-       "positionSum": -40820.998,
-       "colorSum": 301.836
+       "positionSum": -39018.693,
+       "colorSum": 325.487
       },
       {
        "name": "markings",
        "vertexCount": 88,
        "indexCount": 132,
-       "positionSum": -17861.36,
+       "positionSum": -17859.837,
        "colorSum": 0
       }
      ]
@@ -200,35 +200,35 @@
        "name": "road",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -16708.8,
+       "positionSum": -16078.335,
        "colorSum": 0
       },
       {
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -41611.8,
+       "positionSum": -39019.423,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -8182.8,
+       "positionSum": -7563.853,
        "colorSum": 0
       },
       {
        "name": "buildings",
-       "vertexCount": 216,
-       "indexCount": 324,
-       "positionSum": -88316.864,
-       "colorSum": 369.369
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -73663.439,
+       "colorSum": 330.869
       },
       {
        "name": "markings",
        "vertexCount": 88,
        "indexCount": 132,
-       "positionSum": -35100.537,
+       "positionSum": -33749.03,
        "colorSum": 0
       }
      ]
@@ -240,35 +240,35 @@
        "name": "road",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -24528,
+       "positionSum": -24939.096,
        "colorSum": 0
       },
       {
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -57250.2,
+       "positionSum": -53530.552,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -16002,
+       "positionSum": -21635.056,
        "colorSum": 0
       },
       {
        "name": "buildings",
-       "vertexCount": 192,
-       "indexCount": 288,
-       "positionSum": -114174.971,
-       "colorSum": 315.452
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -129245.012,
+       "colorSum": 340.76
       },
       {
        "name": "markings",
        "vertexCount": 88,
        "indexCount": 132,
-       "positionSum": -51308.4,
+       "positionSum": -52150.281,
        "colorSum": 0
       }
      ]
@@ -490,10 +490,10 @@
       },
       {
        "name": "buildings",
-       "vertexCount": 192,
-       "indexCount": 288,
-       "positionSum": -2127.063,
-       "colorSum": 327.867
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -1947.922,
+       "colorSum": 362.223
       },
       {
        "name": "markings",
@@ -511,35 +511,35 @@
        "name": "road",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -8400,
+       "positionSum": -8399.078,
        "colorSum": 0
       },
       {
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -24994.2,
+       "positionSum": -25013.129,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": 126,
+       "positionSum": 145.895,
        "colorSum": 0
       },
       {
        "name": "buildings",
        "vertexCount": 192,
        "indexCount": 288,
-       "positionSum": -40820.998,
-       "colorSum": 301.836
+       "positionSum": -39018.693,
+       "colorSum": 325.487
       },
       {
        "name": "markings",
        "vertexCount": 88,
        "indexCount": 132,
-       "positionSum": -17861.36,
+       "positionSum": -17859.837,
        "colorSum": 0
       }
      ]
@@ -551,35 +551,35 @@
        "name": "road",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -16708.8,
+       "positionSum": -16078.335,
        "colorSum": 0
       },
       {
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -41611.8,
+       "positionSum": -39019.423,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -8182.8,
+       "positionSum": -7563.853,
        "colorSum": 0
       },
       {
        "name": "buildings",
-       "vertexCount": 216,
-       "indexCount": 324,
-       "positionSum": -88316.864,
-       "colorSum": 369.369
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -73663.439,
+       "colorSum": 330.869
       },
       {
        "name": "markings",
        "vertexCount": 88,
        "indexCount": 132,
-       "positionSum": -35100.537,
+       "positionSum": -33749.03,
        "colorSum": 0
       }
      ]
@@ -591,35 +591,35 @@
        "name": "road",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -24528,
+       "positionSum": -24939.096,
        "colorSum": 0
       },
       {
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -57250.2,
+       "positionSum": -53530.552,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -16002,
+       "positionSum": -21635.056,
        "colorSum": 0
       },
       {
        "name": "buildings",
-       "vertexCount": 192,
-       "indexCount": 288,
-       "positionSum": -114174.971,
-       "colorSum": 315.452
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -129245.012,
+       "colorSum": 340.76
       },
       {
        "name": "markings",
        "vertexCount": 88,
        "indexCount": 132,
-       "positionSum": -51308.4,
+       "positionSum": -52150.281,
        "colorSum": 0
       }
      ]
@@ -841,10 +841,10 @@
       },
       {
        "name": "buildings",
-       "vertexCount": 192,
-       "indexCount": 288,
-       "positionSum": -2127.063,
-       "colorSum": 327.867
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -1947.922,
+       "colorSum": 362.223
       },
       {
        "name": "markings",
@@ -862,35 +862,35 @@
        "name": "road",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -8400,
+       "positionSum": -8399.078,
        "colorSum": 0
       },
       {
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -24994.2,
+       "positionSum": -25013.129,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": 126,
+       "positionSum": 145.895,
        "colorSum": 0
       },
       {
        "name": "buildings",
        "vertexCount": 192,
        "indexCount": 288,
-       "positionSum": -40820.998,
-       "colorSum": 301.836
+       "positionSum": -39018.693,
+       "colorSum": 325.487
       },
       {
        "name": "markings",
        "vertexCount": 88,
        "indexCount": 132,
-       "positionSum": -17861.36,
+       "positionSum": -17859.837,
        "colorSum": 0
       }
      ]
@@ -902,35 +902,35 @@
        "name": "road",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -16708.8,
+       "positionSum": -16078.335,
        "colorSum": 0
       },
       {
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -41611.8,
+       "positionSum": -39019.423,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -8182.8,
+       "positionSum": -7563.853,
        "colorSum": 0
       },
       {
        "name": "buildings",
-       "vertexCount": 216,
-       "indexCount": 324,
-       "positionSum": -88316.864,
-       "colorSum": 369.369
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -73663.439,
+       "colorSum": 330.869
       },
       {
        "name": "markings",
        "vertexCount": 88,
        "indexCount": 132,
-       "positionSum": -35100.537,
+       "positionSum": -33749.03,
        "colorSum": 0
       }
      ]
@@ -942,35 +942,35 @@
        "name": "road",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -24528,
+       "positionSum": -24939.096,
        "colorSum": 0
       },
       {
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -57250.2,
+       "positionSum": -53530.552,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -16002,
+       "positionSum": -21635.056,
        "colorSum": 0
       },
       {
        "name": "buildings",
-       "vertexCount": 192,
-       "indexCount": 288,
-       "positionSum": -114174.971,
-       "colorSum": 315.452
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -129245.012,
+       "colorSum": 340.76
       },
       {
        "name": "markings",
        "vertexCount": 88,
        "indexCount": 132,
-       "positionSum": -51308.4,
+       "positionSum": -52150.281,
        "colorSum": 0
       }
      ]
@@ -1048,6 +1048,5409 @@
      0,
      -0.1191,
      -0.9929
+    ]
+   }
+  }
+ },
+ {
+  "frame": 220,
+  "scene": {
+   "background": "9fd0f0",
+   "fog": {
+    "color": "9fd0f0",
+    "near": 120,
+    "far": 520
+   },
+   "lights": [
+    {
+     "type": "HemisphereLight",
+     "color": "ffffff",
+     "intensity": 1.1,
+     "position": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "type": "DirectionalLight",
+     "color": "ffffff",
+     "intensity": 1.4,
+     "position": [
+      -60,
+      120,
+      40
+     ]
+    }
+   ],
+   "materials": [
+    {
+     "type": "MeshLambertMaterial",
+     "color": "222222",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "c0392b",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "2f6fbf",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "e0b08c",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3a3f45",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "6f8f5e",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": 1,
+     "units": 1
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3d8fb5",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "ffffff",
+     "vertexColors": true,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": -1,
+     "units": -1
+    }
+   ],
+   "chunks": [
+    {
+     "name": "chunk-0",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 0,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -8194.2,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 8526,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -1947.922,
+       "colorSum": 362.223
+      },
+      {
+       "name": "markings",
+       "vertexCount": 92,
+       "indexCount": 138,
+       "positionSum": -43.24,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-1",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -8399.078,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -25013.129,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 145.895,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -39018.693,
+       "colorSum": 325.487
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -17859.837,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-2",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -16078.335,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -39019.423,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -7563.853,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -73663.439,
+       "colorSum": 330.869
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -33749.03,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-3",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -24939.096,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -53530.552,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -21635.056,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -129245.012,
+       "colorSum": 340.76
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -52150.281,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-4",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -31790.044,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -74347.306,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -24198.46,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -148374.665,
+       "colorSum": 332.664
+      },
+      {
+       "name": "markings",
+       "vertexCount": 92,
+       "indexCount": 138,
+       "positionSum": -69691,
+       "colorSum": 0
+      }
+     ]
+    }
+   ],
+   "avatar": {
+    "position": [
+     0,
+     100,
+     -214.836
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "joints": {
+     "thighR": [
+      0.1,
+      0.8753,
+      -0.0569,
+      0.985,
+      0,
+      0,
+      0.1724,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinR": [
+      0.1,
+      0.6355,
+      -0.1184,
+      0.4117,
+      0,
+      0,
+      0.9113,
+      0.08,
+      0.08,
+      0.44
+     ],
+     "thighL": [
+      -0.1,
+      0.7589,
+      0.0411,
+      0.8646,
+      0,
+      0,
+      0.5024,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinL": [
+      -0.1,
+      0.3487,
+      -0.0474,
+      0.6735,
+      0,
+      0,
+      0.7392,
+      0.08,
+      0.08,
+      0.44
+     ]
+    }
+   },
+   "camera": {
+    "position": [
+     0,
+     102.2,
+     -208.836
+    ],
+    "lookDir": [
+     0,
+     -0.1191,
+     -0.9929
+    ]
+   }
+  }
+ },
+ {
+  "frame": 320,
+  "scene": {
+   "background": "9fd0f0",
+   "fog": {
+    "color": "9fd0f0",
+    "near": 120,
+    "far": 520
+   },
+   "lights": [
+    {
+     "type": "HemisphereLight",
+     "color": "ffffff",
+     "intensity": 1.1,
+     "position": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "type": "DirectionalLight",
+     "color": "ffffff",
+     "intensity": 1.4,
+     "position": [
+      -60,
+      120,
+      40
+     ]
+    }
+   ],
+   "materials": [
+    {
+     "type": "MeshLambertMaterial",
+     "color": "222222",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "c0392b",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "2f6fbf",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "e0b08c",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3a3f45",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "6f8f5e",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": 1,
+     "units": 1
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3d8fb5",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "ffffff",
+     "vertexColors": true,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": -1,
+     "units": -1
+    }
+   ],
+   "chunks": [
+    {
+     "name": "chunk-0",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 0,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -8194.2,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 8526,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -1947.922,
+       "colorSum": 362.223
+      },
+      {
+       "name": "markings",
+       "vertexCount": 92,
+       "indexCount": 138,
+       "positionSum": -43.24,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-1",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -8399.078,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -25013.129,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 145.895,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -39018.693,
+       "colorSum": 325.487
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -17859.837,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-2",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -16078.335,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -39019.423,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -7563.853,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -73663.439,
+       "colorSum": 330.869
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -33749.03,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-3",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -24939.096,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -53530.552,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -21635.056,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -129245.012,
+       "colorSum": 340.76
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -52150.281,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-4",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -31790.044,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -74347.306,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -24198.46,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -148374.665,
+       "colorSum": 332.664
+      },
+      {
+       "name": "markings",
+       "vertexCount": 92,
+       "indexCount": 138,
+       "positionSum": -69691,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-5",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -34897.345,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -72022.204,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -27947.491,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -160538.979,
+       "colorSum": 284.742
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -73287.658,
+       "colorSum": 0
+      }
+     ]
+    }
+   ],
+   "avatar": {
+    "position": [
+     1.0847,
+     100,
+     -414.7896
+    ],
+    "rotation": [
+     0,
+     -0.0711,
+     -0.1646
+    ],
+    "joints": {
+     "thighR": [
+      0.1,
+      0.8753,
+      -0.0569,
+      0.985,
+      0,
+      0,
+      0.1724,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinR": [
+      0.1,
+      0.6355,
+      -0.1184,
+      0.4117,
+      0,
+      0,
+      0.9113,
+      0.08,
+      0.08,
+      0.44
+     ],
+     "thighL": [
+      -0.1,
+      0.7589,
+      0.0411,
+      0.8646,
+      0,
+      0,
+      0.5024,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinL": [
+      -0.1,
+      0.3487,
+      -0.0474,
+      0.6735,
+      0,
+      0,
+      0.7392,
+      0.08,
+      0.08,
+      0.44
+     ]
+    }
+   },
+   "camera": {
+    "position": [
+     0.7661,
+     102.2,
+     -408.7981
+    ],
+    "lookDir": [
+     0.0527,
+     -0.1191,
+     -0.9915
+    ]
+   }
+  }
+ },
+ {
+  "frame": 420,
+  "scene": {
+   "background": "9fd0f0",
+   "fog": {
+    "color": "9fd0f0",
+    "near": 120,
+    "far": 520
+   },
+   "lights": [
+    {
+     "type": "HemisphereLight",
+     "color": "ffffff",
+     "intensity": 1.1,
+     "position": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "type": "DirectionalLight",
+     "color": "ffffff",
+     "intensity": 1.4,
+     "position": [
+      -60,
+      120,
+      40
+     ]
+    }
+   ],
+   "materials": [
+    {
+     "type": "MeshLambertMaterial",
+     "color": "222222",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "c0392b",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "2f6fbf",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "e0b08c",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3a3f45",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "6f8f5e",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": 1,
+     "units": 1
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3d8fb5",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "ffffff",
+     "vertexColors": true,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": -1,
+     "units": -1
+    }
+   ],
+   "chunks": [
+    {
+     "name": "chunk-1",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -8399.078,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -25013.129,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 145.895,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -39018.693,
+       "colorSum": 325.487
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -17859.837,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-2",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -16078.335,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -39019.423,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -7563.853,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -73663.439,
+       "colorSum": 330.869
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -33749.03,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-3",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -24939.096,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -53530.552,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -21635.056,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -129245.012,
+       "colorSum": 340.76
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -52150.281,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-4",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -31790.044,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -74347.306,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -24198.46,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -148374.665,
+       "colorSum": 332.664
+      },
+      {
+       "name": "markings",
+       "vertexCount": 92,
+       "indexCount": 138,
+       "positionSum": -69691,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-5",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -34897.345,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -72022.204,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -27947.491,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -160538.979,
+       "colorSum": 284.742
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -73287.658,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-6",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -45105.698,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -92502.799,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -44582.046,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -206244.582,
+       "colorSum": 298.359
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -94763.12,
+       "colorSum": 0
+      }
+     ]
+    }
+   ],
+   "avatar": {
+    "position": [
+     15.6474,
+     108.9065,
+     -611.4879
+    ],
+    "rotation": [
+     0.0761,
+     0.3048,
+     0.3207
+    ],
+    "joints": {
+     "thighR": [
+      0.1,
+      0.8753,
+      -0.0569,
+      0.985,
+      0,
+      0,
+      0.1724,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinR": [
+      0.1,
+      0.6355,
+      -0.1184,
+      0.4117,
+      0,
+      0,
+      0.9113,
+      0.08,
+      0.08,
+      0.44
+     ],
+     "thighL": [
+      -0.1,
+      0.7589,
+      0.0411,
+      0.8646,
+      0,
+      0,
+      0.5024,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinL": [
+      -0.1,
+      0.3487,
+      -0.0474,
+      0.6735,
+      0,
+      0,
+      0.7392,
+      0.08,
+      0.08,
+      0.44
+     ]
+    }
+   },
+   "camera": {
+    "position": [
+     17.2264,
+     110.72,
+     -605.6993
+    ],
+    "lookDir": [
+     -0.2613,
+     -0.1191,
+     -0.9579
+    ]
+   }
+  }
+ },
+ {
+  "frame": 520,
+  "scene": {
+   "background": "9fd0f0",
+   "fog": {
+    "color": "9fd0f0",
+    "near": 120,
+    "far": 520
+   },
+   "lights": [
+    {
+     "type": "HemisphereLight",
+     "color": "ffffff",
+     "intensity": 1.1,
+     "position": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "type": "DirectionalLight",
+     "color": "ffffff",
+     "intensity": 1.4,
+     "position": [
+      -60,
+      120,
+      40
+     ]
+    }
+   ],
+   "materials": [
+    {
+     "type": "MeshLambertMaterial",
+     "color": "222222",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "c0392b",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "2f6fbf",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "e0b08c",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3a3f45",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "6f8f5e",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": 1,
+     "units": 1
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3d8fb5",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "ffffff",
+     "vertexColors": true,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": -1,
+     "units": -1
+    }
+   ],
+   "chunks": [
+    {
+     "name": "chunk-2",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -16078.335,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -39019.423,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -7563.853,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -73663.439,
+       "colorSum": 330.869
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -33749.03,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-3",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -24939.096,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -53530.552,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -21635.056,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -129245.012,
+       "colorSum": 340.76
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -52150.281,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-4",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -31790.044,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -74347.306,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -24198.46,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -148374.665,
+       "colorSum": 332.664
+      },
+      {
+       "name": "markings",
+       "vertexCount": 92,
+       "indexCount": 138,
+       "positionSum": -69691,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-5",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -34897.345,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -72022.204,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -27947.491,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -160538.979,
+       "colorSum": 284.742
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -73287.658,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-6",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -45105.698,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -92502.799,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -44582.046,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -206244.582,
+       "colorSum": 298.359
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -94763.12,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-7",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -51359.683,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -113138.342,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -42720.881,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -237957.855,
+       "colorSum": 319.472
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -107655.935,
+       "colorSum": 0
+      }
+     ]
+    }
+   ],
+   "avatar": {
+    "position": [
+     -57.624,
+     123.538,
+     -794.2818
+    ],
+    "rotation": [
+     0.078,
+     -0.0718,
+     -0.44
+    ],
+    "joints": {
+     "thighR": [
+      0.1,
+      0.8753,
+      -0.0569,
+      0.985,
+      0,
+      0,
+      0.1724,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinR": [
+      0.1,
+      0.6355,
+      -0.1184,
+      0.4117,
+      0,
+      0,
+      0.9113,
+      0.08,
+      0.08,
+      0.44
+     ],
+     "thighL": [
+      -0.1,
+      0.7589,
+      0.0411,
+      0.8646,
+      0,
+      0,
+      0.5024,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinL": [
+      -0.1,
+      0.3487,
+      -0.0474,
+      0.6735,
+      0,
+      0,
+      0.7392,
+      0.08,
+      0.08,
+      0.44
+     ]
+    }
+   },
+   "camera": {
+    "position": [
+     -57.6612,
+     125.3423,
+     -788.2819
+    ],
+    "lookDir": [
+     0.0061,
+     -0.1191,
+     -0.9929
+    ]
+   }
+  }
+ },
+ {
+  "frame": 620,
+  "scene": {
+   "background": "9fd0f0",
+   "fog": {
+    "color": "9fd0f0",
+    "near": 120,
+    "far": 520
+   },
+   "lights": [
+    {
+     "type": "HemisphereLight",
+     "color": "ffffff",
+     "intensity": 1.1,
+     "position": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "type": "DirectionalLight",
+     "color": "ffffff",
+     "intensity": 1.4,
+     "position": [
+      -60,
+      120,
+      40
+     ]
+    }
+   ],
+   "materials": [
+    {
+     "type": "MeshLambertMaterial",
+     "color": "222222",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "c0392b",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "2f6fbf",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "e0b08c",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3a3f45",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "6f8f5e",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": 1,
+     "units": 1
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3d8fb5",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "ffffff",
+     "vertexColors": true,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": -1,
+     "units": -1
+    }
+   ],
+   "chunks": [
+    {
+     "name": "chunk-3",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -24939.096,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -53530.552,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -21635.056,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -129245.012,
+       "colorSum": 340.76
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -52150.281,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-4",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -31790.044,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -74347.306,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -24198.46,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -148374.665,
+       "colorSum": 332.664
+      },
+      {
+       "name": "markings",
+       "vertexCount": 92,
+       "indexCount": 138,
+       "positionSum": -69691,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-5",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -34897.345,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -72022.204,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -27947.491,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -160538.979,
+       "colorSum": 284.742
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -73287.658,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-6",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -45105.698,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -92502.799,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -44582.046,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -206244.582,
+       "colorSum": 298.359
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -94763.12,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-7",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -51359.683,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -113138.342,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -42720.881,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -237957.855,
+       "colorSum": 319.472
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -107655.935,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-8",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -55116.068,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -112748.168,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -48049.11,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -253901.861,
+       "colorSum": 331.537
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -115191.188,
+       "colorSum": 0
+      }
+     ]
+    }
+   ],
+   "avatar": {
+    "position": [
+     50.097,
+     136.6613,
+     -958.0471
+    ],
+    "rotation": [
+     0.064,
+     -0.637,
+     0.2066
+    ],
+    "joints": {
+     "thighR": [
+      0.1,
+      0.8753,
+      -0.0569,
+      0.985,
+      0,
+      0,
+      0.1724,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinR": [
+      0.1,
+      0.6355,
+      -0.1184,
+      0.4117,
+      0,
+      0,
+      0.9113,
+      0.08,
+      0.08,
+      0.44
+     ],
+     "thighL": [
+      -0.1,
+      0.7589,
+      0.0411,
+      0.8646,
+      0,
+      0,
+      0.5024,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinL": [
+      -0.1,
+      0.3487,
+      -0.0474,
+      0.6735,
+      0,
+      0,
+      0.7392,
+      0.08,
+      0.08,
+      0.44
+     ]
+    }
+   },
+   "camera": {
+    "position": [
+     46.4244,
+     138.5394,
+     -953.3025
+    ],
+    "lookDir": [
+     0.6077,
+     -0.1191,
+     -0.7851
+    ]
+   }
+  }
+ },
+ {
+  "frame": 720,
+  "scene": {
+   "background": "9fd0f0",
+   "fog": {
+    "color": "9fd0f0",
+    "near": 120,
+    "far": 520
+   },
+   "lights": [
+    {
+     "type": "HemisphereLight",
+     "color": "ffffff",
+     "intensity": 1.1,
+     "position": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "type": "DirectionalLight",
+     "color": "ffffff",
+     "intensity": 1.4,
+     "position": [
+      -60,
+      120,
+      40
+     ]
+    }
+   ],
+   "materials": [
+    {
+     "type": "MeshLambertMaterial",
+     "color": "222222",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "c0392b",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "2f6fbf",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "e0b08c",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3a3f45",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "6f8f5e",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": 1,
+     "units": 1
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3d8fb5",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "ffffff",
+     "vertexColors": true,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": -1,
+     "units": -1
+    }
+   ],
+   "chunks": [
+    {
+     "name": "chunk-4",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -31790.044,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -74347.306,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -24198.46,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -148374.665,
+       "colorSum": 332.664
+      },
+      {
+       "name": "markings",
+       "vertexCount": 92,
+       "indexCount": 138,
+       "positionSum": -69691,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-5",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -34897.345,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -72022.204,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -27947.491,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -160538.979,
+       "colorSum": 284.742
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -73287.658,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-6",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -45105.698,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -92502.799,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -44582.046,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -206244.582,
+       "colorSum": 298.359
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -94763.12,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-7",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -51359.683,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -113138.342,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -42720.881,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -237957.855,
+       "colorSum": 319.472
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -107655.935,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-8",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -55116.068,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -112748.168,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -48049.11,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -253901.861,
+       "colorSum": 331.537
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -115191.188,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-9",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -65198.485,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -137145.81,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -60772.618,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -340088.044,
+       "colorSum": 336.701
+      },
+      {
+       "name": "markings",
+       "vertexCount": 92,
+       "indexCount": 138,
+       "positionSum": -142880.157,
+       "colorSum": 0
+      }
+     ]
+    }
+   ],
+   "avatar": {
+    "position": [
+     19.5212,
+     150.4518,
+     -1130.7355
+    ],
+    "rotation": [
+     0.0573,
+     0.7794,
+     0.083
+    ],
+    "joints": {
+     "thighR": [
+      0.1,
+      0.8753,
+      -0.0569,
+      0.985,
+      0,
+      0,
+      0.1724,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinR": [
+      0.1,
+      0.6355,
+      -0.1184,
+      0.4117,
+      0,
+      0,
+      0.9113,
+      0.08,
+      0.08,
+      0.44
+     ],
+     "thighL": [
+      -0.1,
+      0.7589,
+      0.0411,
+      0.8646,
+      0,
+      0,
+      0.5024,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinL": [
+      -0.1,
+      0.3487,
+      -0.0474,
+      0.6735,
+      0,
+      0,
+      0.7392,
+      0.08,
+      0.08,
+      0.44
+     ]
+    }
+   },
+   "camera": {
+    "position": [
+     23.6922,
+     152.3612,
+     -1126.4224
+    ],
+    "lookDir": [
+     -0.6902,
+     -0.1191,
+     -0.7137
+    ]
+   }
+  }
+ },
+ {
+  "frame": 820,
+  "scene": {
+   "background": "9fd0f0",
+   "fog": {
+    "color": "9fd0f0",
+    "near": 120,
+    "far": 520
+   },
+   "lights": [
+    {
+     "type": "HemisphereLight",
+     "color": "ffffff",
+     "intensity": 1.1,
+     "position": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "type": "DirectionalLight",
+     "color": "ffffff",
+     "intensity": 1.4,
+     "position": [
+      -60,
+      120,
+      40
+     ]
+    }
+   ],
+   "materials": [
+    {
+     "type": "MeshLambertMaterial",
+     "color": "222222",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "c0392b",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "2f6fbf",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "e0b08c",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3a3f45",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "6f8f5e",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": 1,
+     "units": 1
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3d8fb5",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "ffffff",
+     "vertexColors": true,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": -1,
+     "units": -1
+    }
+   ],
+   "chunks": [
+    {
+     "name": "chunk-5",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -34897.345,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -72022.204,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -27947.491,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -160538.979,
+       "colorSum": 284.742
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -73287.658,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-6",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -45105.698,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -92502.799,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -44582.046,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -206244.582,
+       "colorSum": 298.359
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -94763.12,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-7",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -51359.683,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -113138.342,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -42720.881,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -237957.855,
+       "colorSum": 319.472
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -107655.935,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-8",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -55116.068,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -112748.168,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -48049.11,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -253901.861,
+       "colorSum": 331.537
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -115191.188,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-9",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -65198.485,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -137145.81,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -60772.618,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -340088.044,
+       "colorSum": 336.701
+      },
+      {
+       "name": "markings",
+       "vertexCount": 92,
+       "indexCount": 138,
+       "positionSum": -142880.157,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-10",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -73004.448,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -154025.89,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -63967.554,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -335066.87,
+       "colorSum": 317.991
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -153179.439,
+       "colorSum": 0
+      }
+     ]
+    }
+   ],
+   "avatar": {
+    "position": [
+     -75.2095,
+     163.5018,
+     -1293.9875
+    ],
+    "rotation": [
+     0.0757,
+     -0.2611,
+     -0.44
+    ],
+    "joints": {
+     "thighR": [
+      0.1,
+      0.8753,
+      -0.0569,
+      0.985,
+      0,
+      0,
+      0.1724,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinR": [
+      0.1,
+      0.6355,
+      -0.1184,
+      0.4117,
+      0,
+      0,
+      0.9113,
+      0.08,
+      0.08,
+      0.44
+     ],
+     "thighL": [
+      -0.1,
+      0.7589,
+      0.0411,
+      0.8646,
+      0,
+      0,
+      0.5024,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinL": [
+      -0.1,
+      0.3487,
+      -0.0474,
+      0.6735,
+      0,
+      0,
+      0.7392,
+      0.08,
+      0.08,
+      0.44
+     ]
+    }
+   },
+   "camera": {
+    "position": [
+     -76.3036,
+     165.3159,
+     -1288.0881
+    ],
+    "lookDir": [
+     0.1811,
+     -0.1191,
+     -0.9762
+    ]
+   }
+  }
+ },
+ {
+  "frame": 821,
+  "scene": {
+   "background": "9fd0f0",
+   "fog": {
+    "color": "9fd0f0",
+    "near": 120,
+    "far": 520
+   },
+   "lights": [
+    {
+     "type": "HemisphereLight",
+     "color": "ffffff",
+     "intensity": 1.1,
+     "position": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "type": "DirectionalLight",
+     "color": "ffffff",
+     "intensity": 1.4,
+     "position": [
+      -60,
+      120,
+      40
+     ]
+    }
+   ],
+   "materials": [
+    {
+     "type": "MeshLambertMaterial",
+     "color": "222222",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "c0392b",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "2f6fbf",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "e0b08c",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3a3f45",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "6f8f5e",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": 1,
+     "units": 1
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3d8fb5",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "ffffff",
+     "vertexColors": true,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": -1,
+     "units": -1
+    }
+   ],
+   "chunks": [
+    {
+     "name": "chunk-5",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -34897.345,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -72022.204,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -27947.491,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -160538.979,
+       "colorSum": 284.742
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -73287.658,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-6",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -45105.698,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -92502.799,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -44582.046,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -206244.582,
+       "colorSum": 298.359
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -94763.12,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-7",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -51359.683,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -113138.342,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -42720.881,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -237957.855,
+       "colorSum": 319.472
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -107655.935,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-8",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -55116.068,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -112748.168,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -48049.11,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -253901.861,
+       "colorSum": 331.537
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -115191.188,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-9",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -65198.485,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -137145.81,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -60772.618,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -340088.044,
+       "colorSum": 336.701
+      },
+      {
+       "name": "markings",
+       "vertexCount": 92,
+       "indexCount": 138,
+       "positionSum": -142880.157,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-10",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -73004.448,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -154025.89,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -63967.554,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -335066.87,
+       "colorSum": 317.991
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -153179.439,
+       "colorSum": 0
+      }
+     ]
+    }
+   ],
+   "avatar": {
+    "position": [
+     -75.032,
+     163.5577,
+     -1294.6881
+    ],
+    "rotation": [
+     0.0755,
+     -0.2689,
+     -0.2949
+    ],
+    "joints": {
+     "thighR": [
+      0.1,
+      0.8923,
+      -0.0623,
+      0.9912,
+      0,
+      0,
+      0.1322,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinR": [
+      0.1,
+      0.6283,
+      -0.1983,
+      0.5714,
+      0,
+      0,
+      0.8206,
+      0.08,
+      0.08,
+      0.44
+     ],
+     "thighL": [
+      -0.1,
+      0.7608,
+      0.0377,
+      0.8691,
+      0,
+      0,
+      0.4947,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinL": [
+      -0.1,
+      0.3748,
+      0.0237,
+      0.5259,
+      0,
+      0,
+      0.8505,
+      0.08,
+      0.08,
+      0.44
+     ]
+    }
+   },
+   "camera": {
+    "position": [
+     -76.2375,
+     165.4411,
+     -1288.8105
+    ],
+    "lookDir": [
+     0.1995,
+     -0.1191,
+     -0.9726
+    ]
+   }
+  }
+ },
+ {
+  "frame": 840,
+  "scene": {
+   "background": "9fd0f0",
+   "fog": {
+    "color": "9fd0f0",
+    "near": 120,
+    "far": 520
+   },
+   "lights": [
+    {
+     "type": "HemisphereLight",
+     "color": "ffffff",
+     "intensity": 1.1,
+     "position": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "type": "DirectionalLight",
+     "color": "ffffff",
+     "intensity": 1.4,
+     "position": [
+      -60,
+      120,
+      40
+     ]
+    }
+   ],
+   "materials": [
+    {
+     "type": "MeshLambertMaterial",
+     "color": "222222",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "c0392b",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "2f6fbf",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "e0b08c",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3a3f45",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "6f8f5e",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": 1,
+     "units": 1
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3d8fb5",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "ffffff",
+     "vertexColors": true,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": -1,
+     "units": -1
+    }
+   ],
+   "chunks": [
+    {
+     "name": "chunk-5",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -34897.345,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -72022.204,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -27947.491,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -160538.979,
+       "colorSum": 284.742
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -73287.658,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-6",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -45105.698,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -92502.799,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -44582.046,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -206244.582,
+       "colorSum": 298.359
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -94763.12,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-7",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -51359.683,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -113138.342,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -42720.881,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -237957.855,
+       "colorSum": 319.472
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -107655.935,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-8",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -55116.068,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -112748.168,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -48049.11,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -253901.861,
+       "colorSum": 331.537
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -115191.188,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-9",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -65198.485,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -137145.81,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -60772.618,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -340088.044,
+       "colorSum": 336.701
+      },
+      {
+       "name": "markings",
+       "vertexCount": 92,
+       "indexCount": 138,
+       "positionSum": -142880.157,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-10",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -73004.448,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -154025.89,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -63967.554,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -335066.87,
+       "colorSum": 317.991
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -153179.439,
+       "colorSum": 0
+      }
+     ]
+    }
+   ],
+   "avatar": {
+    "position": [
+     -74.9287,
+     163.5903,
+     -1295.0959
+    ],
+    "rotation": [
+     0.0752,
+     -0.2735,
+     -0.0001
+    ],
+    "joints": {
+     "thighR": [
+      0.1,
+      0.8753,
+      -0.0569,
+      0.985,
+      0,
+      0,
+      0.1724,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinR": [
+      0.1,
+      0.6355,
+      -0.1184,
+      0.4117,
+      0,
+      0,
+      0.9113,
+      0.08,
+      0.08,
+      0.44
+     ],
+     "thighL": [
+      -0.1,
+      0.7589,
+      0.0411,
+      0.8646,
+      0,
+      0,
+      0.5024,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinL": [
+      -0.1,
+      0.3487,
+      -0.0474,
+      0.6735,
+      0,
+      0,
+      0.7392,
+      0.08,
+      0.08,
+      0.44
+     ]
+    }
+   },
+   "camera": {
+    "position": [
+     -76.5455,
+     165.7896,
+     -1289.3178
+    ],
+    "lookDir": [
+     0.2675,
+     -0.1191,
+     -0.9561
+    ]
+   }
+  }
+ },
+ {
+  "frame": 841,
+  "scene": {
+   "background": "9fd0f0",
+   "fog": {
+    "color": "9fd0f0",
+    "near": 120,
+    "far": 520
+   },
+   "lights": [
+    {
+     "type": "HemisphereLight",
+     "color": "ffffff",
+     "intensity": 1.1,
+     "position": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "type": "DirectionalLight",
+     "color": "ffffff",
+     "intensity": 1.4,
+     "position": [
+      -60,
+      120,
+      40
+     ]
+    }
+   ],
+   "materials": [
+    {
+     "type": "MeshLambertMaterial",
+     "color": "222222",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "c0392b",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "2f6fbf",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "e0b08c",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3a3f45",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "6f8f5e",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": 1,
+     "units": 1
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3d8fb5",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "ffffff",
+     "vertexColors": true,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": -1,
+     "units": -1
+    }
+   ],
+   "chunks": [
+    {
+     "name": "chunk-5",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -34897.345,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -72022.204,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -27947.491,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -160538.979,
+       "colorSum": 284.742
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -73287.658,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-6",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -45105.698,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -92502.799,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -44582.046,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -206244.582,
+       "colorSum": 298.359
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -94763.12,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-7",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -51359.683,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -113138.342,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -42720.881,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -237957.855,
+       "colorSum": 319.472
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -107655.935,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-8",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -55116.068,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -112748.168,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -48049.11,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -253901.861,
+       "colorSum": 331.537
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -115191.188,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-9",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -65198.485,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -137145.81,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -60772.618,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -340088.044,
+       "colorSum": 336.701
+      },
+      {
+       "name": "markings",
+       "vertexCount": 92,
+       "indexCount": 138,
+       "positionSum": -142880.157,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-10",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -73004.448,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -154025.89,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -63967.554,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -335066.87,
+       "colorSum": 317.991
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -153179.439,
+       "colorSum": 0
+      }
+     ]
+    }
+   ],
+   "avatar": {
+    "position": [
+     -74.6236,
+     163.6863,
+     -1296.2999
+    ],
+    "rotation": [
+     0.0751,
+     -0.2869,
+     -0.1452
+    ],
+    "joints": {
+     "thighR": [
+      0.1,
+      0.8923,
+      -0.0623,
+      0.9912,
+      0,
+      0,
+      0.1322,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinR": [
+      0.1,
+      0.6283,
+      -0.1983,
+      0.5714,
+      0,
+      0,
+      0.8206,
+      0.08,
+      0.08,
+      0.44
+     ],
+     "thighL": [
+      -0.1,
+      0.7608,
+      0.0377,
+      0.8691,
+      0,
+      0,
+      0.4947,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinL": [
+      -0.1,
+      0.3748,
+      0.0237,
+      0.5259,
+      0,
+      0,
+      0.8505,
+      0.08,
+      0.08,
+      0.44
+     ]
+    }
+   },
+   "camera": {
+    "position": [
+     -76.2584,
+     165.817,
+     -1290.5269
+    ],
+    "lookDir": [
+     0.2705,
+     -0.1191,
+     -0.9553
+    ]
+   }
+  }
+ },
+ {
+  "frame": 870,
+  "scene": {
+   "background": "9fd0f0",
+   "fog": {
+    "color": "9fd0f0",
+    "near": 120,
+    "far": 520
+   },
+   "lights": [
+    {
+     "type": "HemisphereLight",
+     "color": "ffffff",
+     "intensity": 1.1,
+     "position": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "type": "DirectionalLight",
+     "color": "ffffff",
+     "intensity": 1.4,
+     "position": [
+      -60,
+      120,
+      40
+     ]
+    }
+   ],
+   "materials": [
+    {
+     "type": "MeshLambertMaterial",
+     "color": "222222",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "c0392b",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "2f6fbf",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "e0b08c",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3a3f45",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "6f8f5e",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": 1,
+     "units": 1
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3d8fb5",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "ffffff",
+     "vertexColors": true,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": -1,
+     "units": -1
+    }
+   ],
+   "chunks": [
+    {
+     "name": "chunk-5",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -34897.345,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -72022.204,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -27947.491,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -160538.979,
+       "colorSum": 284.742
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -73287.658,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-6",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -45105.698,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -92502.799,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -44582.046,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -206244.582,
+       "colorSum": 298.359
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -94763.12,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-7",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -51359.683,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -113138.342,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -42720.881,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -237957.855,
+       "colorSum": 319.472
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -107655.935,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-8",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -55116.068,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -112748.168,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -48049.11,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -253901.861,
+       "colorSum": 331.537
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -115191.188,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-9",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -65198.485,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -137145.81,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -60772.618,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 216,
+       "indexCount": 324,
+       "positionSum": -340088.044,
+       "colorSum": 336.701
+      },
+      {
+       "name": "markings",
+       "vertexCount": 92,
+       "indexCount": 138,
+       "positionSum": -142880.157,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-10",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -73004.448,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": -154025.89,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -63967.554,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": -335066.87,
+       "colorSum": 317.991
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": -153179.439,
+       "colorSum": 0
+      }
+     ]
+    }
+   ],
+   "avatar": {
+    "position": [
+     -46.9995,
+     167.6701,
+     -1346.0523
+    ],
+    "rotation": [
+     0.0641,
+     -0.6571,
+     -0.2276
+    ],
+    "joints": {
+     "thighR": [
+      0.1,
+      0.7589,
+      0.0411,
+      0.8646,
+      0,
+      0,
+      0.5024,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinR": [
+      0.1,
+      0.3487,
+      -0.0474,
+      0.6735,
+      0,
+      0,
+      0.7392,
+      0.08,
+      0.08,
+      0.44
+     ],
+     "thighL": [
+      -0.1,
+      0.8753,
+      -0.0569,
+      0.985,
+      0,
+      0,
+      0.1724,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinL": [
+      -0.1,
+      0.6355,
+      -0.1184,
+      0.4117,
+      0,
+      0,
+      0.9113,
+      0.08,
+      0.08,
+      0.44
+     ]
+    }
+   },
+   "camera": {
+    "position": [
+     -50.5225,
+     169.5431,
+     -1341.1955
+    ],
+    "lookDir": [
+     0.583,
+     -0.1191,
+     -0.8037
+    ]
+   }
+  }
+ },
+ {
+  "frame": 871,
+  "scene": {
+   "background": "9fd0f0",
+   "fog": {
+    "color": "9fd0f0",
+    "near": 120,
+    "far": 520
+   },
+   "lights": [
+    {
+     "type": "HemisphereLight",
+     "color": "ffffff",
+     "intensity": 1.1,
+     "position": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "type": "DirectionalLight",
+     "color": "ffffff",
+     "intensity": 1.4,
+     "position": [
+      -60,
+      120,
+      40
+     ]
+    }
+   ],
+   "materials": [
+    {
+     "type": "MeshLambertMaterial",
+     "color": "222222",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "c0392b",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "2f6fbf",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "e0b08c",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3a3f45",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "6f8f5e",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": 1,
+     "units": 1
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3d8fb5",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "ffffff",
+     "vertexColors": true,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": -1,
+     "units": -1
+    }
+   ],
+   "chunks": [
+    {
+     "name": "chunk-0",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 8274,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": 24733.8,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -420,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 168,
+       "indexCount": 252,
+       "positionSum": 37355.565,
+       "colorSum": 301.271
+      },
+      {
+       "name": "markings",
+       "vertexCount": 92,
+       "indexCount": 138,
+       "positionSum": 18171.38,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-1",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 16422,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": 41029.8,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 7728,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 168,
+       "indexCount": 252,
+       "positionSum": 70609.561,
+       "colorSum": 273.719
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": 34666.72,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-2",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 24570,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": 57325.8,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 15876,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": 116215.823,
+       "colorSum": 329.156
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": 51568,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-3",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 32718,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": 73621.8,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 24024,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": 152677.212,
+       "colorSum": 357.058
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": 68469.28,
+       "colorSum": 0
+      }
+     ]
+    }
+   ],
+   "avatar": {
+    "position": [
+     0,
+     99.97,
+     1
+    ],
+    "rotation": [
+     0.0271,
+     -3.1416,
+     -0.1526
+    ],
+    "joints": {
+     "thighR": [
+      0.1,
+      0.7608,
+      0.0377,
+      0.8691,
+      0,
+      0,
+      0.4947,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinR": [
+      0.1,
+      0.3748,
+      0.0237,
+      0.5259,
+      0,
+      0,
+      0.8505,
+      0.08,
+      0.08,
+      0.44
+     ],
+     "thighL": [
+      -0.1,
+      0.8923,
+      -0.0623,
+      0.9912,
+      0,
+      0,
+      0.1322,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinL": [
+      -0.1,
+      0.6283,
+      -0.1983,
+      0.5714,
+      0,
+      0,
+      0.8206,
+      0.08,
+      0.08,
+      0.44
+     ]
+    }
+   },
+   "camera": {
+    "position": [
+     0,
+     102.17,
+     -5
+    ],
+    "lookDir": [
+     0,
+     -0.1191,
+     0.9929
+    ]
+   }
+  }
+ },
+ {
+  "frame": 880,
+  "scene": {
+   "background": "9fd0f0",
+   "fog": {
+    "color": "9fd0f0",
+    "near": 120,
+    "far": 520
+   },
+   "lights": [
+    {
+     "type": "HemisphereLight",
+     "color": "ffffff",
+     "intensity": 1.1,
+     "position": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "type": "DirectionalLight",
+     "color": "ffffff",
+     "intensity": 1.4,
+     "position": [
+      -60,
+      120,
+      40
+     ]
+    }
+   ],
+   "materials": [
+    {
+     "type": "MeshLambertMaterial",
+     "color": "222222",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "c0392b",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "2f6fbf",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "e0b08c",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3a3f45",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "6f8f5e",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": 1,
+     "units": 1
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "3d8fb5",
+     "vertexColors": false,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "ffffff",
+     "vertexColors": true,
+     "polygonOffset": false,
+     "factor": 0,
+     "units": 0
+    },
+    {
+     "type": "MeshLambertMaterial",
+     "color": "f2f2f2",
+     "vertexColors": false,
+     "polygonOffset": true,
+     "factor": -1,
+     "units": -1
+    }
+   ],
+   "chunks": [
+    {
+     "name": "chunk-0",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 8274,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": 24733.8,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": -420,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 168,
+       "indexCount": 252,
+       "positionSum": 37355.565,
+       "colorSum": 301.271
+      },
+      {
+       "name": "markings",
+       "vertexCount": 92,
+       "indexCount": 138,
+       "positionSum": 18171.38,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-1",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 16422,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": 41029.8,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 7728,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 168,
+       "indexCount": 252,
+       "positionSum": 70609.561,
+       "colorSum": 273.719
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": 34666.72,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-2",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 24570,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": 57325.8,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 15876,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": 116215.823,
+       "colorSum": 329.156
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": 51568,
+       "colorSum": 0
+      }
+     ]
+    },
+    {
+     "name": "chunk-3",
+     "meshes": [
+      {
+       "name": "road",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 32718,
+       "colorSum": 0
+      },
+      {
+       "name": "ground",
+       "vertexCount": 84,
+       "indexCount": 240,
+       "positionSum": 73621.8,
+       "colorSum": 0
+      },
+      {
+       "name": "water",
+       "vertexCount": 42,
+       "indexCount": 120,
+       "positionSum": 24024,
+       "colorSum": 0
+      },
+      {
+       "name": "buildings",
+       "vertexCount": 192,
+       "indexCount": 288,
+       "positionSum": 152677.212,
+       "colorSum": 357.058
+      },
+      {
+       "name": "markings",
+       "vertexCount": 88,
+       "indexCount": 132,
+       "positionSum": 68469.28,
+       "colorSum": 0
+      }
+     ]
+    }
+   ],
+   "avatar": {
+    "position": [
+     0,
+     99.7175,
+     9.4181
+    ],
+    "rotation": [
+     -0.0294,
+     -3.1416,
+     -0.0042
+    ],
+    "joints": {
+     "thighR": [
+      0.1,
+      0.8753,
+      -0.0569,
+      0.985,
+      0,
+      0,
+      0.1724,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinR": [
+      0.1,
+      0.6355,
+      -0.1184,
+      0.4117,
+      0,
+      0,
+      0.9113,
+      0.08,
+      0.08,
+      0.44
+     ],
+     "thighL": [
+      -0.1,
+      0.7589,
+      0.0411,
+      0.8646,
+      0,
+      0,
+      0.5024,
+      0.11,
+      0.11,
+      0.44
+     ],
+     "shinL": [
+      -0.1,
+      0.3487,
+      -0.0474,
+      0.6735,
+      0,
+      0,
+      0.7392,
+      0.08,
+      0.08,
+      0.44
+     ]
+    }
+   },
+   "camera": {
+    "position": [
+     0,
+     101.9884,
+     3.4181
+    ],
+    "lookDir": [
+     0,
+     -0.1191,
+     0.9929
     ]
    }
   }

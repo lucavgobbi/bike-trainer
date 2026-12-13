@@ -3,7 +3,7 @@ import { IDLE_SNAPSHOT } from '../../ride/rideStore'
 import type { RideSnapshot } from '../../ride/rideSession'
 import { demoRoutePoints } from '../../route/demo'
 import { buildRoute } from '../../route/profile'
-import type { Route } from '../../route/types'
+import type { GpxPoint, Route } from '../../route/types'
 import type { LoopEnv } from '../frameLoop'
 import type { WorldSource } from '../worldSource'
 import { describeScene, type SceneDescription } from './describeScene'
@@ -37,9 +37,23 @@ export interface ParityShot {
   scene: SceneDescription
 }
 
-export const PARITY_FRAMES = [1, 60, 120]
-const DT_S = 1 / 60
 const SPEED_MS = 8
+
+/** The demo points with a sideways wiggle between 400 m and 1900 m, so the road bends. */
+export function curvyDemoPoints(): GpxPoint[] {
+  const pts = demoRoutePoints()
+  return pts.map((p, i) => {
+    const d = i * 25
+    const t = (d - 400) / 1500
+    const wiggle = t > 0 && t < 1 ? Math.sin(t * Math.PI * 6) * 0.0012 * Math.sin(t * Math.PI) : 0
+    return { ...p, lon: p.lon + wiggle }
+  })
+}
+
+/** A second route for the route-change phase: the demo points the other way round. */
+export function reversedDemoPoints(): GpxPoint[] {
+  return demoRoutePoints().reverse()
+}
 
 export function manualLoopEnv(): LoopEnv & { fire(t: number): void } {
   let cb: ((t: number) => void) | null = null
@@ -61,9 +75,16 @@ export function manualLoopEnv(): LoopEnv & { fire(t: number): void } {
   }
 }
 
-/** Rides the demo route at 8 m/s for 120 frames and records what is drawn at frames 1, 60 and 120. */
+/**
+ * Rides a curvy route and records what is drawn at chosen frames:
+ *  1. 120 frames at 60 fps, 8 m/s (shots at 1, 60, 120)
+ *  2. 700 frames at 10 fps, 20 m/s: 1.4 km through the bends, chunks stream in and out (shot every 100th)
+ *  3. 20 frames paused, then 30 frames riding again
+ *  4. a route change to a reversed route, 10 frames
+ */
 export async function runParityScenario(mount: (opts: ParityMountOptions) => ParityMount): Promise<ParityShot[]> {
-  const route = buildRoute('d', demoRoutePoints())
+  const route = buildRoute('d', curvyDemoPoints())
+  const route2 = buildRoute('r', reversedDemoPoints())
   const env = manualLoopEnv()
   const container = document.createElement('div')
   document.body.appendChild(container)
@@ -93,17 +114,31 @@ export async function runParityScenario(mount: (opts: ParityMountOptions) => Par
   const world = mount({ container, source, loopEnv: env, now: () => timeMs, createRenderer: () => renderer })
   await world.ready
   world.setRoute(route)
+
   const shots: ParityShot[] = []
-  for (let frame = 1; frame <= PARITY_FRAMES[PARITY_FRAMES.length - 1]; frame++) {
-    timeMs += DT_S * 1000
-    snapshot = { ...snapshot, distanceM: SPEED_MS * frame * DT_S, elapsedS: frame * DT_S }
-    for (const l of listeners) l()
-    env.fire(timeMs)
-    if (PARITY_FRAMES.includes(frame)) {
-      if (!last.scene || !last.camera) throw new Error('nothing was rendered')
-      shots.push({ frame, scene: describeScene(last.scene, last.camera) })
+  let frame = 0
+  let distanceM = 0
+  const run = (frames: number, dtS: number, speedMs: number, status: 'riding' | 'paused', shotEvery: number, shotAt: number[] = []) => {
+    for (let i = 1; i <= frames; i++) {
+      frame++
+      timeMs += dtS * 1000
+      distanceM += status === 'riding' ? speedMs * dtS : 0
+      snapshot = { ...snapshot, status, speedMs: status === 'riding' ? speedMs : 0, distanceM, elapsedS: timeMs / 1000 }
+      for (const l of listeners) l()
+      env.fire(timeMs)
+      if (i % shotEvery === 0 || shotAt.includes(i)) {
+        if (!last.scene || !last.camera) throw new Error('nothing was rendered')
+        shots.push({ frame, scene: describeScene(last.scene, last.camera) })
+      }
     }
   }
+  run(120, 1 / 60, SPEED_MS, 'riding', 60, [1])
+  run(700, 0.1, 20, 'riding', 100)
+  run(20, 0.1, 0, 'paused', 20, [1])
+  run(30, 0.1, 20, 'riding', 30, [1])
+  world.setRoute(route2)
+  distanceM = 0
+  run(10, 0.1, 10, 'riding', 10, [1])
   world.dispose()
   container.remove()
   return shots
