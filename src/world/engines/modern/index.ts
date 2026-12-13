@@ -9,7 +9,7 @@ import { buildChunkObject, disposeChunkObject } from './chunkObject'
 import { createLighting, type Lighting } from './lighting'
 import { ModernMaterials } from './materials'
 import { MODERN_COLORS } from './palette'
-import { createPlaceholderRider, type PlaceholderRider } from './rider'
+import { ModernRider } from './rider'
 import { createSky, type Sky } from './sky'
 import { createTextures, defaultMakeCanvas, type MakeCanvas, type ModernTextures } from './textures'
 
@@ -41,7 +41,7 @@ interface Made {
   materials?: ModernMaterials
   sky?: Sky
   lighting?: Lighting
-  rider?: PlaceholderRider
+  rider?: ModernRider
 }
 
 /** "Modern": toon shading, a gradient sky, soft shadows and generated textures. */
@@ -79,7 +79,7 @@ function buildEngine(opts: ModernOptions, renderer: RendererLike, made: Made): R
   const sky = (made.sky = createSky())
   scene.add(sky.mesh)
   const lighting = (made.lighting = createLighting(scene))
-  const rider = (made.rider = createPlaceholderRider(materials))
+  const rider = (made.rider = new ModernRider(materials))
   scene.add(rider.object)
 
   const canvas = renderer.domElement
@@ -122,7 +122,8 @@ function buildEngine(opts: ModernOptions, renderer: RendererLike, made: Made): R
     removeChunk,
     render(frame: Readonly<FrameState>) {
       const r = frame.rider
-      rider.update(r)
+      rider.object.visible = r.visible
+      if (r.visible) rider.update(r)
       materials.water.uniforms.timeS.value = frame.timeS
       const c = frame.camera
       if (camera.fov !== c.fovDeg) {
