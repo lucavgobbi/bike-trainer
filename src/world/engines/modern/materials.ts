@@ -1,4 +1,5 @@
 import type { DataTexture, Material, ShaderMaterial } from 'three'
+import { patchFacadeShader } from './facadeShader'
 import { createOutlineMaterial } from './outline'
 import { MODERN_COLORS } from './palette'
 import type { ModernTextures } from './textures'
@@ -34,8 +35,11 @@ export class ModernMaterials {
     this.water = createWaterMaterial(MODERN_COLORS)
     add('water', this.water)
     // vertex colours are linear and multiply the map: the facade map is near-white
-    add('buildings', createToonMaterial(g, { map: textures.windows, vertexColors: true }))
-    add('markings', createToonMaterial(g, { color: MODERN_COLORS.markings, polygonOffset: { factor: -1, units: -1 } }))
+    const buildings = createToonMaterial(g, { map: textures.windows, vertexColors: true })
+    buildings.onBeforeCompile = patchFacadeShader // interior-mapped windows; the facade atlas is its map
+    buildings.customProgramCacheKey = () => 'modern-facade'
+    add('buildings', buildings)
+    add('markings', createToonMaterial(g, { color: MODERN_COLORS.markings, map: textures.paint, polygonOffset: { factor: -1, units: -1 } }))
     add('props', createToonMaterial(g, { vertexColors: true }))
     add('vertex', createToonMaterial(g, { vertexColors: true }))
     add('skin', createToonMaterial(g, { color: MODERN_COLORS.skin }))

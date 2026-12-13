@@ -8,7 +8,7 @@ import { buildRoadPath, roadAt, roadSourceFromRoute } from '../../roadPath'
 import { waterfront } from '../../waterfront'
 import { createDisposalLedger } from '../../disposalLedger.test-util'
 import { buildChunkObject, disposeChunkObject, layoutToLayers, quayWallMesh, waterRevealM } from './chunkObject'
-import { BLANK_FACADE_UV, FACADE_PX, WINDOW_CELL_M, WINDOW_RECT_PX } from './textures'
+import { BLANK_FACADE_UV } from './textures'
 import { ModernMaterials } from './materials'
 import { createTextures } from './textures'
 import { recordingCanvas } from './testing'
@@ -126,11 +126,7 @@ describe('quay wall and roofs', () => {
   })
 
   it('roofs sample blank wall: the main boxes\' top faces and every roof part carry the blank UV', () => {
-    const [tu, tv] = [BLANK_FACADE_UV[0] / WINDOW_CELL_M.u, BLANK_FACADE_UV[1] / WINDOW_CELL_M.v] // texture space, after the repeat
-    const px = tu * FACADE_PX
-    const py = (1 - tv) * FACADE_PX // canvas y runs down
-    const r = WINDOW_RECT_PX
-    expect(px < r.x || px > r.x + r.w || py < r.y || py > r.y + r.h).toBe(true)
+    expect(BLANK_FACADE_UV[1]).toBeLessThan(0) // the facade shader reads a negative height as plain wall
     const m = layoutToLayers(path, layout, 5).find((l) => l.key === 'buildings')!.mesh
     let tops = 0
     for (let i = 0; i < m.positions.length / 3; i++) {
@@ -154,7 +150,8 @@ describe('modern chunk objects', () => {
       expect(l.mesh.uvs!.length / 2).toBe(l.mesh.positions.length / 3)
     }
     expect(layers.find((l) => l.key === 'buildings')!.mesh.colors).toBeDefined()
-    expect(layers.find((l) => l.key === 'markings')!.mesh.uvs).toBeUndefined()
+    expect(layers.find((l) => l.key === 'markings')!.mesh.uvs).toBeDefined() // worn paint
+    expect(layers.find((l) => l.key === 'buildings')!.mesh.facade).toBeDefined()
   })
 
   it('builds one named mesh per non-empty layer with uv attributes and shadow flags', () => {
@@ -166,7 +163,8 @@ describe('modern chunk objects', () => {
       'road', 'ground', 'promenade', 'water', 'buildings', 'markings', 'kerbs', 'lamps', 'trees', 'railing',
     ])
     expect(meshes.filter((m) => ['road', 'ground', 'promenade', 'water', 'buildings'].includes(m.name)).every((m) => m.geometry.getAttribute('uv'))).toBe(true)
-    expect(meshes.find((m) => m.name === 'markings')!.geometry.getAttribute('uv')).toBeUndefined()
+    expect(meshes.find((m) => m.name === 'markings')!.geometry.getAttribute('uv')).toBeDefined()
+    expect(meshes.find((m) => m.name === 'buildings')!.geometry.getAttribute('aFacade')).toBeDefined()
     const outlined = meshes.filter((m) => m.children.some((c) => c.name === 'outline')).map((m) => m.name)
     expect(outlined).toEqual(['buildings', 'kerbs'])
     for (const m of meshes) for (const o of m.children as Mesh[]) expect(o.geometry).toBe(m.geometry)

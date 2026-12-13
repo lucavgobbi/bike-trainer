@@ -194,7 +194,7 @@ describe('modern engine through the core', () => {
       observe()
     }
     expect(ledger.geometriesDisposed()).toBeGreaterThan(0)
-    expect(textures.size).toBe(5) // four maps and the toon gradient
+    expect(textures.size).toBe(6) // five maps and the toon gradient
     h.core.setRoute(buildRoute('other', demoRoutePoints()))
     expect(ledger.materialDisposeEvents()).toBe(0)
     expect(textureEvents).toBe(0)

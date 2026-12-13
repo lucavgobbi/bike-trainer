@@ -2,6 +2,7 @@ import { boxMesh, mergeMeshes, type MeshArrays } from '../../meshArrays'
 import type { BuildingPlacement } from '../../layout'
 import { mixSeed, mulberry32 } from '../../rng'
 import { roadAt, type RoadPath } from '../../roadPath'
+import { facadeVariant, withFacade } from './facade'
 import { MODERN_COLORS, hexToLinearRgb } from './palette'
 import { BLANK_FACADE_UV } from './textures'
 import { gableRoofMesh, type V3 } from './shapes'
@@ -32,6 +33,8 @@ export function buildingDetailMesh(path: RoadPath, placements: readonly Building
   const parts: MeshArrays[] = []
   const colors = MODERN_COLORS.buildings
   for (const p of placements) {
+    const variant = facadeVariant(seed, p)
+    const first = parts.length
     const rng = mulberry32(mixSeed(seed, Math.round(p.distanceM * 100)))
     const node = roadAt(path, p.distanceM + p.lengthM / 2)
     const h = node.headingRad
@@ -75,6 +78,7 @@ export function buildingDetailMesh(path: RoadPath, placements: readonly Building
       const cc = (rng() - 0.5) * p.depthM * 0.4
       parts.push(box(a, cc, topY, p.lengthM * 0.3, 1.5 + rng() * (ROOF_MAX_M - 1.5), p.depthM * 0.3, ROOF_GREY))
     }
+    for (let i = first; i < parts.length; i++) parts[i] = withFacade(parts[i], variant)
   }
   return mergeMeshes(parts, { primitives: true })
 }

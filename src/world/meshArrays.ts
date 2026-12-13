@@ -9,6 +9,8 @@ export interface MeshArrays {
   uvs?: Float32Array
   /** Per-vertex id of the primitive (box, tube, strip...) a vertex came from; only when mergeMeshes is asked for it. */
   primitives?: Uint32Array
+  /** Two engine-specific floats per vertex (the Modern engine's facade style and seed); only when an engine sets it. */
+  facade?: Float32Array
   indices: Uint32Array
 }
 
@@ -105,7 +107,7 @@ export function buildDashes(
   path: RoadPath,
   from: number,
   to: number,
-  o: { periodM?: number; lengthM?: number; widthM?: number; dyM?: number } = {},
+  o: { periodM?: number; lengthM?: number; widthM?: number; dyM?: number; uvs?: boolean } = {},
 ): MeshArrays {
   const period = o.periodM ?? 9
   const length = o.lengthM ?? 3
@@ -124,6 +126,7 @@ export function buildDashes(
           { distanceM: end, innerM: -half, outerM: half },
         ],
         dy,
+        o.uvs ?? false,
       ),
     )
   }
@@ -219,6 +222,9 @@ export function mergeMeshes(parts: MeshArrays[], opts: { primitives?: boolean } 
   const normals = new Float32Array(vertexTotal)
   const colors = withColors ? new Float32Array(vertexTotal) : undefined
   const uvs = withUvs ? new Float32Array((vertexTotal / 3) * 2) : undefined
+  const withFacade = parts.filter((p) => p.facade).length
+  if (withFacade !== 0 && withFacade !== parts.length) throw new Error('Cannot merge meshes with and without facade data')
+  const facade = withFacade ? new Float32Array((vertexTotal / 3) * 2) : undefined
   const primitives = opts.primitives ? new Uint32Array(vertexTotal / 3) : undefined
   let nextPrimitive = 0
   const indices = new Uint32Array(indexTotal)
@@ -229,6 +235,7 @@ export function mergeMeshes(parts: MeshArrays[], opts: { primitives?: boolean } 
     normals.set(p.normals, vo)
     if (colors && p.colors) colors.set(p.colors, vo)
     if (uvs && p.uvs) uvs.set(p.uvs, (vo / 3) * 2)
+    if (facade && p.facade) facade.set(p.facade, (vo / 3) * 2)
     if (primitives) {
       // parts that are already merged keep their own primitives, shifted so ids never collide
       const first = vo / 3
@@ -249,6 +256,7 @@ export function mergeMeshes(parts: MeshArrays[], opts: { primitives?: boolean } 
   if (colors) out.colors = colors
   if (uvs) out.uvs = uvs
   if (primitives) out.primitives = primitives
+  if (facade) out.facade = facade
   return out
 }
 

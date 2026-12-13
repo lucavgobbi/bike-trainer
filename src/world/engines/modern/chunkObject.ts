@@ -6,6 +6,7 @@ import {
 import { CAMERA_BACK_M, CAMERA_HEIGHT_M, MAX_YAW_LAG_RAD } from '../../chaseCamera'
 import { roadAt, type RoadPath } from '../../roadPath'
 import { buildingDetailMesh } from './buildingDetail'
+import { facadeVariant, withFacade } from './facade'
 import { extrasForChunk, type ExtraKind } from './extras'
 import type { ModernMaterials } from './materials'
 import { addOutline } from './outline'
@@ -19,7 +20,7 @@ const RECEIVES_ONLY = new Set(['road', 'ground', 'promenade', 'markings', 'kerbs
 const MATERIAL_OF: Record<string, string> = { kerbs: 'props', lamps: 'props', trees: 'props', railing: 'props' }
 const OUTLINE_OF: Record<string, string> = { buildings: 'outlineBuilding', kerbs: 'outlineKerb' }
 
-function buildingsMesh(path: RoadPath, layout: ChunkLayout): MeshArrays {
+function buildingsMesh(path: RoadPath, layout: ChunkLayout, seed: number): MeshArrays {
   const colors = MODERN_COLORS.buildings
   return mergeMeshes(
     layout.buildings.map((p) => {
@@ -27,7 +28,7 @@ function buildingsMesh(path: RoadPath, layout: ChunkLayout): MeshArrays {
       const lateral = p.side * (p.setbackM + p.depthM / 2)
       const baseY = node.y - FOUNDATION_M
       const topY = node.y + p.heightM
-      return boxMesh({
+      const box = boxMesh({
         cx: node.x + Math.cos(node.headingRad) * lateral,
         cy: (baseY + topY) / 2,
         cz: node.z + Math.sin(node.headingRad) * lateral,
@@ -40,6 +41,7 @@ function buildingsMesh(path: RoadPath, layout: ChunkLayout): MeshArrays {
         uvOriginY: node.y, // a window row starts at street level, not at the foundation
         uvTop: BLANK_FACADE_UV, // no windows on the roof
       })
+      return withFacade(box, facadeVariant(seed, p))
     }),
     { primitives: true },
   )
@@ -136,9 +138,9 @@ export function layoutToLayers(path: RoadPath, layout: ChunkLayout, seed = 0): {
   const water = layers.find((l) => l.key === 'water')!
   water.mesh = revealUvs(water.mesh, layout)
   layers.push({ key: 'buildings', mesh: layout.buildings.length
-      ? mergeMeshes([buildingsMesh(path, layout), buildingDetailMesh(path, layout.buildings, seed)], { primitives: true })
+      ? mergeMeshes([buildingsMesh(path, layout, seed), buildingDetailMesh(path, layout.buildings, seed)], { primitives: true })
       : EMPTY_MESH })
-  layers.push({ key: 'markings', mesh: layout.dashes ? buildDashes(path, fromM, toM) : EMPTY_MESH })
+  layers.push({ key: 'markings', mesh: layout.dashes ? buildDashes(path, fromM, toM, { uvs: true }) : EMPTY_MESH })
   const extras = extrasForChunk(path, layout, seed)
   for (const kind of ['kerbs', 'lamps', 'trees', 'railing'] as ExtraKind[]) layers.push({ key: kind, mesh: extras[kind].mesh })
   return layers
@@ -154,6 +156,7 @@ export function buildChunkObject(path: RoadPath, layout: ChunkLayout, materials:
     geometry.setAttribute('normal', new BufferAttribute(mesh.normals, 3))
     if (mesh.colors) geometry.setAttribute('color', new BufferAttribute(mesh.colors, 3))
     if (mesh.uvs) geometry.setAttribute('uv', new BufferAttribute(mesh.uvs, 2))
+    if (mesh.facade) geometry.setAttribute('aFacade', new BufferAttribute(mesh.facade, 2))
     geometry.setIndex(new BufferAttribute(mesh.indices, 1))
     if (mesh.primitives) geometry.userData.primitives = mesh.primitives // outline welding only inside one primitive
     const object = new Mesh(geometry, materials.get(MATERIAL_OF[key] ?? key))

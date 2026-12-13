@@ -137,7 +137,7 @@ function buildEngine(opts: ModernOptions, renderer: RendererLike, made: Made): R
       }
       camera.position.set(c.x, c.y, c.z)
       camera.lookAt(c.lookX, c.lookY, c.lookZ)
-      sky.follow(c.x, c.y, c.z)
+      sky.follow(c.x, c.y, c.z, frame.timeS)
       // with no rider yet (or none at all) the shadow box follows what the camera looks at
       if (r.visible) lighting.follow(r.x, r.y, r.z)
       else lighting.follow(c.lookX, c.lookY, c.lookZ)
