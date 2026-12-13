@@ -83,7 +83,7 @@ describe('mounting', () => {
     expect(withoutResize(a.log).slice(0, 6)).toEqual(['create', `setWorld:${routeSeed(demo)}`, 'add:0', 'add:1', 'add:2', 'add:3'])
     expect(a.log.filter((l) => l === 'render')).toHaveLength(2)
     expect(h.statuses).toEqual(['loading', 'running'])
-    expect(h.engines).toEqual([['a', false]])
+    expect(h.engines).toEqual([[null, false], ['a', false]])
     expect(h.container.querySelectorAll('canvas')).toHaveLength(1)
   })
 
@@ -234,7 +234,7 @@ describe('swapping engines', () => {
     expect(b.engines).toHaveLength(1)
     expect(start.liveEngines()).toHaveLength(0)
     expect(h.container.querySelectorAll('canvas')).toHaveLength(1)
-    expect(h.engines).toEqual([['start', false], ['b', false]])
+    expect(h.engines).toEqual([[null, false], ['start', false], [null, false], [null, false], ['b', false]])
     h.frames(2)
     expect(b.log.filter((l) => l === 'render')).toHaveLength(2)
   })
@@ -304,16 +304,30 @@ describe('failures', () => {
     h.core.setRoute(demo)
     await flush()
     h.frames(2)
-    expect(h.engines).toEqual([['fallback', true]])
+    expect(h.engines).toEqual([[null, false], [null, false], ['fallback', true]])
     expect(fb.liveEngines()).toHaveLength(1)
     expect(h.statuses[h.statuses.length - 1]).toBe('running')
     expect(fb.log.filter((l) => l.startsWith('add:'))).toHaveLength(4)
   })
 
+  it('clears the fell-back report while the next engine loads', async () => {
+    const a = fakeEngineInfo('a', { failCreate: true })
+    const fb = fakeEngineInfo('fallback')
+    const h = setup(a, fb)
+    await flush()
+    expect(h.engines[h.engines.length - 1]).toEqual(['fallback', true])
+    const b = fakeEngineInfo('b', { loadDelay: true })
+    h.core.setEngine(b)
+    expect(h.engines[h.engines.length - 1]).toEqual([null, false])
+    b.resolveLoad()
+    await flush()
+    expect(h.engines[h.engines.length - 1]).toEqual(['b', false])
+  })
+
   it('falls back on load failure', async () => {
     const h = setup(fakeEngineInfo('a', { failLoad: true }), fakeEngineInfo('fallback'))
     await flush()
-    expect(h.engines).toEqual([['fallback', true]])
+    expect(h.engines).toEqual([[null, false], [null, false], ['fallback', true]])
   })
 
   it('falls back on render error', async () => {
@@ -325,7 +339,7 @@ describe('failures', () => {
     h.frames(10)
     await flush()
     h.frames(3)
-    expect(h.engines).toEqual([['a', false], ['fallback', true]])
+    expect(h.engines).toEqual([[null, false], ['a', false], [null, false], ['fallback', true]])
     expect(a.liveEngines()).toHaveLength(0)
     expect(fb.log.filter((l) => l === 'render').length).toBeGreaterThan(0)
     expect(withoutResize(fb.log).slice(0, 2)).toEqual(['create', `setWorld:${routeSeed(demo)}`])
@@ -339,7 +353,7 @@ describe('failures', () => {
     await flush()
     a.engines[0].emit('error')
     await flush()
-    expect(h.engines).toEqual([['a', false], ['fallback', true]])
+    expect(h.engines).toEqual([[null, false], ['a', false], [null, false], ['fallback', true]])
   })
 
   it('reports error when fallback fails', async () => {
@@ -348,7 +362,7 @@ describe('failures', () => {
     const h = setup(a, fb)
     await flush()
     expect(h.statuses[h.statuses.length - 1]).toBe('error')
-    expect(h.engines).toEqual([[null, false]])
+    expect(h.engines).toEqual([[null, false], [null, false], [null, false]])
     expect(h.core.stats.engineId).toBeNull()
     h.frames(3) // the ride state keeps running without an engine
   })
@@ -391,7 +405,7 @@ describe('engine calls outside render', () => {
     h.push({ distanceM: 1500 })
     h.frames(10) // streaming adds hit the throw
     await flush()
-    expect(h.engines).toEqual([['a', false], ['fallback', true]])
+    expect(h.engines).toEqual([[null, false], ['a', false], [null, false], ['fallback', true]])
     expect(a.liveEngines()).toHaveLength(0)
     expect(h.container.querySelectorAll('canvas')).toHaveLength(1)
     // the replacement was replayed from the window, not from what the dead engine saw
@@ -410,7 +424,7 @@ describe('engine calls outside render', () => {
     expect(() => h.core.setRoute(demo)).not.toThrow()
     await flush()
     h.frames(2)
-    expect(h.engines).toEqual([['a', false], ['fallback', true]])
+    expect(h.engines).toEqual([[null, false], ['a', false], [null, false], ['fallback', true]])
     expect(fb.log).toContain(`setWorld:${routeSeed(demo)}`)
     expect(fb.log.filter((l) => l.startsWith('add:'))).toHaveLength(4)
     expect(() => h.core.setRoute(null)).not.toThrow()
@@ -423,7 +437,7 @@ describe('engine calls outside render', () => {
     await flush()
     expect(() => h.core.setRoute(demo)).not.toThrow()
     await flush()
-    expect(h.engines).toEqual([['a', false], ['fallback', true]])
+    expect(h.engines).toEqual([[null, false], ['a', false], [null, false], ['fallback', true]])
     expect(fb.log.filter((l) => l.startsWith('add:'))).toHaveLength(4)
   })
 
@@ -500,7 +514,7 @@ describe('superseded creates and choices', () => {
     expect(a.liveEngines()).toHaveLength(0)
     expect(fb.liveEngines()).toHaveLength(1)
     expect(h.container.querySelectorAll('canvas')).toHaveLength(1)
-    expect(h.engines).toEqual([['fallback', true]])
+    expect(h.engines).toEqual([[null, false], [null, false], ['fallback', true]])
     expect(a.log.filter((l) => l === 'render')).toHaveLength(0)
   })
 
@@ -512,7 +526,7 @@ describe('superseded creates and choices', () => {
     expect(fb.engines).toHaveLength(1)
     expect(fb.liveEngines()).toHaveLength(0)
     expect(h.statuses).toEqual(['loading', 'error'])
-    expect(h.engines).toEqual([[null, false]])
+    expect(h.engines).toEqual([[null, false], [null, false]])
     expect(h.container.querySelectorAll('canvas')).toHaveLength(0)
     expect(fb.log.filter((l) => l === 'render')).toHaveLength(0)
   })

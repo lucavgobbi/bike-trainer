@@ -25,7 +25,7 @@ import { describeScene } from '../../testing/describeScene'
 import { createWorldCore, type WorldCoreHandle } from '../../worldCore'
 import type { WorldSource } from '../../worldSource'
 import { createEngine } from './index'
-import { SUN_OFFSET } from './lighting'
+import { SHADOW_TEXEL_M, SUN_OFFSET } from './lighting'
 import { makeRenderer, recordingCanvas, type FakeRenderer } from './testing'
 
 const demo = buildRoute('d', demoRoutePoints())
@@ -139,11 +139,13 @@ describe('modern engine through the core', () => {
       const scene = h.scene()
       const rider = scene.getObjectByName('rider')!.position
       const sun = scene.children.find((c) => (c as { isDirectionalLight?: boolean }).isDirectionalLight) as import('three').DirectionalLight
-      expect(sun.target.position.x).toBeCloseTo(rider.x, 6)
-      expect(sun.target.position.y).toBeCloseTo(rider.y, 6)
-      expect(sun.target.position.z).toBeCloseTo(rider.z, 6)
-      expect(sun.position.x - rider.x).toBeCloseTo(SUN_OFFSET.x, 6)
-      expect(sun.position.z - rider.z).toBeCloseTo(SUN_OFFSET.z, 6)
+      // snapped to the shadow texel grid, so within one texel of the rider
+      expect(Math.hypot(sun.target.position.x - rider.x, sun.target.position.y - rider.y, sun.target.position.z - rider.z)).toBeLessThan(
+        SHADOW_TEXEL_M * 2,
+      )
+      expect(sun.position.x - sun.target.position.x).toBeCloseTo(SUN_OFFSET.x, 6)
+      expect(sun.position.y - sun.target.position.y).toBeCloseTo(SUN_OFFSET.y, 6)
+      expect(sun.position.z - sun.target.position.z).toBeCloseTo(SUN_OFFSET.z, 6)
       expect(scene.getObjectByName('sky')!.position.distanceTo(h.camera().position)).toBeLessThan(1e-6)
     }
   })

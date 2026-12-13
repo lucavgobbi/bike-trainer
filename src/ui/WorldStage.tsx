@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useSettingsStore } from '../state/settingsStore'
 import { useWorldEngineStore } from '../state/worldEngineStore'
 import { useRideStore } from '../ride/rideStore'
@@ -42,7 +42,9 @@ export default function WorldStage({ children }: { children: ReactNode }) {
   const graphicsEngine = useSettingsStore((s) => s.graphicsEngine)
   const engineIdRef = useRef(graphicsEngine)
 
-  const wantView = webgl && shown && hasRoute && !failed
+  // Wait for the saved Graphics choice: creating the core first would start the default and then switch.
+  const hydrated = useSettingsStore((s) => s.hydrated)
+  const wantView = webgl && hydrated && shown && hasRoute && !failed
 
   useEffect(() => {
     if (!wantView) return
@@ -83,7 +85,7 @@ export default function WorldStage({ children }: { children: ReactNode }) {
     }
   }, [wantView])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     useWorldEngineStore.setState({ webgl })
   }, [webgl])
 

@@ -119,6 +119,7 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
     const gen = ++generation
     disposeInstance()
     mountedInfo = null
+    onEngine?.(null, false) // whatever was reported before no longer holds while this one loads
     setStatus('loading')
     let created: RenderEngine
     let lostDuringCreate = false

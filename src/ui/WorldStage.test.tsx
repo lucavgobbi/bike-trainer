@@ -40,6 +40,7 @@ const kids = () => <p data-testid="kid">kid</p>
 
 beforeEach(() => {
   views = []
+  useSettingsStore.setState({ hydrated: true })
   vi.mocked(isWebGlAvailable).mockReturnValue(true)
   vi.mocked(createWorldCore).mockImplementation((opts) => {
     const v: FakeView = { setRoute: vi.fn(), setEngine: vi.fn(), onEngine: (id, fb) => opts.onEngine?.(id, fb), engine: opts.engine, dispose: vi.fn(), onStatus: (s) => opts.onStatus?.(s), container: opts.container }
@@ -160,6 +161,19 @@ describe('WorldStage', () => {
     await flush()
     expect(createWorldCore).toHaveBeenCalledTimes(2)
     expect(live()).toBe(1)
+  })
+
+  it('waits for the saved settings: no core until hydrated, then one core with the saved engine and no switch', async () => {
+    useSettingsStore.setState({ hydrated: false })
+    await select(route)
+    render(<WorldStage>{kids()}</WorldStage>)
+    await flush()
+    expect(createWorldCore).not.toHaveBeenCalled()
+    act(() => useSettingsStore.setState({ hydrated: true, graphicsEngine: 'retro90s' }))
+    await flush()
+    expect(createWorldCore).toHaveBeenCalledTimes(1)
+    expect(views[0].engine.id).toBe('retro90s')
+    expect(views[0].setEngine).not.toHaveBeenCalled()
   })
 
   it('creates the core with the chosen engine', async () => {
