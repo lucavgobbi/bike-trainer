@@ -3,6 +3,7 @@ import type { ChunkLayout, StripKind } from '../../layout'
 import {
   boxMesh, buildDashes, buildStrip, clampLateral, EMPTY_MESH, mergeMeshes, sectionDistances, UV_TILE_M, type MeshArrays,
 } from '../../meshArrays'
+import { CAMERA_BACK_M, CAMERA_HEIGHT_M, MAX_YAW_LAG_RAD } from '../../chaseCamera'
 import { roadAt, type RoadPath } from '../../roadPath'
 import { buildingDetailMesh } from './buildingDetail'
 import { extrasForChunk, type ExtraKind } from './extras'
@@ -12,8 +13,6 @@ import { hexToLinearRgb, MODERN_COLORS } from './palette'
 import { BLANK_FACADE_UV } from './textures'
 
 const FOUNDATION_M = 3
-/** The water sits this far below the promenade: a low quay wall, so the waterline and its foam can be seen from the road. */
-export const QUAY_DROP_M = 0.35
 const WALL_STEP_M = 10
 const STRIP_ORDER: StripKind[] = ['road', 'ground', 'promenade', 'water']
 const RECEIVES_ONLY = new Set(['road', 'ground', 'promenade', 'markings', 'kerbs'])
@@ -46,23 +45,42 @@ function buildingsMesh(path: RoadPath, layout: ChunkLayout): MeshArrays {
   )
 }
 
-/** Water UVs: v becomes the distance from the shore (the strip's nearest edge to the road), which the foam reads. */
-function shoreUvs(mesh: MeshArrays, layout: ChunkLayout): MeshArrays {
+/**
+ * Water UVs: v is the distance past the point where the water first shows over the promenade edge (negative while
+ * the edge still hides it), which is where the foam band starts.
+ */
+function revealUvs(mesh: MeshArrays, layout: ChunkLayout): MeshArrays {
   const water = layout.strips.filter((s) => s.kind === 'water')
+  const promenade = layout.strips.find((s) => s.kind === 'promenade')
   if (!mesh.uvs || water.length === 0) return mesh
   const edgeM = Math.min(...water.map((s) => Math.min(Math.abs(s.innerM), Math.abs(s.outerM))))
+  const startM = promenade ? waterRevealM(edgeM, promenade.dyM, water[0].dyM) : 0
   const uvs = mesh.uvs.slice()
-  for (let i = 1; i < uvs.length; i += 2) uvs[i] = (Math.abs(uvs[i]) * UV_TILE_M - edgeM) / UV_TILE_M
+  for (let i = 1; i < uvs.length; i += 2) uvs[i] = (Math.abs(uvs[i]) * UV_TILE_M - edgeM - startM) / UV_TILE_M
   return { ...mesh, uvs }
 }
 
-/** Where the water is drawn: a little below the promenade when there is one. */
+/** The layout's own water level: engines draw the theme's water where the theme put it. */
 function waterDy(layout: ChunkLayout, fallback: number): number {
-  const promenade = layout.strips.find((s) => s.kind === 'promenade')
-  return promenade ? promenade.dyM - QUAY_DROP_M : fallback
+  const water = layout.strips.find((s) => s.kind === 'water')
+  return water ? water.dyM : fallback
 }
 
-/** The quay wall: a vertical face along the promenade's water edge, from the promenade down to the water. Paving UVs. */
+/**
+ * How far past the quay wall the water starts to show over the promenade edge, for the chase camera. From a camera
+ * `CAMERA_HEIGHT_M` above the road, the edge hides everything within edge x drop / height beyond the wall; the camera
+ * can also sit off the road's centre line (it trails the rider and lags into bends), so the worst case is taken for
+ * the camera on the far side from the water. The foam band starts there.
+ */
+export function waterRevealM(edgeM: number, promenadeDyM: number, waterDyM: number): number {
+  const heightAbovePromenade = CAMERA_HEIGHT_M - promenadeDyM
+  const dropM = promenadeDyM - waterDyM
+  if (!(dropM > 0) || !(heightAbovePromenade > 0)) return 0
+  const cameraOffsetM = CAMERA_BACK_M * Math.sin(MAX_YAW_LAG_RAD)
+  return ((edgeM + cameraOffsetM) * dropM) / heightAbovePromenade
+}
+
+/** The quay wall: a vertical face along the promenade's water edge, from the promenade down to the layout's water level. Paving UVs. */
 export function quayWallMesh(path: RoadPath, layout: ChunkLayout): MeshArrays {
   const promenade = layout.strips.find((s) => s.kind === 'promenade')
   if (!promenade) return EMPTY_MESH
@@ -70,6 +88,7 @@ export function quayWallMesh(path: RoadPath, layout: ChunkLayout): MeshArrays {
   const edgeM = Math.max(Math.abs(promenade.innerM), Math.abs(promenade.outerM))
   const topDy = promenade.dyM
   const bottomDy = waterDy(layout, topDy)
+  if (!(bottomDy < topDy)) return EMPTY_MESH
   const dists = sectionDistances(layout.fromM, layout.toM, WALL_STEP_M)
   const n = dists.length
   if (n < 2) return EMPTY_MESH
@@ -108,14 +127,14 @@ export function layoutToLayers(path: RoadPath, layout: ChunkLayout, seed = 0): {
       layout.strips
         .filter((s) => s.kind === kind)
         .map((s) =>
-          buildStrip(path, fromM, toM, { innerM: s.innerM, outerM: s.outerM, dyM: kind === 'water' ? waterDy(layout, s.dyM) : s.dyM, uvs: true }),
+          buildStrip(path, fromM, toM, { innerM: s.innerM, outerM: s.outerM, dyM: s.dyM, uvs: true }),
         ),
     ),
   }))
   const promenade = layers.find((l) => l.key === 'promenade')!
   if (promenade.mesh.indices.length) promenade.mesh = mergeMeshes([promenade.mesh, quayWallMesh(path, layout)])
   const water = layers.find((l) => l.key === 'water')!
-  water.mesh = shoreUvs(water.mesh, layout)
+  water.mesh = revealUvs(water.mesh, layout)
   layers.push({ key: 'buildings', mesh: layout.buildings.length
       ? mergeMeshes([buildingsMesh(path, layout), buildingDetailMesh(path, layout.buildings, seed)], { primitives: true })
       : EMPTY_MESH })

@@ -1,8 +1,8 @@
 import { Color, ShaderMaterial, UniformsLib, UniformsUtils } from 'three'
 import { UV_TILE_M } from '../../meshArrays'
 
-/** How far from the quay wall the foam reaches. */
-export const FOAM_WIDTH_M = 2.5
+/** Width of the foam band, which starts where the promenade edge stops hiding the water (see waterRevealM). */
+export const FOAM_WIDTH_M = 4
 /** Bands and foam fade to flat colour between these view distances, so nothing shimmers far away. */
 export const BAND_FADE_NEAR_M = 40
 export const BAND_FADE_FAR_M = 140
@@ -20,7 +20,7 @@ void main() {
   #include <fog_vertex>
 }`
 
-// uv.x = distance along the road / 10, uv.y = distance from the quay wall / 10. WebGL2: fwidth is core.
+// uv.x = distance along the road / 10, uv.y = distance past the point where the water shows over the promenade edge / 10 (negative before it). WebGL2: fwidth is core.
 const fragmentShader = /* glsl */ `
 #include <common>
 #include <fog_pars_fragment>
@@ -45,8 +45,8 @@ void main() {
   float bands = (aaStep(0.9, w) * 0.55 + aaStep(-0.2, w) * 0.2) * fade;
   vec3 col = mix(deep, light, bands);
   float ripple = 0.5 + 0.5 * sin(along * 1.3 + lateral * 2.0 + timeS * 2.2);
-  float foamBand = (1.0 - smoothstep(${(FOAM_WIDTH_M - 0.8).toFixed(2)}, ${FOAM_WIDTH_M.toFixed(2)}, lateral)) * aaStep(0.35, ripple);
-  col = mix(col, foam, foamBand * mix(0.5, 1.0, fade));
+  float foamBand = smoothstep(-0.4, 0.4, lateral) * (1.0 - smoothstep(${(FOAM_WIDTH_M - 1).toFixed(2)}, ${FOAM_WIDTH_M.toFixed(2)}, lateral)) * aaStep(0.35, ripple);
+  col = mix(col, foam, foamBand * mix(0.6, 1.0, fade));
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
   #include <fog_fragment>

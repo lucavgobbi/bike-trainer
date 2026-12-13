@@ -2,11 +2,12 @@ import { Mesh } from 'three'
 import { describe, expect, it } from 'vitest'
 import { demoRoutePoints } from '../../../route/demo'
 import { buildRoute } from '../../../route/profile'
+import { CAMERA_BACK_M, MAX_YAW_LAG_RAD } from '../../chaseCamera'
 import { clampLateral, sectionDistances } from '../../meshArrays'
 import { buildRoadPath, roadAt, roadSourceFromRoute } from '../../roadPath'
 import { waterfront } from '../../waterfront'
 import { createDisposalLedger } from '../../disposalLedger.test-util'
-import { buildChunkObject, disposeChunkObject, layoutToLayers, QUAY_DROP_M, quayWallMesh } from './chunkObject'
+import { buildChunkObject, disposeChunkObject, layoutToLayers, quayWallMesh, waterRevealM } from './chunkObject'
 import { BLANK_FACADE_UV, FACADE_PX, WINDOW_CELL_M, WINDOW_RECT_PX } from './textures'
 import { ModernMaterials } from './materials'
 import { createTextures } from './textures'
@@ -18,6 +19,7 @@ const layout = waterfront.buildLayout(path, 1, 5)
 describe('quay wall and roofs', () => {
   const promenade = layout.strips.find((s) => s.kind === 'promenade')!
   const edge = Math.max(Math.abs(promenade.innerM), Math.abs(promenade.outerM))
+  const waterStrip = layout.strips.find((s) => s.kind === 'water')!
 
   it('the wall runs along the promenade water edge from the promenade down to the water, facing the water', () => {
     const wall = quayWallMesh(path, layout)
@@ -27,7 +29,7 @@ describe('quay wall and roofs', () => {
     sections.forEach((d, k) => {
       const n = roadAt(path, d)
       const across = [Math.cos(n.headingRad), Math.sin(n.headingRad)]
-      for (const [end, dy] of [[0, promenade.dyM], [1, promenade.dyM - QUAY_DROP_M]] as const) {
+      for (const [end, dy] of [[0, promenade.dyM], [1, waterStrip.dyM]] as const) {
         const i = (k * 2 + end) * 3
         const lateral = (wall.positions[i] - n.x) * across[0] + (wall.positions[i + 2] - n.z) * across[1]
         expect(lateral).toBeCloseTo(clampLateral(side * edge, n.curvature), 4)
@@ -60,7 +62,7 @@ describe('quay wall and roofs', () => {
     }
   })
 
-  it('is merged into the promenade mesh, the water is drawn at the wall foot, and the cap stays at 12 meshes', () => {
+  it('is merged into the promenade mesh, the water keeps the layout level, and the cap stays at 12 meshes', () => {
     const textures = createTextures(1, recordingCanvas())
     const materials = new ModernMaterials(textures)
     const group = buildChunkObject(path, layout, materials, 5)
@@ -75,9 +77,52 @@ describe('quay wall and roofs', () => {
     expect(prom.uvs!.length / 2).toBe(prom.positions.length / 3)
     const water = layers.find((l) => l.key === 'water')!.mesh
     const n = roadAt(path, layout.fromM)
-    expect(water.positions[1] - n.y).toBeCloseTo(promenade.dyM - QUAY_DROP_M, 4)
+    expect(water.positions[1] - n.y).toBeCloseTo(waterStrip.dyM, 5) // the theme's own water level, not ours
     materials.dispose()
     textures.dispose()
+  })
+
+  it('draws the water at the layout level and the wall reaches down to it', () => {
+    expect(waterStrip.dyM).toBe(-2)
+    const wall = quayWallMesh(path, layout)
+    const n0 = roadAt(path, layout.fromM)
+    expect(wall.positions[1] - n0.y).toBeCloseTo(promenade.dyM, 5)
+    expect(wall.positions[4] - n0.y).toBeCloseTo(-2, 5)
+    const deeper = { ...layout, strips: layout.strips.map((s) => (s.kind === 'water' ? { ...s, dyM: -3.5 } : s)) }
+    const water = layoutToLayers(path, deeper, 5).find((l) => l.key === 'water')!.mesh
+    expect(water.positions[1] - n0.y).toBeCloseTo(-3.5, 5)
+    expect(quayWallMesh(path, deeper).positions[4] - n0.y).toBeCloseTo(-3.5, 5)
+  })
+
+  describe('foam starts where the promenade edge stops hiding the water from the chase camera', () => {
+    // the camera: CAMERA_HEIGHT_M above the road, up to CAMERA_BACK_M * sin(MAX_YAW_LAG_RAD) off the centre line
+    const visibleFrom = (cameraLateral: number, waterDy: number) => {
+      // ray from the camera over the promenade edge (at height promenade.dyM); where does it reach the water?
+      const hc = 2.2 - promenade.dyM
+      const drop = promenade.dyM - waterDy
+      return cameraLateral + ((edge - cameraLateral) * (hc + drop)) / hc // lateral of the first water the camera can see
+    }
+
+    it('lies beyond the occlusion distance for every camera position, and is derived rather than fixed', () => {
+      const start = waterRevealM(edge, promenade.dyM, waterStrip.dyM)
+      const off = CAMERA_BACK_M * Math.sin(MAX_YAW_LAG_RAD)
+      for (const c of [-off, -2, 0, 2, off]) expect(edge + start).toBeGreaterThanOrEqual(visibleFrom(c, waterStrip.dyM) - 1e-9)
+      expect(start).toBeGreaterThan(8) // not hard-coded to something that is hidden
+      expect(start).toBeLessThan(40)
+      // deeper water hides more; a flush water level hides nothing
+      expect(waterRevealM(edge, promenade.dyM, -4)).toBeGreaterThan(start)
+      expect(waterRevealM(edge, promenade.dyM, promenade.dyM)).toBe(0)
+      expect(waterRevealM(edge + 5, promenade.dyM, waterStrip.dyM)).toBeGreaterThan(start)
+    })
+
+    it('the water UVs put v = 0 at that point: negative while hidden, rising beyond', () => {
+      const start = waterRevealM(edge, promenade.dyM, waterStrip.dyM)
+      const water = layoutToLayers(path, layout, 5).find((l) => l.key === 'water')!.mesh
+      const vs = Array.from({ length: water.positions.length / 3 }, (_, i) => water.uvs![i * 2 + 1])
+      expect(Math.min(...vs) * 10).toBeCloseTo(-start, 4)
+      const far = Math.max(Math.abs(waterStrip.innerM), Math.abs(waterStrip.outerM))
+      expect(Math.max(...vs) * 10).toBeCloseTo(far - edge - start, 3)
+    })
   })
 
   it('roofs sample blank wall: the main boxes\' top faces and every roof part carry the blank UV', () => {
@@ -135,16 +180,6 @@ describe('modern chunk objects', () => {
     expect(by('buildings').children[0].castShadow).toBe(false)
     materials.dispose()
     textures.dispose()
-  })
-
-  it('water v is the distance from the shore: 0 at the strip edge, rising outward', () => {
-    const water = layoutToLayers(path, layout, 5).find((l) => l.key === 'water')!.mesh
-    const strip = layout.strips.find((s) => s.kind === 'water')!
-    const edge = Math.min(Math.abs(strip.innerM), Math.abs(strip.outerM))
-    const vs = Array.from({ length: water.positions.length / 3 }, (_, i) => water.uvs![i * 2 + 1])
-    expect(Math.min(...vs)).toBeCloseTo(0, 5)
-    expect(Math.max(...vs) * 10).toBeCloseTo(Math.max(Math.abs(strip.innerM), Math.abs(strip.outerM)) - edge, 3)
-    expect(vs.every((v) => v >= -1e-6)).toBe(true)
   })
 
   it('facade v is measured from street level, not from the foundation', () => {
