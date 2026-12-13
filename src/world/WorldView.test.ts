@@ -367,4 +367,27 @@ describe('WorldView', () => {
     h.frame(16.667)
     expect(h.view.stats.chunks).toEqual({ built: 4, disposed: 0, live: 4 })
   })
+
+  it('builds at most one chunk per frame after a jump', () => {
+    const h = make()
+    h.push({ status: 'riding', speedMs: 0, distanceM: 0 })
+    h.view.setRoute(demo)
+    h.frame(16.667)
+    // a restart far down the road (e.g. a tab coming back): every wanted chunk is missing
+    h.push({ distanceM: 3000 })
+    h.env.setHidden(true)
+    h.env.setHidden(false)
+    let built = h.view.stats.chunks!.built
+    let builtOnce = false
+    for (let i = 0; i < 10; i++) {
+      h.frame(16.667)
+      const now = h.view.stats.chunks!.built
+      expect(now - built).toBeLessThanOrEqual(1)
+      builtOnce ||= now - built === 1
+      built = now
+    }
+    expect(builtOnce).toBe(true)
+    expect(h.view.stats.chunks!.live).toBeGreaterThanOrEqual(4)
+    expect(avatarOf(h.scene()).position.z).toBeCloseTo(-3000, 1)
+  })
 })

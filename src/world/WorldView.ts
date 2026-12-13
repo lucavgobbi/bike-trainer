@@ -128,7 +128,7 @@ export function createWorldView(opts: WorldViewOptions): WorldViewHandle {
         jumped = motion.justReset
       }
       roadAt(path, d, node)
-      streamer.update(d, jumped ? Infinity : 1)
+      streamer.update(d, 1) // one chunk per frame, even after a jump; only setRoute's first fill is unlimited
       avatarInput.gradePct = node.gradePct
       avatarInput.curvaturePerM = node.curvature
       avatarInput.speedMs = pace.speedMs
