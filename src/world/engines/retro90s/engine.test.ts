@@ -378,6 +378,18 @@ describe('createEngine', () => {
     expect(container.children).toHaveLength(0)
   })
 
+  it('releases the renderer when setup after it throws', () => {
+    const container = document.createElement('div')
+    container.appendChild = () => {
+      throw new Error('boom')
+    }
+    const r = makeRenderer()
+    expect(() => createEngine({ container, onStatus: () => {}, createRenderer: () => r })).toThrow('boom')
+    expect(r.forceContextLoss).toHaveBeenCalledTimes(1)
+    expect(r.dispose).toHaveBeenCalledTimes(1)
+    expect(r.domElement.isConnected).toBe(false)
+  })
+
   it('dispose is idempotent and removes the canvas', () => {
     const container = document.createElement('div')
     const r = makeRenderer()

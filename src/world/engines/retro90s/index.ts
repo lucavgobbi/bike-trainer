@@ -30,6 +30,26 @@ const defaultRenderer = (): RendererLike =>
 /** "90s games": flat Lambert colours, vertex-coloured boxes, fog and a low-poly rider. */
 export function createEngine(opts: Retro90sOptions): RenderEngine {
   const renderer = (opts.createRenderer ?? defaultRenderer)() // throws if there is no context
+  const canvas = renderer.domElement
+  const made: { materials?: WorldMaterials; avatar?: Avatar } = {}
+  try {
+    return buildEngine(opts, renderer, made)
+  } catch (err) {
+    // The core retries (fallback, restore); a leaked context would count against the browser's cap.
+    made.avatar?.dispose()
+    made.materials?.dispose()
+    renderer.forceContextLoss?.()
+    renderer.dispose()
+    canvas.remove()
+    throw err
+  }
+}
+
+function buildEngine(
+  opts: Retro90sOptions,
+  renderer: RendererLike,
+  made: { materials?: WorldMaterials; avatar?: Avatar },
+): RenderEngine {
 
   const scene = new Scene()
   scene.background = new Color(RETRO_COLORS.sky)
@@ -41,6 +61,8 @@ export function createEngine(opts: Retro90sOptions): RenderEngine {
 
   const materials = new WorldMaterials(RETRO_MATERIALS)
   const avatar = new Avatar()
+  made.materials = materials
+  made.avatar = avatar
   avatar.object.visible = false
   scene.add(avatar.object)
 
