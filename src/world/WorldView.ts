@@ -2,13 +2,13 @@ import {
   Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer, type Camera,
 } from 'three'
 import type { Route } from '../route/types'
-import { Avatar } from './avatar'
-import { initChaseCamera, stepChaseCamera, type ChaseCameraState } from './chaseCamera'
+import { Avatar, type AvatarInput } from './avatar'
+import { initChaseCamera, makeChaseCameraStep, stepChaseCamera } from './chaseCamera'
 import { ChunkStreamer, type StreamerStats } from './chunkStreamer'
 import { browserLoopEnv, FrameLoop, type LoopEnv } from './frameLoop'
 import { RiderMotion, type Pace } from './motion'
 import { routeSeed } from './rng'
-import { buildRoadPath, roadAt, roadSourceFromRoute, type RoadPath } from './roadPath'
+import { buildRoadPath, roadAt, roadSourceFromRoute, type RoadNode, type RoadPath } from './roadPath'
 import type { Theme } from './theme'
 import { waterfront } from './waterfront'
 import { WorldMaterials } from './worldMaterials'
@@ -76,7 +76,12 @@ export function createWorldView(opts: WorldViewOptions): WorldViewHandle {
   let path: RoadPath | null = null
   let streamer: ChunkStreamer | null = null
   let motion: RiderMotion | null = null
-  let cameraState: ChaseCameraState | null = null
+  let cameraReady = false
+  // reused every frame so the frame path allocates nothing of its own
+  const cameraStep = makeChaseCameraStep()
+  const node: RoadNode = { distanceM: 0, x: 0, y: 0, z: 0, headingRad: 0, curvature: 0, gradePct: 0 }
+  const pace: Pace = { distanceM: 0, speedMs: 0, atMs: 0 }
+  const avatarInput: AvatarInput = { pose: node, gradePct: 0, curvaturePerM: 0, speedMs: 0, cadenceRpm: null, dtS: 0 }
   let latest: { snapshot: RideSnapshot; atMs: number } = { snapshot: source.getSnapshot(), atMs: now() }
   let resync = true
   let frames = 0
@@ -110,11 +115,9 @@ export function createWorldView(opts: WorldViewOptions): WorldViewHandle {
     if (path && motion && streamer) {
       const snap = latest.snapshot
       const riding = snap.status === 'riding'
-      const pace: Pace = {
-        distanceM: finiteOr(snap.distanceM, motion.distanceM),
-        speedMs: riding && Number.isFinite(snap.speedMs) ? Math.max(snap.speedMs, 0) : 0,
-        atMs: latest.atMs,
-      }
+      pace.distanceM = finiteOr(snap.distanceM, motion.distanceM)
+      pace.speedMs = riding && Number.isFinite(snap.speedMs) ? Math.max(snap.speedMs, 0) : 0
+      pace.atMs = latest.atMs
       let d: number
       let jumped = restart
       if (restart) {
@@ -124,20 +127,22 @@ export function createWorldView(opts: WorldViewOptions): WorldViewHandle {
         d = motion.update(pace, now(), dtS)
         jumped = motion.justReset
       }
-      const node = roadAt(path, d)
+      roadAt(path, d, node)
       streamer.update(d, jumped ? Infinity : 1)
-      avatar.update({
-        pose: node,
-        gradePct: node.gradePct,
-        curvaturePerM: node.curvature,
-        speedMs: pace.speedMs,
-        cadenceRpm: source.getCadenceRpm(),
-        dtS,
-      })
-      if (jumped || !cameraState) cameraState = initChaseCamera(node)
-      const stepped = stepChaseCamera(cameraState, node, dtS)
-      cameraState = stepped.state
-      const { position, lookAt } = stepped.view
+      avatarInput.gradePct = node.gradePct
+      avatarInput.curvaturePerM = node.curvature
+      avatarInput.speedMs = pace.speedMs
+      avatarInput.cadenceRpm = source.getCadenceRpm()
+      avatarInput.dtS = dtS
+      avatar.update(avatarInput)
+      if (jumped || !cameraReady) {
+        const init = initChaseCamera(node)
+        cameraStep.state.yawRad = init.yawRad
+        cameraStep.state.baseY = init.baseY
+        cameraReady = true
+      }
+      stepChaseCamera(cameraStep.state, node, dtS, cameraStep)
+      const { position, lookAt } = cameraStep.view
       camera.position.set(position.x, position.y, position.z)
       camera.lookAt(lookAt.x, lookAt.y, lookAt.z)
     }
@@ -175,7 +180,7 @@ export function createWorldView(opts: WorldViewOptions): WorldViewHandle {
     streamer = null
     path = null
     motion = null
-    cameraState = null
+    cameraReady = false
     avatar.object.visible = false
   }
 
@@ -193,7 +198,7 @@ export function createWorldView(opts: WorldViewOptions): WorldViewHandle {
       streamer.update(0)
       motion = new RiderMotion(path.lengthM)
       motion.reset(0)
-      cameraState = initChaseCamera(roadAt(path, 0))
+      cameraReady = false
       avatar.object.visible = true
       resync = true
     },

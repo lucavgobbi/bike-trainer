@@ -42,11 +42,23 @@ export function leanRad(speedMs: number, curvaturePerM: number): number {
 
 /** Angle 0 = top, increasing clockwise seen from the right with the bike facing +x: bb + L·(sin a, cos a). */
 export function pedalPosition(crankAngleRad: number, bb: Vec2, crankLenM: number = CRANK_LENGTH_M): Vec2 {
-  return { x: bb.x + crankLenM * Math.sin(crankAngleRad), y: bb.y + crankLenM * Math.cos(crankAngleRad) }
+  return pedalPositionInto(crankAngleRad, bb, { x: 0, y: 0 }, crankLenM)
+}
+
+/** Same as pedalPosition, written into `out` (no allocation). */
+export function pedalPositionInto(crankAngleRad: number, bb: Vec2, out: Vec2, crankLenM: number = CRANK_LENGTH_M): Vec2 {
+  out.x = bb.x + crankLenM * Math.sin(crankAngleRad)
+  out.y = bb.y + crankLenM * Math.cos(crankAngleRad)
+  return out
 }
 
 /** Two-bone IK in the sagittal plane; the knee bends toward +x. */
 export function solveKnee(hip: Vec2, foot: Vec2, thighM: number, shinM: number): Vec2 {
+  return solveKneeInto(hip, foot, thighM, shinM, { x: 0, y: 0 })
+}
+
+/** Same as solveKnee, written into `out` (no allocation; `out` may alias neither hip nor foot). */
+export function solveKneeInto(hip: Vec2, foot: Vec2, thighM: number, shinM: number, out: Vec2): Vec2 {
   const dx = foot.x - hip.x
   const dy = foot.y - hip.y
   const raw = Math.hypot(dx, dy)
@@ -59,5 +71,7 @@ export function solveKnee(hip: Vec2, foot: Vec2, thighM: number, shinM: number):
   const ny = uy <= 0 ? ux : -ux
   const a = (thighM * thighM - shinM * shinM + d * d) / (2 * d)
   const h = Math.sqrt(Math.max(0, thighM * thighM - a * a))
-  return { x: hip.x + a * ux + h * nx, y: hip.y + a * uy + h * ny }
+  out.x = hip.x + a * ux + h * nx
+  out.y = hip.y + a * uy + h * ny
+  return out
 }

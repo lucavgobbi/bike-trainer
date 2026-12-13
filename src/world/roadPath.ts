@@ -127,7 +127,8 @@ export function buildRoadPath(src: RoadSource): RoadPath {
   return { lengthM: src.lengthM, spacingM, nodes }
 }
 
-export function roadAt(path: RoadPath, distanceM: number): RoadNode {
+/** Pass `out` to reuse an object (per-frame callers); it must not be one of the path's own nodes. */
+export function roadAt(path: RoadPath, distanceM: number, out?: RoadNode): RoadNode {
   const { nodes } = path
   const d = Number.isFinite(distanceM) ? Math.min(Math.max(distanceM, 0), path.lengthM) : 0
   const pos = d / path.spacingM
@@ -136,13 +137,13 @@ export function roadAt(path: RoadPath, distanceM: number): RoadNode {
   const a = nodes[i]
   const b = nodes[i + 1]
   const lerp = (u: number, v: number) => u + (v - u) * t
-  return {
-    distanceM: d,
-    x: lerp(a.x, b.x),
-    y: lerp(a.y, b.y),
-    z: lerp(a.z, b.z),
-    headingRad: wrap(a.headingRad + wrap(b.headingRad - a.headingRad) * t),
-    curvature: lerp(a.curvature, b.curvature),
-    gradePct: lerp(a.gradePct, b.gradePct),
-  }
+  const r = out ?? { distanceM: 0, x: 0, y: 0, z: 0, headingRad: 0, curvature: 0, gradePct: 0 }
+  r.distanceM = d
+  r.x = lerp(a.x, b.x)
+  r.y = lerp(a.y, b.y)
+  r.z = lerp(a.z, b.z)
+  r.headingRad = wrap(a.headingRad + wrap(b.headingRad - a.headingRad) * t)
+  r.curvature = lerp(a.curvature, b.curvature)
+  r.gradePct = lerp(a.gradePct, b.gradePct)
+  return r
 }

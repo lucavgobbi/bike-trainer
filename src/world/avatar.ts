@@ -2,7 +2,7 @@ import {
   BoxGeometry, BufferGeometry, Group, IcosahedronGeometry, Material, Mesh, MeshLambertMaterial, TorusGeometry, Vector3,
 } from 'three'
 import {
-  advanceCrank, advanceWheel, CRANK_LENGTH_M, leanRad, pedalPosition, pitchRad, solveKnee, WHEEL_RADIUS_M, type Vec2,
+  advanceCrank, advanceWheel, CRANK_LENGTH_M, leanRad, pedalPositionInto, pitchRad, solveKneeInto, WHEEL_RADIUS_M, type Vec2,
 } from './avatarMath'
 import { damp } from './motion'
 
@@ -36,6 +36,36 @@ export interface AvatarInput {
 const finite = (v: number) => (Number.isFinite(v) ? v : 0)
 /** Sagittal plane (x forward, y up) → local space: the bike faces −z, axles along x. */
 const toLocal = (p: Vec2, lateral = 0) => new Vector3(lateral, p.y, -p.x)
+const setLocal = (out: Vector3, p: Vec2, lateral = 0) => out.set(lateral, p.y, -p.x)
+
+// Scratch objects: update() runs every frame and must not allocate.
+const Z_AXIS = new Vector3(0, 0, 1)
+const scratchDir = new Vector3()
+const scratchH = new Vector3()
+const scratchK = new Vector3()
+const scratchF = new Vector3()
+const scratchPedal: Vec2 = { x: 0, y: 0 }
+const scratchKnee: Vec2 = { x: 0, y: 0 }
+
+/** A unit box stretched between two points, with a thickness of tx × ty. */
+function placeLimb(mesh: Mesh, a: Vector3, b: Vector3, tx: number, ty: number): void {
+  const dir = scratchDir.subVectors(b, a)
+  const length = Math.max(dir.length(), 1e-6)
+  mesh.position.addVectors(a, b).multiplyScalar(0.5)
+  mesh.quaternion.setFromUnitVectors(Z_AXIS, dir.divideScalar(length))
+  mesh.scale.set(tx, ty, length)
+}
+
+interface Leg {
+  hip: Vector3
+  knee: Vector3
+  foot: Vector3
+  thigh: Mesh
+  shin: Mesh
+  lateralM: number
+  /** Crank phase offset: the left pedal is half a turn behind the right. */
+  phase: number
+}
 
 export class Avatar {
   readonly object = new Group()
@@ -59,6 +89,7 @@ export class Avatar {
   private readonly shinR: Mesh
   private readonly thighL: Mesh
   private readonly shinL: Mesh
+  private readonly legs: Leg[]
 
   constructor() {
     const ring = new TorusGeometry(WHEEL_RADIUS_M - 0.02, 0.025, 4, 16)
@@ -79,20 +110,11 @@ export class Avatar {
       parent.add(mesh)
       return mesh
     }
-    // a unit box stretched between two points, with a thickness of tx × ty
-    const limb = (mesh: Mesh, a: Vector3, b: Vector3, tx: number, ty: number) => {
-      const dir = b.clone().sub(a)
-      const length = Math.max(dir.length(), 1e-6)
-      mesh.position.copy(a).add(b).multiplyScalar(0.5)
-      mesh.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), dir.divideScalar(length))
-      mesh.scale.set(tx, ty, length)
-    }
     const addLimb = (parent: Group, material: Material, a: Vector3, b: Vector3, tx: number, ty: number) => {
       const mesh = add(parent, this.box, material, [1, 1, 1], new Vector3())
-      limb(mesh, a, b, tx, ty)
+      placeLimb(mesh, a, b, tx, ty)
       return mesh
     }
-    this.limbPlacer = limb
 
     // wheels: tyre ring plus a spoke bar so the spin can be seen
     const makeWheel = (name: string, axle: Vec2) => {
@@ -151,11 +173,13 @@ export class Avatar {
     add(rider, ball, helmetMat, [0.13, 0.09, 0.15], headAt.clone().add(new Vector3(0, 0.07, 0.01)))
     this.object.add(rider)
 
+    this.legs = [
+      { hip: this.joints.hipR, knee: this.joints.kneeR, foot: this.joints.footR, thigh: this.thighR, shin: this.shinR, lateralM: LEG_OFFSET_M, phase: 0 },
+      { hip: this.joints.hipL, knee: this.joints.kneeL, foot: this.joints.footL, thigh: this.thighL, shin: this.shinL, lateralM: -LEG_OFFSET_M, phase: Math.PI },
+    ]
     this.object.rotation.order = 'YXZ'
     this.layoutLegs(0)
   }
-
-  private readonly limbPlacer: (mesh: Mesh, a: Vector3, b: Vector3, tx: number, ty: number) => void
 
   get crankAngle(): number {
     return this.crank
@@ -186,22 +210,16 @@ export class Avatar {
 
   /** Feet on the pedals, knees from two-bone IK; limb boxes follow the joints. */
   private layoutLegs(crank: number): void {
-    const j = this.joints
-    const hip = toLocal(HIP)
-    const sides = [
-      { pedal: pedalPosition(crank, BB), hip: j.hipR, knee: j.kneeR, foot: j.footR, thigh: this.thighR, shin: this.shinR, lateral: LEG_OFFSET_M },
-      { pedal: pedalPosition(crank + Math.PI, BB), hip: j.hipL, knee: j.kneeL, foot: j.footL, thigh: this.thighL, shin: this.shinL, lateral: -LEG_OFFSET_M },
-    ]
-    for (const s of sides) {
-      s.hip.copy(hip)
-      s.foot.copy(toLocal(s.pedal))
-      s.knee.copy(toLocal(solveKnee(HIP, s.pedal, THIGH_M, SHIN_M)))
-      const side = new Vector3(s.lateral, 0, 0)
-      const h = s.hip.clone().add(side)
-      const k = s.knee.clone().add(side)
-      const f = s.foot.clone().add(side)
-      this.limbPlacer(s.thigh, h, k, 0.11, 0.11)
-      this.limbPlacer(s.shin, k, f, 0.08, 0.08)
+    for (const leg of this.legs) {
+      const pedal = pedalPositionInto(crank + leg.phase, BB, scratchPedal)
+      setLocal(leg.hip, HIP)
+      setLocal(leg.foot, pedal)
+      setLocal(leg.knee, solveKneeInto(HIP, pedal, THIGH_M, SHIN_M, scratchKnee))
+      scratchH.copy(leg.hip).x += leg.lateralM
+      scratchK.copy(leg.knee).x += leg.lateralM
+      scratchF.copy(leg.foot).x += leg.lateralM
+      placeLimb(leg.thigh, scratchH, scratchK, 0.11, 0.11)
+      placeLimb(leg.shin, scratchK, scratchF, 0.08, 0.08)
     }
   }
 
