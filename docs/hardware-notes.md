@@ -136,3 +136,5 @@ Pause mid-climb: resistance drops to flat (0%) within a couple of seconds; on Re
 
 ## Other observations (milestone 2)
 ____
+
+**Owner summary (2026-12-12):** basic tests only — route mode appears to work. The detailed items below are still open and feed later tuning follow-ups; milestone 3 proceeds.
