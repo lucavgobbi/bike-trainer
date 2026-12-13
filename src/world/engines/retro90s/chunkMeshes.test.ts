@@ -16,6 +16,8 @@ const straight = (lengthM: number): RoadPath => {
   return buildRoadPath({ lengthM, spacingM: spacing, points: range(n + 1).map((i) => ({ x: 0, y: 0, z: -spacing * i })) })
 }
 
+const OLD_BUILDING_COLORS = [0xd9d2c5, 0xc9b8a6, 0xb5c4cf, 0xe3c9a8, 0x9fb0a0, 0xcfd6dc]
+
 /** Frozen copy of Waterfront's buildChunk as it was before layouts existed. */
 function oldBuildChunk(path: RoadPath, chunkIndex: number, seed: number): ChunkLayer[] {
   const FAR_M = 400
@@ -48,7 +50,7 @@ function oldBuildChunk(path: RoadPath, chunkIndex: number, seed: number): ChunkL
             sizeUp: topY - baseY,
             sizeAcross: p.depthM,
             headingRad: node.headingRad,
-            color: hexToLinearRgb(waterfront.palette.buildings[p.colorIndex]),
+            color: hexToLinearRgb(OLD_BUILDING_COLORS[p.colorIndex]),
           })
         }),
       )

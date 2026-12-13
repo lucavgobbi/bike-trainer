@@ -7,7 +7,7 @@ import { initChaseCamera, makeChaseCameraStep, stepChaseCamera } from './chaseCa
 import { ChunkStreamer, type StreamerStats } from './chunkStreamer'
 import { browserLoopEnv, FrameLoop, type LoopEnv } from './frameLoop'
 import { RiderMotion, type Pace } from './motion'
-import { RiderPose } from './riderPose'
+import { RiderPose, type RiderPoseInput } from './riderPose'
 import { routeSeed } from './rng'
 import { buildRoadPath, roadAt, roadSourceFromRoute, type RoadNode, type RoadPath } from './roadPath'
 import { RETRO_MATERIALS } from './engines/retro90s/chunkMeshes'
@@ -84,6 +84,7 @@ export function createWorldView(opts: WorldViewOptions): WorldViewHandle {
   const node: RoadNode = { distanceM: 0, x: 0, y: 0, z: 0, headingRad: 0, curvature: 0, gradePct: 0 }
   const pace: Pace = { distanceM: 0, speedMs: 0, atMs: 0 }
   const riderPose = new RiderPose()
+  const poseInput: RiderPoseInput = { gradePct: 0, curvaturePerM: 0, speedMs: 0, cadenceRpm: null, dtS: 0 }
   const avatarPose: AvatarPose = {
     x: 0, y: 0, z: 0, headingRad: 0, pitchRad: 0, leanRad: 0, crankRad: 0, wheelRad: 0,
   }
@@ -134,13 +135,12 @@ export function createWorldView(opts: WorldViewOptions): WorldViewHandle {
       }
       roadAt(path, d, node)
       streamer.update(d, 1) // one chunk per frame, even after a jump; only setRoute's first fill is unlimited
-      riderPose.update({
-        gradePct: node.gradePct,
-        curvaturePerM: node.curvature,
-        speedMs: pace.speedMs,
-        cadenceRpm: source.getCadenceRpm(),
-        dtS,
-      })
+      poseInput.gradePct = node.gradePct
+      poseInput.curvaturePerM = node.curvature
+      poseInput.speedMs = pace.speedMs
+      poseInput.cadenceRpm = source.getCadenceRpm()
+      poseInput.dtS = dtS
+      riderPose.update(poseInput)
       avatarPose.x = node.x
       avatarPose.y = node.y
       avatarPose.z = node.z
