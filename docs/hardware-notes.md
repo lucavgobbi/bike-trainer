@@ -138,3 +138,87 @@ Pause mid-climb: resistance drops to flat (0%) within a couple of seconds; on Re
 ____
 
 **Owner summary (2026-12-12):** basic tests only — route mode appears to work. The detailed items below are still open and feed later tuning follow-ups; milestone 3 proceeds.
+
+
+# Hardware check — milestone 3 (3D world)
+
+Setup: `npm run dev`, Chrome at `http://localhost:5173/bike-trainer/`. Use simulated devices unless a step says otherwise. Fill in each result field, then share this file.
+
+Date: ____  Chrome version: ____  OS: ____  GPU / display refresh rate: ____
+
+## 1. First look
+"Ride demo route" with simulated devices: the 16:9 stage appears with a 3D road, water on one side, buildings on the other, and the avatar visible from behind. The metric tiles and ride HUD sit over the stage, and Start/Pause/Stop stay below it.
+- Stage appears behind the HUD (pass / fail): ____
+- Which side is the water: ____
+- Result: ____
+
+## 2. Rider moves (manual browser check)
+Press Start: the rider moves along the road and the distance and elapsed tiles advance. Stop: the rider stops and the stage stays up.
+- Rider moves while riding: ____
+- Rider stops on Pause and Stop: ____
+- Result: ____
+
+## 3. Smoothness
+Ride for a minute. Motion looks smooth at your display's refresh rate with no 4 Hz stutter. Record the frame rate (DevTools → Rendering → Frame rendering stats).
+- Display refresh rate: ____
+- Frame rate: ____
+- Result: ____
+
+## 4. Avatar
+Legs pedal in step with the cadence readout (use the sim cadence slider if available); wheels spin faster at higher speed and stop when you pause; the bike pitches up on the 8% climb and down on the −11% descent; it leans on a real GPX with curves.
+- Pedalling matches cadence: ____
+- Wheels follow speed and stop on pause: ____
+- Pitch on climb and descent: ____
+- Lean in turns (real GPX): ____
+
+## 5. Camera
+Follows the road smoothly, swings gently into turns, no sudden jumps at crests, nothing clips into buildings.
+- Result: ____
+- Any motion-comfort problem: ____
+
+## 6. Repeatability
+Reload and ride the same real GPX again: the scenery looks identical (same buildings in the same places).
+- Result: ____
+
+## 7. Long route / memory
+With a real GPX of 30 km or more (or the demo at fast sim speed), ride 10 minutes. Chrome Task Manager (Shift+Esc): GPU memory and JS memory stay flat, not growing.
+- Start values (GPU / JS): ____
+- End values (GPU / JS): ____
+- Result: ____
+
+## 8. Hidden tab
+Switch to another tab for 60 s and come back: the rider hasn't jumped or sped along, rendering resumed, and the tab's CPU use while hidden is near zero (Activity Monitor / Task Manager).
+- Rider position after returning: ____
+- CPU while hidden: ____
+- Result: ____
+
+## 9. HUD readability
+The numbers are readable over bright sky, water and buildings at your normal viewing distance; the Start/Pause/Stop buttons are not covered; on a narrow window (under 700 px) the tiles go to two columns and are still readable.
+- Result: ____
+
+## 10. No WebGL fallback (manual browser check)
+Turn WebGL off (chrome://flags → disable hardware acceleration, or launch Chrome with `--disable-gpu --disable-software-rasterizer`) and reload: the "3D view unavailable" notice appears, the metric tiles and ride HUD flow in the page as before, and the 2D route profile, route loading, Start/Pause/Stop and the ride all still work.
+- Notice shown: ____
+- 2D profile and ride work: ____
+- Result: ____
+
+## 11. Hide 3D view
+With WebGL on, click "Hide 3D view": the stage disappears, the HUD returns to normal flow and the ride keeps going; "Show 3D view" brings the world back at the rider's position. Also reload with a route selected a few times (React StrictMode mounts twice in dev): no console errors about WebGL contexts.
+- Result: ____
+
+## 12. Weak GPU / second device (if you have one)
+Frame rate on the weaker machine, and whether "Hide 3D view" is enough of an escape hatch.
+- Result: ____
+
+## 13. Self-overlapping routes (known limitation)
+If you have a GPX that loops back close to itself (a figure of eight or an out-and-back on the same road), note whether scenery or the camera clips into the other part of the road.
+- Result: ____
+
+## 14. Look and feel
+Anything that looked wrong, ugly or too repetitive (scenery density, colours, road width, water level on climbs).
+- Notes: ____
+
+## Other observations (milestone 3)
+____
+
+Tuning changes (chunk sizes, fog, camera constants, scenery density) go in as small follow-ups before the milestone 4 plan.
