@@ -324,7 +324,7 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
       chunkWin = new ChunkWindow(path.lengthM)
       motion = new RiderMotion(path.lengthM)
       motion.reset(0)
-      riderPose.reset()
+      // the rider's smoothed pose deliberately carries over to the next route (as in M3; keeps 90s parity)
       cameraReady = false
       resync = true
       try {

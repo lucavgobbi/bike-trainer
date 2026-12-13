@@ -3,17 +3,17 @@ import { useRideStore } from '../ride/rideStore'
 import { useRouteSelection } from '../route/selection'
 import { createStoreSource } from '../world/storeSource'
 import { isWebGlAvailable } from '../world/webgl'
-import type { WorldViewHandle } from '../world/WorldView'
-import type { WorldStatus } from '../world/worldSource'
+import { FALLBACK_ENGINE_ID, resolveEngine } from '../world/engines/registry'
+import type { WorldCoreHandle, WorldStatus } from '../world/worldCore'
 import './WorldStage.css'
 
 const UNAVAILABLE =
   "3D view unavailable: this browser has WebGL turned off or doesn't support it. Everything else works, including the route profile."
 
 /** One import for every mount (StrictMode mounts twice); a failed import is forgotten so a retry can try again. */
-let worldModule: Promise<typeof import('../world/WorldView')> | null = null
+let worldModule: Promise<typeof import('../world/worldCore')> | null = null
 function loadWorld() {
-  worldModule ??= import('../world/WorldView').catch((e: unknown) => {
+  worldModule ??= import('../world/worldCore').catch((e: unknown) => {
     worldModule = null
     throw e
   })
@@ -35,7 +35,7 @@ export default function WorldStage({ children }: { children: ReactNode }) {
   const [failed, setFailed] = useState(false)
   const [lost, setLost] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
-  const viewRef = useRef<WorldViewHandle | null>(null)
+  const viewRef = useRef<WorldCoreHandle | null>(null)
   const routeRef = useRef(route)
 
   const wantView = webgl && shown && hasRoute && !failed
@@ -45,17 +45,23 @@ export default function WorldStage({ children }: { children: ReactNode }) {
     const container = containerRef.current
     if (!container) return
     let cancelled = false
-    let view: WorldViewHandle | null = null
+    let view: WorldCoreHandle | null = null
     setLost(false)
     loadWorld()
-      .then(({ createWorldView }) => {
+      .then(({ createWorldCore }) => {
         if (cancelled) return // unmounted (or StrictMode's first mount) before the import finished
         const onStatus = (s: WorldStatus) => {
           if (cancelled) return
           if (s === 'error') setFailed(true)
           else setLost(s === 'context-lost')
         }
-        view = createWorldView({ container, source: createStoreSource(), onStatus })
+        view = createWorldCore({
+          container,
+          source: createStoreSource(),
+          engine: resolveEngine('retro90s'), // Task 6 reads the Graphics setting
+          fallback: resolveEngine(FALLBACK_ENGINE_ID),
+          onStatus,
+        })
         viewRef.current = view
         view.setRoute(routeRef.current)
       })

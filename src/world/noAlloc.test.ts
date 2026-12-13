@@ -16,11 +16,13 @@ vi.mock('three', async (importOriginal) => {
 import { demoRoutePoints } from '../route/demo'
 import { buildRoute } from '../route/profile'
 import { IDLE_SNAPSHOT } from '../ride/rideStore'
-import { Avatar } from './avatar'
+import { Avatar } from './engines/retro90s/avatar'
 import { makeChaseCameraStep, stepChaseCamera } from './chaseCamera'
 import { RiderPose } from './riderPose'
 import { buildRoadPath, roadAt, roadSourceFromRoute } from './roadPath'
-import { createWorldView } from './WorldView'
+import { retroEngineInfo } from './testing/retroCore'
+import { manualLoopEnv } from './testing/parityScenario'
+import { createWorldCore } from './worldCore'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -60,37 +62,34 @@ describe('no per-frame allocation', () => {
     expect(step).toEqual(fresh)
   })
 
-  it('WorldView frames construct no Vector3 after warm-up', () => {
-    let cb: ((t: number) => void) | null = null
-    const env = {
-      requestFrame: (c: (t: number) => void) => ((cb = c), 1),
-      cancelFrame: () => {},
-      isHidden: () => false,
-      onVisibilityChange: () => () => {},
-    }
+  it('core and 90s engine frames construct no Vector3 after warm-up', async () => {
+    const env = manualLoopEnv()
     vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
     let t = 0
     const snapshot = { ...IDLE_SNAPSHOT, status: 'riding' as const, speedMs: 10 }
-    const view = createWorldView({
+    const info = retroEngineInfo(() => ({
+      domElement: document.createElement('canvas'), setPixelRatio() {}, setSize() {}, render() {}, dispose() {},
+    }))
+    const core = createWorldCore({
       container: document.createElement('div'),
       source: { getSnapshot: () => snapshot, subscribe: () => () => {}, getCadenceRpm: () => 80 },
       loopEnv: env,
       now: () => t,
-      createRenderer: () => ({
-        domElement: document.createElement('canvas'), setPixelRatio() {}, setSize() {}, render() {}, dispose() {},
-      }),
+      engine: info,
+      fallback: info,
     })
-    view.setRoute(buildRoute('d', demoRoutePoints()))
+    core.setRoute(buildRoute('d', demoRoutePoints()))
+    await new Promise<void>((resolve) => setTimeout(resolve, 0))
+    expect(core.stats.engineId).toBe('retro90s')
     const frame = () => {
       t += 16.667
-      const c = cb
-      cb = null
-      c?.(t)
+      env.fire(t)
     }
     for (let i = 0; i < 20; i++) frame()
     const before = counter.vector3
     for (let i = 0; i < 100; i++) frame()
     expect(counter.vector3 - before).toBe(0)
-    view.dispose()
+    expect(core.stats.frames).toBe(120)
+    core.dispose()
   })
 })

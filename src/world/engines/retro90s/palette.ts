@@ -1,5 +1,6 @@
 /** The 90s look is frozen: these colours are its own and do not follow the theme palette. */
 export const RETRO_COLORS = {
+  sky: 0x9fd0f0,
   road: 0x3a3f45,
   ground: 0x6f8f5e,
   water: 0x3d8fb5,

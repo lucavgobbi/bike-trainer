@@ -1,8 +1,8 @@
 import { Mesh, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { Avatar, BB, HIP, SHIN_M, THIGH_M, type AvatarPose } from './avatar'
-import { pedalPosition } from './avatarMath'
-import { createDisposalLedger } from './disposalLedger.test-util'
+import { pedalPosition } from '../../avatarMath'
+import { createDisposalLedger } from '../../disposalLedger.test-util'
 
 const base: AvatarPose = { x: 0, y: 0, z: 0, headingRad: 0, pitchRad: 0, leanRad: 0, crankRad: 0, wheelRad: 0 }
 

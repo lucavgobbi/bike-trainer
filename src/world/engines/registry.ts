@@ -1,0 +1,20 @@
+import type { EngineInfo } from '../engine'
+
+export const DEFAULT_ENGINE_ID = 'retro90s'
+/** Used when the chosen engine cannot start. */
+export const FALLBACK_ENGINE_ID = 'retro90s'
+
+/** Static and cheap: each engine's code is its own lazy chunk, loaded only by `load()`. */
+export const ENGINES: readonly EngineInfo[] = [
+  {
+    id: 'retro90s',
+    name: '90s games',
+    description: "Flat colours and chunky shapes, like it's 1996.",
+    load: () => import('./retro90s/index'),
+  },
+]
+
+/** An unknown or removed id gives the default engine. */
+export function resolveEngine(id: string): EngineInfo {
+  return ENGINES.find((e) => e.id === id) ?? ENGINES.find((e) => e.id === DEFAULT_ENGINE_ID)!
+}

@@ -1,7 +1,7 @@
 import {
   BoxGeometry, BufferGeometry, Group, IcosahedronGeometry, Material, Mesh, MeshLambertMaterial, TorusGeometry, Vector3,
 } from 'three'
-import { CRANK_LENGTH_M, pedalPositionInto, solveKneeInto, WHEEL_RADIUS_M, type Vec2 } from './avatarMath'
+import { CRANK_LENGTH_M, pedalPositionInto, solveKneeInto, WHEEL_RADIUS_M, type Vec2 } from '../../avatarMath'
 
 export const THIGH_M = 0.44
 export const SHIN_M = 0.44

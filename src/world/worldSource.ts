@@ -9,4 +9,3 @@ export interface WorldSource {
   getCadenceRpm(): number | null
 }
 
-export type WorldStatus = 'running' | 'context-lost' | 'error'

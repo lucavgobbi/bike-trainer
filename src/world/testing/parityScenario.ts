@@ -55,22 +55,44 @@ export function reversedDemoPoints(): GpxPoint[] {
   return demoRoutePoints().reverse()
 }
 
-export function manualLoopEnv(): LoopEnv & { fire(t: number): void } {
+export interface ManualLoopEnv extends LoopEnv {
+  fire(t: number): void
+  setHidden(hidden: boolean): void
+  readonly requests: number
+}
+
+export function manualLoopEnv(): ManualLoopEnv {
   let cb: ((t: number) => void) | null = null
+  let visibility: (() => void) | null = null
+  let hidden = false
+  let requests = 0
   return {
     requestFrame: (c) => {
+      requests++
       cb = c
       return 1
     },
     cancelFrame: () => {
       cb = null
     },
-    isHidden: () => false,
-    onVisibilityChange: () => () => {},
+    isHidden: () => hidden,
+    onVisibilityChange: (c) => {
+      visibility = c
+      return () => {
+        visibility = null
+      }
+    },
     fire(t) {
       const c = cb
       cb = null
       c?.(t)
+    },
+    setHidden(h) {
+      hidden = h
+      visibility?.()
+    },
+    get requests() {
+      return requests
     },
   }
 }

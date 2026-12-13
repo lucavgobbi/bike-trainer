@@ -1,5 +1,5 @@
 import { MeshLambertMaterial, type Material } from 'three'
-import type { MaterialSpec } from './engines/retro90s/chunkMeshes'
+import type { MaterialSpec } from './chunkMeshes'
 
 /** One shared material per layer spec; the owner disposes them once. */
 export class WorldMaterials {

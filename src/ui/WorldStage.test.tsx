@@ -8,15 +8,14 @@ import { demoRoutePoints } from '../route/demo'
 import { buildRoute } from '../route/profile'
 import { useRouteSelection } from '../route/selection'
 import { isWebGlAvailable } from '../world/webgl'
-import { createWorldView } from '../world/WorldView'
-import type { WorldStatus } from '../world/worldSource'
+import { createWorldCore, type WorldStatus } from '../world/worldCore'
 import { HUD_BG, HUD_BG_ALPHA, HUD_MUTED, HUD_TEXT } from './hudTheme'
 import WorldStage from './WorldStage'
 
 const css = readFileSync('src/ui/WorldStage.css', 'utf8')
 
 vi.mock('../world/webgl', () => ({ isWebGlAvailable: vi.fn() }))
-vi.mock('../world/WorldView', () => ({ createWorldView: vi.fn() }))
+vi.mock('../world/worldCore', () => ({ createWorldCore: vi.fn() }))
 
 interface FakeView {
   setRoute: ReturnType<typeof vi.fn>
@@ -36,7 +35,7 @@ const kids = () => <p data-testid="kid">kid</p>
 beforeEach(() => {
   views = []
   vi.mocked(isWebGlAvailable).mockReturnValue(true)
-  vi.mocked(createWorldView).mockImplementation((opts) => {
+  vi.mocked(createWorldCore).mockImplementation((opts) => {
     const v: FakeView = { setRoute: vi.fn(), dispose: vi.fn(), onStatus: (s) => opts.onStatus?.(s), container: opts.container }
     views.push(v)
     return v as never
@@ -67,7 +66,7 @@ describe('WorldStage', () => {
     await flush()
     expect(screen.getByRole('status')).toHaveTextContent('3D view unavailable')
     expect(screen.getByTestId('kid')).toBeInTheDocument()
-    expect(createWorldView).not.toHaveBeenCalled()
+    expect(createWorldCore).not.toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: /3D view/ })).toBeNull()
   })
 
@@ -76,14 +75,14 @@ describe('WorldStage', () => {
     await flush()
     expect(screen.getByTestId('kid')).toBeInTheDocument()
     expect(container.querySelector('.world-stage')).toBeNull()
-    expect(createWorldView).not.toHaveBeenCalled()
+    expect(createWorldCore).not.toHaveBeenCalled()
   })
 
   it('creates one view with a container and the route, and disposes it on unmount', async () => {
     await select(route)
     const { unmount, container } = render(<WorldStage>{kids()}</WorldStage>)
     await flush()
-    expect(createWorldView).toHaveBeenCalledTimes(1)
+    expect(createWorldCore).toHaveBeenCalledTimes(1)
     expect(views[0].container).toBeInstanceOf(HTMLElement)
     expect(views[0].container).toHaveAttribute('role', 'img')
     expect(views[0].container).toHaveAttribute('aria-label')
@@ -108,11 +107,11 @@ describe('WorldStage', () => {
     const { unmount } = render(<WorldStage>{kids()}</WorldStage>)
     unmount()
     await flush()
-    expect(createWorldView).not.toHaveBeenCalled()
+    expect(createWorldCore).not.toHaveBeenCalled()
   })
 
-  it('a throwing createWorldView falls back and the children stay', async () => {
-    vi.mocked(createWorldView).mockImplementation(() => {
+  it('a throwing createWorldCore falls back and the children stay', async () => {
+    vi.mocked(createWorldCore).mockImplementation(() => {
       throw new Error('no context')
     })
     await select(route)
@@ -151,7 +150,7 @@ describe('WorldStage', () => {
     expect(container.querySelector('.world-stage')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show 3D view' }))
     await flush()
-    expect(createWorldView).toHaveBeenCalledTimes(2)
+    expect(createWorldCore).toHaveBeenCalledTimes(2)
     expect(live()).toBe(1)
   })
 
