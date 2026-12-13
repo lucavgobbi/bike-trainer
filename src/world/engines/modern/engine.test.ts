@@ -150,7 +150,7 @@ describe('modern engine through the core', () => {
     }
   })
 
-  it('at most 7 live chunks of at most 12 meshes (outlines included) on the demo route', async () => {
+  it('at most 7 live chunks of at most 16 meshes (outlines included) on the demo route', async () => {
     const h = await make()
     h.push({ status: 'riding', speedMs: 10, distanceM: 0 })
     h.core.setRoute(demo)
@@ -162,7 +162,7 @@ describe('modern engine through the core', () => {
       for (const g of chunkGroups(h.scene())) {
         let meshes = 0
         g.traverse((o) => o instanceof Mesh && meshes++)
-        expect(meshes).toBeLessThanOrEqual(12)
+        expect(meshes).toBeLessThanOrEqual(16)
       }
     }
     expect(maxLive).toBeLessThanOrEqual(7)

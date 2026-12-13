@@ -3,9 +3,12 @@ import { boxMesh, clampLateral, EMPTY_MESH, mergeMeshes, ROAD_HALF_WIDTH_M, sect
 import { mixSeed, mulberry32 } from '../../rng'
 import { roadAt, type RoadNode, type RoadPath } from '../../roadPath'
 import { hexToLinearRgb } from './palette'
-import { coneMesh, FaceBuilder, tubeMesh, type V3 } from './shapes'
+import { blobMesh, coneMesh, FaceBuilder, tubeMesh, type V3 } from './shapes'
+import { crosswalkDistances, furnitureMeshes } from './streetscape'
+import { waterLife } from './waterlife'
 
-export type ExtraKind = 'kerbs' | 'lamps' | 'trees' | 'railing'
+/** `trees` also holds the verge's bushes and flower beds; `boats` holds buoys and gulls too (everything the bob shader moves). */
+export type ExtraKind = 'kerbs' | 'lamps' | 'trees' | 'railing' | 'furniture' | 'rocks' | 'boats'
 
 /** `lateralM` is the signed offset from the centreline of every vertex, by construction (for the tests). */
 export interface ExtraPart {
@@ -112,30 +115,74 @@ function lamps(path: RoadPath, layout: ChunkLayout): ExtraPart {
   return b.build()
 }
 
-function trees(path: RoadPath, layout: ChunkLayout, seed: number): ExtraPart {
-  const b = new PartBuilder()
+interface TreeSite {
+  d: number
+  lateral: number
+  species: 0 | 1 | 2
+  size: number
+  tint: number
+  crown: number
+}
+
+/** Where the trees of a chunk stand (land side only). Rolls are all drawn before any rejection, so the stream never shifts. */
+function treeSites(path: RoadPath, layout: ChunkLayout, seed: number, crossings: readonly number[]): TreeSite[] {
   const rng = mulberry32(mixSeed(seed, layout.index + 7919))
   const land = -layout.waterSide as 1 | -1
+  const out: TreeSite[] = []
   let d = layout.fromM + 4 + rng() * 8
   while (d < layout.toM) {
     const gap = 12 + rng() * 8
     const lateralRoll = rng()
-    const crownRoll = Math.floor(rng() * C.crowns.length)
+    const crown = Math.floor(rng() * C.crowns.length)
+    const speciesRoll = rng()
+    const size = rng()
+    const tint = 0.88 + rng() * 0.24
     const here = d
     d += gap
     const building = layout.buildings.find((p) => here >= p.distanceM - TREE_RADIUS_M && here <= p.distanceM + p.lengthM + TREE_RADIUS_M)
     const setback = building ? building.setbackM : DEFAULT_SETBACK_M
     const lo = ROAD_HALF_WIDTH_M + TREE_CLEARANCE_M
     const hi = setback - TREE_CLEARANCE_M
-    if (hi < lo) continue
+    if (hi < lo || crossings.some((c) => here > c - 3.5 && here < c + 6)) continue // keep the landing of a crossing clear
     const lateral = land * (lo + lateralRoll * (hi - lo))
-    const node = roadAt(path, here)
-    const x = node.x + Math.cos(node.headingRad) * lateral
-    const z = node.z + Math.sin(node.headingRad) * lateral
-    const y = node.y - 0.05
-    b.add(boxMesh({ cx: x, cy: y + 1, cz: z, sizeAlong: 0.3, sizeUp: 2, sizeAcross: 0.3, headingRad: node.headingRad, color: C.trunk }), node)
-    b.add(coneMesh({ cx: x, cy: y + 1.6, cz: z, radius: TREE_RADIUS_M, height: 3.4, sides: 6, color: C.crowns[crownRoll] }), node)
+    if (clampLateral(lateral, roadAt(path, here).curvature) !== lateral) continue // the inside of a bend
+    out.push({ d: here, lateral, species: speciesRoll < 0.5 ? 0 : speciesRoll < 0.85 ? 1 : 2, size, tint, crown })
   }
+  return out
+}
+
+const scaleColor = (c: V3, k: number): V3 => [Math.min(1, c[0] * k), Math.min(1, c[1] * k), Math.min(1, c[2] * k)]
+const CONIFER: V3 = hexToLinearRgb(0x2c7a4b)
+
+function treeParts(path: RoadPath, t: TreeSite): MeshArrays[] {
+  const node = roadAt(path, t.d)
+  const x = node.x + Math.cos(node.headingRad) * t.lateral
+  const z = node.z + Math.sin(node.headingRad) * t.lateral
+  const y = node.y - 0.05
+  const trunk = (h: number) => boxMesh({ cx: x, cy: y + h / 2, cz: z, sizeAlong: 0.3, sizeUp: h, sizeAcross: 0.3, headingRad: node.headingRad, color: C.trunk })
+  if (t.species === 0) { // round crown
+    const h = 1.5 + t.size * 0.8
+    const r = 0.95 + t.size * 0.35
+    return [trunk(h), blobMesh({ cx: x, cy: y + h + r * 0.6, cz: z, radius: r, squash: 1.1, color: scaleColor(C.crowns[t.crown], t.tint) })]
+  }
+  if (t.species === 1) { // conifer: stacked cones
+    const k = 0.85 + t.size * 0.35
+    const color = scaleColor(CONIFER, t.tint)
+    return [
+      trunk(1.1),
+      coneMesh({ cx: x, cy: y + 0.8, cz: z, radius: 1.25 * k, height: 1.9 * k, sides: 6, color }),
+      coneMesh({ cx: x, cy: y + 1.9 * k, cz: z, radius: 1.0 * k, height: 1.8 * k, sides: 6, color }),
+      coneMesh({ cx: x, cy: y + 3.0 * k, cz: z, radius: 0.7 * k, height: 1.6 * k, sides: 6, color }),
+    ]
+  }
+  // the original single cone: a young tree
+  return [trunk(2), coneMesh({ cx: x, cy: y + 1.6, cz: z, radius: TREE_RADIUS_M, height: 3.4, sides: 6, color: scaleColor(C.crowns[t.crown], t.tint) })]
+}
+
+function trees(path: RoadPath, sites: readonly TreeSite[], extra: { mesh: MeshArrays; node: RoadNode }[]): ExtraPart {
+  const b = new PartBuilder()
+  for (const t of sites) for (const m of treeParts(path, t)) b.add(m, roadAt(path, t.d))
+  for (const e of extra) b.add(e.mesh, e.node)
   return b.build()
 }
 
@@ -163,7 +210,25 @@ function railing(path: RoadPath, layout: ChunkLayout): ExtraPart {
   return b.build()
 }
 
-/** Kerbs, lamp posts, trees and a railing for one chunk. Deterministic per seed and chunk; nothing inside the road. */
+/** Kerbs, lamp posts, trees, a railing, street furniture, rocks and water life for one chunk. Deterministic per seed and chunk; nothing inside the road. */
 export function extrasForChunk(path: RoadPath, layout: ChunkLayout, seed: number): Extras {
-  return { kerbs: kerbs(path, layout), lamps: lamps(path, layout), trees: trees(path, layout, seed), railing: railing(path, layout) }
+  const crossings = crosswalkDistances(path, layout, seed)
+  const sites = treeSites(path, layout, seed, crossings)
+  const reserved = { trees: sites.map((t) => ({ d: t.d, halfM: t.species === 2 ? 1.8 : 2.2 })) }
+  const street = furnitureMeshes(path, layout, seed, crossings, reserved, LAMP_SPACING_M)
+  const life = waterLife(path, layout, seed)
+  const part = (items: { mesh: MeshArrays; node: RoadNode }[]) => {
+    const b = new PartBuilder()
+    for (const i of items) b.add(i.mesh, i.node)
+    return b.build()
+  }
+  return {
+    kerbs: kerbs(path, layout),
+    lamps: lamps(path, layout),
+    trees: trees(path, sites, street.bedsAndBushes),
+    railing: railing(path, layout),
+    furniture: part(street.furniture),
+    rocks: part(life.rocks),
+    boats: part(life.boats),
+  }
 }

@@ -5,6 +5,7 @@ import {
 } from '../../meshArrays'
 import { CAMERA_BACK_M, CAMERA_HEIGHT_M, MAX_YAW_LAG_RAD } from '../../chaseCamera'
 import { roadAt, type RoadPath } from '../../roadPath'
+import { crosswalkDistances, crosswalkMesh } from './streetscape'
 import { buildingDetailMesh } from './buildingDetail'
 import { facadeVariant, withFacade } from './facade'
 import { extrasForChunk, type ExtraKind } from './extras'
@@ -17,7 +18,7 @@ const FOUNDATION_M = 3
 const WALL_STEP_M = 10
 const STRIP_ORDER: StripKind[] = ['road', 'ground', 'promenade', 'water']
 const RECEIVES_ONLY = new Set(['road', 'ground', 'promenade', 'markings', 'kerbs'])
-const MATERIAL_OF: Record<string, string> = { kerbs: 'props', lamps: 'props', trees: 'props', railing: 'props' }
+const MATERIAL_OF: Record<string, string> = { kerbs: 'props', lamps: 'props', trees: 'props', railing: 'props', furniture: 'props', rocks: 'props' }
 const OUTLINE_OF: Record<string, string> = { buildings: 'outlineBuilding', kerbs: 'outlineKerb' }
 
 function buildingsMesh(path: RoadPath, layout: ChunkLayout, seed: number): MeshArrays {
@@ -140,9 +141,13 @@ export function layoutToLayers(path: RoadPath, layout: ChunkLayout, seed = 0): {
   layers.push({ key: 'buildings', mesh: layout.buildings.length
       ? mergeMeshes([buildingsMesh(path, layout, seed), buildingDetailMesh(path, layout.buildings, seed)], { primitives: true })
       : EMPTY_MESH })
-  layers.push({ key: 'markings', mesh: layout.dashes ? buildDashes(path, fromM, toM, { uvs: true }) : EMPTY_MESH })
+  const paint = [
+    layout.dashes ? buildDashes(path, fromM, toM, { uvs: true }) : EMPTY_MESH,
+    crosswalkMesh(path, crosswalkDistances(path, layout, seed)), // zebra stripes: the one thing painted across the road
+  ].filter((m) => m.indices.length > 0)
+  layers.push({ key: 'markings', mesh: paint.length ? mergeMeshes(paint) : EMPTY_MESH })
   const extras = extrasForChunk(path, layout, seed)
-  for (const kind of ['kerbs', 'lamps', 'trees', 'railing'] as ExtraKind[]) layers.push({ key: kind, mesh: extras[kind].mesh })
+  for (const kind of ['kerbs', 'lamps', 'trees', 'railing', 'furniture', 'rocks', 'boats'] as ExtraKind[]) layers.push({ key: kind, mesh: extras[kind].mesh })
   return layers
 }
 
@@ -156,7 +161,7 @@ export function buildChunkObject(path: RoadPath, layout: ChunkLayout, materials:
     geometry.setAttribute('normal', new BufferAttribute(mesh.normals, 3))
     if (mesh.colors) geometry.setAttribute('color', new BufferAttribute(mesh.colors, 3))
     if (mesh.uvs) geometry.setAttribute('uv', new BufferAttribute(mesh.uvs, 2))
-    if (mesh.facade) geometry.setAttribute('aFacade', new BufferAttribute(mesh.facade, 2))
+    if (mesh.facade) geometry.setAttribute(key === 'boats' ? 'aBob' : 'aFacade', new BufferAttribute(mesh.facade, 2))
     geometry.setIndex(new BufferAttribute(mesh.indices, 1))
     if (mesh.primitives) geometry.userData.primitives = mesh.primitives // outline welding only inside one primitive
     const object = new Mesh(geometry, materials.get(MATERIAL_OF[key] ?? key))

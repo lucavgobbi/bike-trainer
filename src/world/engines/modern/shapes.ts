@@ -48,7 +48,7 @@ export class FaceBuilder {
   }
 }
 
-interface Frame {
+export interface Frame {
   cx: number
   cy: number
   cz: number
@@ -56,7 +56,7 @@ interface Frame {
 }
 
 /** Local (along, up, across) → world, with the same axes as boxMesh. */
-function toWorld(f: Frame, a: number, u: number, c: number): V3 {
+export function toWorld(f: Frame, a: number, u: number, c: number): V3 {
   const s = Math.sin(f.headingRad)
   const co = Math.cos(f.headingRad)
   return [f.cx + s * a + co * c, f.cy + u, f.cz - co * a + s * c]
@@ -126,4 +126,30 @@ export function tubeMesh(a: V3, b: V3, radius: number, sides: number, color: V3)
     indices.set([i0, i1, i0 + 1, i1, i1 + 1, i0 + 1], k * 6)
   }
   return { positions, normals, colors, indices }
+}
+
+/** A low-poly ball: `rings` bands of `sides` flat faces, squashed in y by `squash`. */
+export function blobMesh(o: { cx: number; cy: number; cz: number; radius: number; color: V3; sides?: number; rings?: number; squash?: number; phase?: number }): MeshArrays {
+  const sides = o.sides ?? 7
+  const rings = o.rings ?? 3
+  const squash = o.squash ?? 1
+  const inside: V3 = [o.cx, o.cy, o.cz]
+  const f = new FaceBuilder()
+  const pt = (ring: number, k: number): V3 => {
+    const lat = -Math.PI / 2 + (ring / rings) * Math.PI
+    const a = (k / sides) * Math.PI * 2 + (o.phase ?? 0)
+    return [o.cx + Math.cos(a) * Math.cos(lat) * o.radius, o.cy + Math.sin(lat) * o.radius * squash, o.cz + Math.sin(a) * Math.cos(lat) * o.radius]
+  }
+  for (let r = 0; r < rings; r++) {
+    for (let k = 0; k < sides; k++) {
+      const [a, b, c, d] = [pt(r, k), pt(r, k + 1), pt(r + 1, k + 1), pt(r + 1, k)]
+      if (r === 0) f.face([a, c, d], inside, o.color)
+      else if (r === rings - 1) f.face([a, b, c], inside, o.color)
+      else {
+        f.face([a, b, c], inside, o.color)
+        f.face([a, c, d], inside, o.color)
+      }
+    }
+  }
+  return f.toMesh()
 }

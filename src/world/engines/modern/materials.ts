@@ -1,4 +1,5 @@
 import type { DataTexture, Material, ShaderMaterial } from 'three'
+import { patchBobShader } from './bobShader'
 import { patchFacadeShader } from './facadeShader'
 import { createOutlineMaterial } from './outline'
 import { MODERN_COLORS } from './palette'
@@ -15,6 +16,8 @@ export class ModernMaterials {
   private readonly gradientMap: DataTexture
   /** Its `uniforms.timeS.value` is written every frame. */
   water!: ShaderMaterial
+  /** Shared with the boats' bob shader; written every frame. */
+  readonly bobTime = { value: 0 }
   private disposed = false
 
   constructor(textures: ModernTextures) {
@@ -41,6 +44,10 @@ export class ModernMaterials {
     add('buildings', buildings)
     add('markings', createToonMaterial(g, { color: MODERN_COLORS.markings, map: textures.paint, polygonOffset: { factor: -1, units: -1 } }))
     add('props', createToonMaterial(g, { vertexColors: true }))
+    const boats = createToonMaterial(g, { vertexColors: true })
+    boats.onBeforeCompile = patchBobShader(this.bobTime) // boats, buoys and gulls move in the vertex shader
+    boats.customProgramCacheKey = () => 'modern-bob'
+    add('boats', boats)
     add('vertex', createToonMaterial(g, { vertexColors: true }))
     add('skin', createToonMaterial(g, { color: MODERN_COLORS.skin }))
     add('helmet', createToonMaterial(g, { color: MODERN_COLORS.helmet }))

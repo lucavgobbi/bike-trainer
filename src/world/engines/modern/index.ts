@@ -130,6 +130,7 @@ function buildEngine(opts: ModernOptions, renderer: RendererLike, made: Made): R
       rider.object.visible = r.visible
       if (r.visible) rider.update(r)
       materials.water.uniforms.timeS.value = frame.timeS
+      materials.bobTime.value = frame.timeS
       const c = frame.camera
       if (camera.fov !== c.fovDeg) {
         camera.fov = c.fovDeg

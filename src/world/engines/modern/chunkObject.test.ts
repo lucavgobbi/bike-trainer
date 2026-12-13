@@ -62,13 +62,13 @@ describe('quay wall and roofs', () => {
     }
   })
 
-  it('is merged into the promenade mesh, the water keeps the layout level, and the cap stays at 12 meshes', () => {
+  it('is merged into the promenade mesh, the water keeps the layout level, and the cap stays at 16 meshes', () => {
     const textures = createTextures(1, recordingCanvas())
     const materials = new ModernMaterials(textures)
     const group = buildChunkObject(path, layout, materials, 5)
     let meshes = 0
     group.traverse((o) => o instanceof Mesh && meshes++)
-    expect(meshes).toBeLessThanOrEqual(12)
+    expect(meshes).toBeLessThanOrEqual(16)
     expect(group.children.filter((c) => c.name === 'promenade')).toHaveLength(1)
     const layers = layoutToLayers(path, layout, 5)
     const prom = layers.find((l) => l.key === 'promenade')!.mesh
@@ -143,7 +143,7 @@ describe('modern chunk objects', () => {
   it('layers: strips by kind, buildings with colours and UVs, plain dashes', () => {
     const layers = layoutToLayers(path, layout)
     expect(layers.map((l) => l.key)).toEqual([
-      'road', 'ground', 'promenade', 'water', 'buildings', 'markings', 'kerbs', 'lamps', 'trees', 'railing',
+      'road', 'ground', 'promenade', 'water', 'buildings', 'markings', 'kerbs', 'lamps', 'trees', 'railing', 'furniture', 'rocks', 'boats',
     ])
     for (const l of layers.filter((x) => ['road', 'ground', 'promenade', 'water', 'buildings'].includes(x.key))) {
       expect(l.mesh.uvs, l.key).toBeDefined()
@@ -160,7 +160,7 @@ describe('modern chunk objects', () => {
     const group = buildChunkObject(path, layout, materials)
     const meshes = group.children.filter((c): c is Mesh => c instanceof Mesh)
     expect(meshes.map((m) => m.name)).toEqual([
-      'road', 'ground', 'promenade', 'water', 'buildings', 'markings', 'kerbs', 'lamps', 'trees', 'railing',
+      'road', 'ground', 'promenade', 'water', 'buildings', 'markings', 'kerbs', 'lamps', 'trees', 'railing', 'furniture', 'rocks', 'boats',
     ])
     expect(meshes.filter((m) => ['road', 'ground', 'promenade', 'water', 'buildings'].includes(m.name)).every((m) => m.geometry.getAttribute('uv'))).toBe(true)
     expect(meshes.find((m) => m.name === 'markings')!.geometry.getAttribute('uv')).toBeDefined()
