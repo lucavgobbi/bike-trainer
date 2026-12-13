@@ -504,6 +504,19 @@ describe('superseded creates and choices', () => {
     expect(a.log.filter((l) => l === 'render')).toHaveLength(0)
   })
 
+  it('a fallback that reports an error while being created ends in error, not running', async () => {
+    const fb = fakeEngineInfo('fallback', { emitOnCreate: 'error' })
+    const h = setup(fb, fb)
+    await flush()
+    h.frames(2)
+    expect(fb.engines).toHaveLength(1)
+    expect(fb.liveEngines()).toHaveLength(0)
+    expect(h.statuses).toEqual(['loading', 'error'])
+    expect(h.engines).toEqual([[null, false]])
+    expect(h.container.querySelectorAll('canvas')).toHaveLength(0)
+    expect(fb.log.filter((l) => l === 'render')).toHaveLength(0)
+  })
+
   it('an engine that loses its context while being created waits for the restore', async () => {
     const a = fakeEngineInfo('a', { emitOnCreate: 'context-lost' })
     const h = setup(a)

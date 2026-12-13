@@ -102,6 +102,7 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
     if (info.id !== fallback.id) {
       void mount(fallback, true)
     } else {
+      generation++ // anything still being created or loaded is now stale
       disposeInstance()
       mountedInfo = null
       onEngine?.(null, false)
