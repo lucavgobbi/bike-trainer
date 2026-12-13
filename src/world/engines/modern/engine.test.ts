@@ -150,7 +150,7 @@ describe('modern engine through the core', () => {
     }
   })
 
-  it('at most 7 live chunks of at most 6 meshes on the demo route', async () => {
+  it('at most 7 live chunks of at most 12 meshes (outlines included) on the demo route', async () => {
     const h = await make()
     h.push({ status: 'riding', speedMs: 10, distanceM: 0 })
     h.core.setRoute(demo)
@@ -159,7 +159,11 @@ describe('modern engine through the core', () => {
       h.push({ distanceM: d })
       h.frame(100)
       maxLive = Math.max(maxLive, h.core.stats.liveChunks)
-      for (const g of chunkGroups(h.scene())) expect(g.children.length).toBeLessThanOrEqual(6)
+      for (const g of chunkGroups(h.scene())) {
+        let meshes = 0
+        g.traverse((o) => o instanceof Mesh && meshes++)
+        expect(meshes).toBeLessThanOrEqual(12)
+      }
     }
     expect(maxLive).toBeLessThanOrEqual(7)
     expect(chunkGroups(h.scene()).length).toBe(h.core.stats.liveChunks)
@@ -203,6 +207,20 @@ describe('modern engine through the core', () => {
     expect(r.forceContextLoss).toHaveBeenCalledTimes(1)
     expect(r.dispose).toHaveBeenCalledTimes(1)
     expect(h.container.contains(r.domElement)).toBe(false)
+  })
+
+  it('drives the water time from the frame by mutating the uniform in place', async () => {
+    const h = await make()
+    h.push({ status: 'riding', speedMs: 8, distanceM: 0 })
+    h.core.setRoute(demo)
+    h.frame(100)
+    const water = h.scene().getObjectByName('water') as Mesh
+    const uniform = (water.material as import('three').ShaderMaterial).uniforms.timeS
+    const t0 = uniform.value
+    for (let i = 0; i < 10; i++) h.frame(100)
+    const after = (h.scene().getObjectByName('water') as Mesh).material as import('three').ShaderMaterial
+    expect(after.uniforms.timeS).toBe(uniform)
+    expect(uniform.value).toBeGreaterThan(t0)
   })
 
   it('same layout gives the same scene description', async () => {

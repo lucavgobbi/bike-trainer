@@ -24,7 +24,7 @@ export function createPlaceholderRider(materials: ModernMaterials): PlaceholderR
     return mesh
   }
   const bike = materials.get('bike')
-  const body = materials.get('rider')
+  const body = materials.get('skin')
   const object = new Group()
   object.name = 'rider'
   object.rotation.order = 'YXZ'

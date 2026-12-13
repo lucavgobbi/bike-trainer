@@ -1,12 +1,19 @@
-import type { DataTexture, Material } from 'three'
+import type { DataTexture, Material, ShaderMaterial } from 'three'
+import { createOutlineMaterial } from './outline'
 import { MODERN_COLORS } from './palette'
 import type { ModernTextures } from './textures'
 import { createGradientMap, createToonMaterial } from './toon'
+import { createWaterMaterial } from './water'
+
+export const OUTLINE_COLOR = 0x1c2230
+export const OUTLINE_THICKNESS_M = { building: 0.12, kerb: 0.03, rider: 0.015 }
 
 /** One shared toon material per layer key (and the rider's), plus the gradient map they share. */
 export class ModernMaterials {
   private readonly materials = new Map<string, Material>()
   private readonly gradientMap: DataTexture
+  /** Its `uniforms.timeS.value` is written every frame. */
+  readonly water: ShaderMaterial
   private disposed = false
 
   constructor(textures: ModernTextures) {
@@ -15,11 +22,18 @@ export class ModernMaterials {
     add('road', createToonMaterial(g, { map: textures.asphalt }))
     add('ground', createToonMaterial(g, { map: textures.grass, polygonOffset: { factor: 1, units: 1 } }))
     add('promenade', createToonMaterial(g, { map: textures.paving, polygonOffset: { factor: 1, units: 1 } }))
-    add('water', createToonMaterial(g, { color: MODERN_COLORS.water }))
+    this.water = createWaterMaterial(MODERN_COLORS)
+    add('water', this.water)
     // vertex colours are linear and multiply the map: the facade map is near-white
     add('buildings', createToonMaterial(g, { map: textures.windows, vertexColors: true }))
     add('markings', createToonMaterial(g, { color: MODERN_COLORS.markings, polygonOffset: { factor: -1, units: -1 } }))
-    add('rider', createToonMaterial(g, { color: MODERN_COLORS.rider }))
+    add('props', createToonMaterial(g, { vertexColors: true }))
+    add('vertex', createToonMaterial(g, { vertexColors: true }))
+    add('skin', createToonMaterial(g, { color: MODERN_COLORS.skin }))
+    add('helmet', createToonMaterial(g, { color: MODERN_COLORS.helmet }))
+    add('outlineBuilding', createOutlineMaterial(OUTLINE_COLOR, OUTLINE_THICKNESS_M.building))
+    add('outlineKerb', createOutlineMaterial(OUTLINE_COLOR, OUTLINE_THICKNESS_M.kerb))
+    add('outlineRider', createOutlineMaterial(OUTLINE_COLOR, OUTLINE_THICKNESS_M.rider))
     add('bike', createToonMaterial(g, { color: MODERN_COLORS.bike }))
   }
 

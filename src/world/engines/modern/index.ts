@@ -114,7 +114,7 @@ function buildEngine(opts: ModernOptions, renderer: RendererLike, made: Made): R
     },
     addChunk(layout: ChunkLayout) {
       if (!world || chunks.has(layout.index)) return
-      const group = buildChunkObject(world.path, layout, materials)
+      const group = buildChunkObject(world.path, layout, materials, world.seed)
       group.name = `chunk-${layout.index}`
       scene.add(group)
       chunks.set(layout.index, group)
@@ -123,6 +123,7 @@ function buildEngine(opts: ModernOptions, renderer: RendererLike, made: Made): R
     render(frame: Readonly<FrameState>) {
       const r = frame.rider
       rider.update(r)
+      materials.water.uniforms.timeS.value = frame.timeS
       const c = frame.camera
       if (camera.fov !== c.fovDeg) {
         camera.fov = c.fovDeg

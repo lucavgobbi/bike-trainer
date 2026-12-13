@@ -2,12 +2,17 @@ import { BufferAttribute, BufferGeometry, Group, Mesh } from 'three'
 import type { ChunkLayout, StripKind } from '../../layout'
 import { boxMesh, buildDashes, buildStrip, EMPTY_MESH, mergeMeshes, type MeshArrays } from '../../meshArrays'
 import { roadAt, type RoadPath } from '../../roadPath'
+import { buildingDetailMesh } from './buildingDetail'
+import { extrasForChunk, type ExtraKind } from './extras'
 import type { ModernMaterials } from './materials'
+import { addOutline } from './outline'
 import { hexToLinearRgb, MODERN_COLORS } from './palette'
 
 const FOUNDATION_M = 3
 const STRIP_ORDER: StripKind[] = ['road', 'ground', 'promenade', 'water']
-const RECEIVES_ONLY = new Set(['road', 'ground', 'promenade', 'markings'])
+const RECEIVES_ONLY = new Set(['road', 'ground', 'promenade', 'markings', 'kerbs'])
+const MATERIAL_OF: Record<string, string> = { kerbs: 'props', lamps: 'props', trees: 'props', railing: 'props' }
+const OUTLINE_OF: Record<string, string> = { buildings: 'outlineBuilding', kerbs: 'outlineKerb' }
 
 function buildingsMesh(path: RoadPath, layout: ChunkLayout): MeshArrays {
   const colors = MODERN_COLORS.buildings
@@ -33,7 +38,7 @@ function buildingsMesh(path: RoadPath, layout: ChunkLayout): MeshArrays {
 }
 
 /** One mesh per strip kind present, one merged buildings mesh and one for the dashes; empty ones are skipped. */
-export function layoutToLayers(path: RoadPath, layout: ChunkLayout): { key: string; mesh: MeshArrays }[] {
+export function layoutToLayers(path: RoadPath, layout: ChunkLayout, seed = 0): { key: string; mesh: MeshArrays }[] {
   const { fromM, toM } = layout
   const layers: { key: string; mesh: MeshArrays }[] = STRIP_ORDER.map((kind) => ({
     key: kind,
@@ -43,15 +48,17 @@ export function layoutToLayers(path: RoadPath, layout: ChunkLayout): { key: stri
         .map((s) => buildStrip(path, fromM, toM, { innerM: s.innerM, outerM: s.outerM, dyM: s.dyM, uvs: true })),
     ),
   }))
-  layers.push({ key: 'buildings', mesh: layout.buildings.length ? buildingsMesh(path, layout) : EMPTY_MESH })
+  layers.push({ key: 'buildings', mesh: layout.buildings.length ? mergeMeshes([buildingsMesh(path, layout), buildingDetailMesh(path, layout.buildings, seed)]) : EMPTY_MESH })
   layers.push({ key: 'markings', mesh: layout.dashes ? buildDashes(path, fromM, toM) : EMPTY_MESH })
+  const extras = extrasForChunk(path, layout, seed)
+  for (const kind of ['kerbs', 'lamps', 'trees', 'railing'] as ExtraKind[]) layers.push({ key: kind, mesh: extras[kind].mesh })
   return layers
 }
 
-export function buildChunkObject(path: RoadPath, layout: ChunkLayout, materials: ModernMaterials): Group {
+export function buildChunkObject(path: RoadPath, layout: ChunkLayout, materials: ModernMaterials, seed = 0): Group {
   const group = new Group()
   group.name = 'chunk'
-  for (const { key, mesh } of layoutToLayers(path, layout)) {
+  for (const { key, mesh } of layoutToLayers(path, layout, seed)) {
     if (mesh.indices.length === 0) continue
     const geometry = new BufferGeometry()
     geometry.setAttribute('position', new BufferAttribute(mesh.positions, 3))
@@ -59,10 +66,11 @@ export function buildChunkObject(path: RoadPath, layout: ChunkLayout, materials:
     if (mesh.colors) geometry.setAttribute('color', new BufferAttribute(mesh.colors, 3))
     if (mesh.uvs) geometry.setAttribute('uv', new BufferAttribute(mesh.uvs, 2))
     geometry.setIndex(new BufferAttribute(mesh.indices, 1))
-    const object = new Mesh(geometry, materials.get(key))
+    const object = new Mesh(geometry, materials.get(MATERIAL_OF[key] ?? key))
     object.name = key
     object.receiveShadow = key !== 'water'
     object.castShadow = !RECEIVES_ONLY.has(key) && key !== 'water'
+    if (OUTLINE_OF[key]) addOutline(object, materials.get(OUTLINE_OF[key]))
     group.add(object)
   }
   return group
@@ -72,6 +80,6 @@ export function buildChunkObject(path: RoadPath, layout: ChunkLayout, materials:
 export function disposeChunkObject(group: Group): void {
   group.removeFromParent()
   group.traverse((o) => {
-    if (o instanceof Mesh) o.geometry.dispose()
+    if (o instanceof Mesh && o.name !== 'outline') o.geometry.dispose() // outlines share their parent's geometry
   })
 }

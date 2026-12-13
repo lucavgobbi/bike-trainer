@@ -17,7 +17,7 @@ export const WATERFRONT_PALETTE = {
 }
 
 const FAR_M = 400
-const PROMENADE_END_M = 10
+export const PROMENADE_END_M = 10
 const WATER_DY_M = -2
 const GROUND_DY_M = -0.05
 
