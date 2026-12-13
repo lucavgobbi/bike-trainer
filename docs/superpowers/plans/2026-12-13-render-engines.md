@@ -213,7 +213,7 @@ Engine lifecycle (one function `mount(info, isFallback)` used for start, `setEng
 3. `createEngine({ container, onStatus })`. On throw, or `load` rejection: if `info.id !== fallback.id` and no fallback has happened yet this core lifetime, `mount(fallback, true)`; else status `error`.
 4. On success: `resize`, `setWorld(current world or null)`, then `addChunk` for **every** chunk in `chunkWindow.live` (full replay, no per-frame limit), `onEngine(info.id, isFallback)`, status `running`.
 - Engine `onStatus('context-lost')` ⇒ stop rendering calls to that engine, status `context-lost`. `'context-restored'` ⇒ `mount(currentInfo, wasFallback)`. `'error'` or a throw from `render` ⇒ treat as create failure (fallback rules above).
-- `setRoute`: `setWorld(null)` then, for a route, build path/seed (`buildRoadPath`, `routeSeed`), reset motion/pose/camera, `setWorld(desc)`, first fill adds every wanted chunk (unlimited) as `setRoute` does today.
+- `setRoute`: `setWorld(null)` then, for a route, build path/seed (`buildRoadPath`, `routeSeed`), reset motion and camera (not the rider pose: M3 carried pose smoothing across routes, and 90s parity requires it), `setWorld(desc)`, first fill adds every wanted chunk (unlimited) as `setRoute` does today.
 - `setEngine` never touches motion, pose, camera, or the chunk window.
 
 - [ ] **Step 2: Implement `testing/fakeEngine.ts`** — `fakeEngineInfo(id, { failCreate?, failRenderAfter?, loadDelay? })` returning an `EngineInfo` whose engine records calls in a shared `log: string[]` (`create`, `setWorld:<seed|null>`, `add:<i>`, `remove:<i>`, `render`, `dispose`) and keeps the last `FrameState` copy for assertions. `loadDelay` uses a manually resolved promise.
