@@ -7,6 +7,12 @@ export interface FakeEngineOptions {
   failCreate?: boolean
   /** render() succeeds this many times, then throws. */
   failRenderAfter?: number
+  /** addChunk() succeeds this many times, then throws. */
+  failAddAfter?: number
+  /** setWorld() succeeds this many times, then throws. */
+  failSetWorldAfter?: number
+  /** Reports this status synchronously from inside createEngine. */
+  emitOnCreate?: EngineStatus
   /** load() waits until resolveLoad() is called. */
   loadDelay?: boolean
   /** Share one log between engines to see the order across a swap. */
@@ -62,6 +68,8 @@ export function fakeEngineInfo(id: string, opts: FakeEngineOptions = {}): FakeEn
           const canvas = document.createElement('canvas')
           create.container.appendChild(canvas)
           let renders = 0
+          let adds = 0
+          let worlds = 0
           const engine: FakeEngine = {
             container: create.container,
             canvas,
@@ -71,9 +79,11 @@ export function fakeEngineInfo(id: string, opts: FakeEngineOptions = {}): FakeEn
             disposed: false,
             emit: (s) => create.onStatus(s),
             setWorld(w: WorldDescription | null) {
+              if (opts.failSetWorldAfter !== undefined && worlds++ >= opts.failSetWorldAfter) throw new Error(`${id}: setWorld failed`)
               log.push(`setWorld:${w ? w.seed : 'null'}`)
             },
             addChunk(layout: ChunkLayout) {
+              if (opts.failAddAfter !== undefined && adds++ >= opts.failAddAfter) throw new Error(`${id}: addChunk failed`)
               log.push(`add:${layout.index}`)
             },
             removeChunk(index) {
@@ -98,6 +108,7 @@ export function fakeEngineInfo(id: string, opts: FakeEngineOptions = {}): FakeEn
             },
           }
           info.engines.push(engine)
+          if (opts.emitOnCreate) create.onStatus(opts.emitOnCreate)
           return engine
         },
       }

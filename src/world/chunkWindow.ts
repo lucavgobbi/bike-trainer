@@ -14,6 +14,7 @@ export class ChunkWindow {
   private readonly liveSet = new Set<number>()
   private readonly wanted: WantedWindow = { first: 0, last: 0, rider: 0 }
   private readonly result: ChunkStep = { add: [], remove: [] }
+  private readonly byNearest = (a: number, b: number) => nearest(a, b, this.wanted.rider)
 
   constructor(lengthM: number) {
     this.lengthM = lengthM
@@ -36,7 +37,7 @@ export class ChunkWindow {
       if (i < w.first - DISPOSE_MARGIN_CHUNKS || i > w.last + DISPOSE_MARGIN_CHUNKS) insertSorted(remove, i, ascending)
     }
     for (const i of remove) this.liveSet.delete(i)
-    for (let i = w.first; i <= w.last; i++) if (!this.liveSet.has(i)) insertSorted(add, i, (a, b) => nearest(a, b, w.rider))
+    for (let i = w.first; i <= w.last; i++) if (!this.liveSet.has(i)) insertSorted(add, i, this.byNearest)
     if (add.length > maxAdds) add.length = Math.max(0, Math.floor(maxAdds))
     for (const i of add) this.liveSet.add(i)
     return this.result

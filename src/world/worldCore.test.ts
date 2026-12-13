@@ -380,6 +380,62 @@ describe('failures', () => {
   })
 })
 
+describe('engine calls outside render', () => {
+  it('addChunk throws mid-ride: the fallback mounts and the ride goes on', async () => {
+    const a = fakeEngineInfo('a', { failAddAfter: 5 })
+    const fb = fakeEngineInfo('fallback')
+    const h = setup(a, fb)
+    h.core.setRoute(demo)
+    await flush()
+    h.frames(2)
+    h.push({ distanceM: 1500 })
+    h.frames(10) // streaming adds hit the throw
+    await flush()
+    expect(h.engines).toEqual([['a', false], ['fallback', true]])
+    expect(a.liveEngines()).toHaveLength(0)
+    expect(h.container.querySelectorAll('canvas')).toHaveLength(1)
+    // the replacement was replayed from the window, not from what the dead engine saw
+    expect(fb.log.filter((l) => l.startsWith('add:')).length).toBe(h.core.stats.liveChunks)
+    const z = fb.engines[0].lastFrame
+    h.frames(5)
+    expect(fb.engines[0].lastFrame!.rider.z).toBeLessThan(z ? z.rider.z : 0)
+    expect(h.statuses[h.statuses.length - 1]).toBe('running')
+  })
+
+  it('setWorld throws in setRoute: falls back and nothing reaches the caller', async () => {
+    const a = fakeEngineInfo('a', { failSetWorldAfter: 1 })
+    const fb = fakeEngineInfo('fallback')
+    const h = setup(a, fb)
+    await flush()
+    expect(() => h.core.setRoute(demo)).not.toThrow()
+    await flush()
+    h.frames(2)
+    expect(h.engines).toEqual([['a', false], ['fallback', true]])
+    expect(fb.log).toContain(`setWorld:${routeSeed(demo)}`)
+    expect(fb.log.filter((l) => l.startsWith('add:'))).toHaveLength(4)
+    expect(() => h.core.setRoute(null)).not.toThrow()
+  })
+
+  it('the first fill throwing in setRoute is also contained', async () => {
+    const a = fakeEngineInfo('a', { failAddAfter: 0 })
+    const fb = fakeEngineInfo('fallback')
+    const h = setup(a, fb)
+    await flush()
+    expect(() => h.core.setRoute(demo)).not.toThrow()
+    await flush()
+    expect(h.engines).toEqual([['a', false], ['fallback', true]])
+    expect(fb.log.filter((l) => l.startsWith('add:'))).toHaveLength(4)
+  })
+
+  it('a throw in the replay of the fallback itself ends in error', async () => {
+    const h = setup(fakeEngineInfo('a', { failCreate: true }), fakeEngineInfo('fallback', { failAddAfter: 1 }))
+    h.core.setRoute(demo)
+    await flush()
+    expect(h.statuses[h.statuses.length - 1]).toBe('error')
+    expect(h.container.querySelectorAll('canvas')).toHaveLength(0)
+  })
+})
+
 describe('context loss', () => {
   it('context restored recreates the engine', async () => {
     const a = fakeEngineInfo('a')
@@ -429,6 +485,64 @@ describe('context loss', () => {
     a.engines[0].emit('error')
     expect(h.statuses[h.statuses.length - 1]).toBe('running')
     expect(h.engines[h.engines.length - 1]).toEqual(['b', false])
+  })
+})
+
+describe('superseded creates and choices', () => {
+  it('an engine that reports an error while being created is never kept', async () => {
+    const a = fakeEngineInfo('a', { emitOnCreate: 'error' })
+    const fb = fakeEngineInfo('fallback')
+    const h = setup(a, fb)
+    h.core.setRoute(demo)
+    await flush()
+    h.frames(2)
+    expect(a.engines).toHaveLength(1)
+    expect(a.liveEngines()).toHaveLength(0)
+    expect(fb.liveEngines()).toHaveLength(1)
+    expect(h.container.querySelectorAll('canvas')).toHaveLength(1)
+    expect(h.engines).toEqual([['fallback', true]])
+    expect(a.log.filter((l) => l === 'render')).toHaveLength(0)
+  })
+
+  it('an engine that loses its context while being created waits for the restore', async () => {
+    const a = fakeEngineInfo('a', { emitOnCreate: 'context-lost' })
+    const h = setup(a)
+    await flush()
+    h.frames(2)
+    expect(a.log.filter((l) => l === 'render')).toHaveLength(0)
+    expect(h.statuses[h.statuses.length - 1]).toBe('context-lost')
+    expect(h.core.stats.engineId).toBeNull()
+  })
+
+  it('choosing the engine that is already running as the fallback does not remount it', async () => {
+    const a = fakeEngineInfo('a', { failCreate: true })
+    const fb = fakeEngineInfo('fallback')
+    const h = setup(a, fb)
+    h.core.setRoute(demo)
+    await flush()
+    h.frames(2)
+    expect(fb.loads).toBe(1)
+    h.core.setEngine(fb)
+    await flush()
+    expect(fb.loads).toBe(1)
+    expect(fb.engines).toHaveLength(1)
+    expect(h.engines[h.engines.length - 1]).toEqual(['fallback', false])
+    // and a later context restore is no longer treated as a fallback
+    fb.engines[0].emit('context-lost')
+    fb.engines[0].emit('context-restored')
+    await flush()
+    expect(h.engines[h.engines.length - 1]).toEqual(['fallback', false])
+  })
+
+  it('stats.engineId is null while no engine is live', async () => {
+    const a = fakeEngineInfo('a', { loadDelay: true })
+    const h = setup(a)
+    expect(h.core.stats.engineId).toBeNull()
+    a.resolveLoad()
+    await flush()
+    expect(h.core.stats.engineId).toBe('a')
+    a.engines[0].emit('context-lost')
+    expect(h.core.stats.engineId).toBeNull()
   })
 })
 

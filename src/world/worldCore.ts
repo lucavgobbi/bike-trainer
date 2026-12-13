@@ -109,19 +109,41 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
     }
   }
 
+  /** An engine call outside render() threw: treat it like any other failure of the running engine. */
+  function engineFailed(): void {
+    if (mountedInfo) fail(mountedInfo)
+  }
+
   async function mount(info: EngineInfo, isFallback: boolean): Promise<void> {
     const gen = ++generation
     disposeInstance()
-    mountedInfo = info
-    mountedIsFallback = isFallback
+    mountedInfo = null
     setStatus('loading')
     let created: RenderEngine
+    let lostDuringCreate = false
     try {
       const module = await info.load()
       if (gen !== generation) return // superseded while loading: nothing was created
-      created = module.createEngine({ container, onStatus: (s) => onEngineStatus(gen, s) })
+      mountedInfo = info
+      mountedIsFallback = isFallback
+      created = module.createEngine({
+        container,
+        onStatus: (s) => {
+          if (s === 'context-lost' && gen === generation) lostDuringCreate = true
+          onEngineStatus(gen, s)
+        },
+      })
     } catch {
       if (gen === generation) fail(info)
+      return
+    }
+    if (gen !== generation) {
+      // superseded while it was being created (it reported a status, or the app moved on): never keep it
+      try {
+        created.dispose()
+      } catch {
+        // already broken
+      }
       return
     }
     instance = created
@@ -136,6 +158,7 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
       fail(info)
       return
     }
+    if (lostDuringCreate) return // its context is already gone: wait for 'context-restored'
     engine = created
     onEngine?.(info.id, isFallback)
     setStatus('running')
@@ -157,7 +180,11 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
   const resize = () => {
     widthPx = Math.max(1, container.clientWidth)
     heightPx = Math.max(1, container.clientHeight)
-    engine?.resize(widthPx, heightPx, pixelRatio())
+    try {
+      engine?.resize(widthPx, heightPx, pixelRatio())
+    } catch {
+      engineFailed()
+    }
   }
   resize()
   let observer: ResizeObserver | null = null
@@ -174,10 +201,16 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
 
   function stepWindow(distanceM: number, maxAdds: number): void {
     if (!chunkWin || !path) return
-    const step = chunkWin.step(distanceM, engine ? maxAdds : Infinity) // nothing to deliver to: stay current
+    // With no engine to deliver to, still advance the window (unlimited adds) so a later mount replays a complete one.
+    const step = chunkWin.step(distanceM, engine ? maxAdds : Infinity)
     if (!engine) return
-    for (const index of step.remove) engine.removeChunk(index)
-    for (const index of step.add) engine.addChunk(theme.buildLayout(path, index, seed))
+    try {
+      for (const index of step.remove) engine.removeChunk(index)
+      for (const index of step.add) engine.addChunk(theme.buildLayout(path, index, seed))
+    } catch {
+      // the window is the truth: the replacement engine gets a full replay from it
+      engineFailed()
+    }
   }
 
   function frame(dtS: number): void {
@@ -245,7 +278,7 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
       try {
         engine.render(f)
       } catch {
-        if (mountedInfo) fail(mountedInfo)
+        engineFailed()
       }
     }
   }
@@ -260,7 +293,11 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
   }, opts.loopEnv ?? browserLoopEnv)
 
   function clearRoute(): void {
-    engine?.setWorld(null)
+    try {
+      engine?.setWorld(null)
+    } catch {
+      engineFailed()
+    }
     chunkWin?.clear()
     chunkWin = null
     path = null
@@ -289,12 +326,23 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
       riderPose.reset()
       cameraReady = false
       resync = true
-      engine?.setWorld(world)
+      try {
+        engine?.setWorld(world)
+      } catch {
+        engineFailed()
+      }
       stepWindow(0, Infinity) // the first fill is unlimited
     },
     setEngine(next) {
       if (disposed || next.id === chosen.id) return
       chosen = next
+      if (engine && mountedInfo && mountedInfo.id === next.id) {
+        // already running (as the fallback): no remount, it is simply the chosen engine now
+        mountedInfo = next
+        mountedIsFallback = false
+        onEngine?.(next.id, false)
+        return
+      }
       void mount(next, false)
     },
     dispose() {
