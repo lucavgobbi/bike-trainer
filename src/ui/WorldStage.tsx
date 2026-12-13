@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useSettingsStore } from '../state/settingsStore'
+import { useWorldEngineStore } from '../state/worldEngineStore'
 import { useRideStore } from '../ride/rideStore'
 import { useRouteSelection } from '../route/selection'
 import { createStoreSource } from '../world/storeSource'
@@ -37,6 +39,8 @@ export default function WorldStage({ children }: { children: ReactNode }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<WorldCoreHandle | null>(null)
   const routeRef = useRef(route)
+  const graphicsEngine = useSettingsStore((s) => s.graphicsEngine)
+  const engineIdRef = useRef(graphicsEngine)
 
   const wantView = webgl && shown && hasRoute && !failed
 
@@ -58,9 +62,12 @@ export default function WorldStage({ children }: { children: ReactNode }) {
         view = createWorldCore({
           container,
           source: createStoreSource(),
-          engine: resolveEngine('retro90s'), // Task 6 reads the Graphics setting
+          engine: resolveEngine(engineIdRef.current),
           fallback: resolveEngine(FALLBACK_ENGINE_ID),
           onStatus,
+          onEngine: (runningId, fellBack) => {
+            if (!cancelled) useWorldEngineStore.setState({ runningId, fellBack })
+          },
         })
         viewRef.current = view
         view.setRoute(routeRef.current)
@@ -72,8 +79,18 @@ export default function WorldStage({ children }: { children: ReactNode }) {
       cancelled = true
       view?.dispose()
       viewRef.current = null
+      useWorldEngineStore.setState({ runningId: null, fellBack: false })
     }
   }, [wantView])
+
+  useEffect(() => {
+    useWorldEngineStore.setState({ webgl })
+  }, [webgl])
+
+  useEffect(() => {
+    engineIdRef.current = graphicsEngine
+    viewRef.current?.setEngine(resolveEngine(graphicsEngine))
+  }, [graphicsEngine])
 
   useEffect(() => {
     routeRef.current = route

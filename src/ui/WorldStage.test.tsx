@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resetSettingsStore, useSettingsStore } from '../state/settingsStore'
+import { resetWorldEngineStore, useWorldEngineStore } from '../state/worldEngineStore'
 import { IDLE_SNAPSHOT, useRideStore } from '../ride/rideStore'
 import { demoRoutePoints } from '../route/demo'
 import { buildRoute } from '../route/profile'
@@ -19,6 +21,9 @@ vi.mock('../world/worldCore', () => ({ createWorldCore: vi.fn() }))
 
 interface FakeView {
   setRoute: ReturnType<typeof vi.fn>
+  setEngine: ReturnType<typeof vi.fn>
+  onEngine: (id: string | null, fellBack: boolean) => void
+  engine: { id: string }
   dispose: ReturnType<typeof vi.fn>
   onStatus: (s: WorldStatus) => void
   container: HTMLElement
@@ -36,13 +41,15 @@ beforeEach(() => {
   views = []
   vi.mocked(isWebGlAvailable).mockReturnValue(true)
   vi.mocked(createWorldCore).mockImplementation((opts) => {
-    const v: FakeView = { setRoute: vi.fn(), dispose: vi.fn(), onStatus: (s) => opts.onStatus?.(s), container: opts.container }
+    const v: FakeView = { setRoute: vi.fn(), setEngine: vi.fn(), onEngine: (id, fb) => opts.onEngine?.(id, fb), engine: opts.engine, dispose: vi.fn(), onStatus: (s) => opts.onStatus?.(s), container: opts.container }
     views.push(v)
     return v as never
   })
 })
 afterEach(() => {
   cleanup()
+  resetSettingsStore()
+  resetWorldEngineStore()
   useRouteSelection.getState().select(null)
   useRideStore.setState({ route: null, snapshot: IDLE_SNAPSHOT })
   vi.clearAllMocks()
@@ -152,6 +159,52 @@ describe('WorldStage', () => {
     await flush()
     expect(createWorldCore).toHaveBeenCalledTimes(2)
     expect(live()).toBe(1)
+  })
+
+  it('creates the core with the chosen engine', async () => {
+    useSettingsStore.setState({ graphicsEngine: 'retro90s' })
+    await select(route)
+    render(<WorldStage>{kids()}</WorldStage>)
+    await flush()
+    expect(views[0].engine.id).toBe('retro90s')
+  })
+
+  it('an unknown saved engine id starts the default engine', async () => {
+    useSettingsStore.setState({ graphicsEngine: 'gone-engine' })
+    await select(route)
+    render(<WorldStage>{kids()}</WorldStage>)
+    await flush()
+    expect(views[0].engine.id).toBe('retro90s')
+  })
+
+  it('changing the setting calls setEngine on the same core and never recreates it', async () => {
+    await select(route)
+    render(<WorldStage>{kids()}</WorldStage>)
+    await flush()
+    act(() => useSettingsStore.setState({ graphicsEngine: 'gone-engine' }))
+    act(() => useSettingsStore.setState({ graphicsEngine: 'retro90s' }))
+    expect(createWorldCore).toHaveBeenCalledTimes(1)
+    expect(views).toHaveLength(1)
+    expect(views[0].setEngine).toHaveBeenCalledTimes(2)
+    expect(views[0].setEngine).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'retro90s' }))
+    expect(views[0].dispose).not.toHaveBeenCalled()
+  })
+
+  it('publishes the running engine and fallback flag, and clears them on unmount', async () => {
+    await select(route)
+    const { unmount } = render(<WorldStage>{kids()}</WorldStage>)
+    await flush()
+    act(() => views[0].onEngine('retro90s', true))
+    expect(useWorldEngineStore.getState()).toMatchObject({ runningId: 'retro90s', fellBack: true, webgl: true })
+    unmount()
+    expect(useWorldEngineStore.getState()).toMatchObject({ runningId: null, fellBack: false })
+  })
+
+  it('publishes that WebGL is unavailable', async () => {
+    vi.mocked(isWebGlAvailable).mockReturnValue(false)
+    render(<WorldStage>{kids()}</WorldStage>)
+    await flush()
+    expect(useWorldEngineStore.getState().webgl).toBe(false)
   })
 
   it('a new route reaches the existing view without creating another', async () => {

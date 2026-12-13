@@ -51,6 +51,14 @@ describe('useSettingsStore', () => {
     expect(writes).toBe(1)
   })
 
+  it('persists graphicsEngine, including an unknown valid id', async () => {
+    const factory = new IDBFactory()
+    await useSettingsStore.getState().hydrate(() => openAppDb(factory))
+    useSettingsStore.getState().update({ graphicsEngine: 'future-engine' })
+    await vi.advanceTimersByTimeAsync(500)
+    await vi.waitFor(async () => expect((await stored(factory)).graphicsEngine).toBe('future-engine'))
+  })
+
   it('survives unavailable storage', async () => {
     await useSettingsStore.getState().hydrate(() => Promise.reject(new StorageError('Browser storage is unavailable')))
     const s = useSettingsStore.getState()

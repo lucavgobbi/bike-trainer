@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useSettingsStore } from '../state/settingsStore'
+import { useWorldEngineStore } from '../state/worldEngineStore'
+import { ENGINES, resolveEngine } from '../world/engines/registry'
 import { kgToWeight, weightToKg, weightUnit } from './units'
 
 /** Text field that commits only when the text parses to a finite number. */
@@ -28,6 +30,8 @@ function NumberField(props: { label: string; unit: string; value: number; decima
 export default function SettingsPanel() {
   const s = useSettingsStore()
   const sys = s.unitSystem
+  const { fellBack, webgl } = useWorldEngineStore()
+  const chosen = resolveEngine(s.graphicsEngine)
   return (
     <section aria-label="Settings" className="settings">
       <h2>Settings</h2>
@@ -65,6 +69,17 @@ export default function SettingsPanel() {
         <span className="setting-unit">{s.trainerDifficultyPct}%</span>
       </label>
       <p className="setting-note">Scales the grade sent to the trainer; the avatar still follows the real grade.</p>
+      <label className="setting">
+        <span>Graphics</span>
+        <select value={chosen.id} disabled={!webgl} onChange={(e) => s.update({ graphicsEngine: e.target.value })}>
+          {ENGINES.map((e) => (
+            <option key={e.id} value={e.id}>{e.name}</option>
+          ))}
+        </select>
+      </label>
+      <p className="setting-note">{chosen.description}</p>
+      {!webgl && <p className="setting-note">3D view unavailable in this browser.</p>}
+      {webgl && fellBack && <p role="status" className="setting-note">{chosen.name} graphics couldn't start; using 90s games.</p>}
       {s.storageError && <p role="alert" className="error">{s.storageError}</p>}
     </section>
   )

@@ -1,3 +1,4 @@
+import { DEFAULT_ENGINE_ID } from '../world/engines/registry'
 import { reqToPromise, txDone } from './idb'
 
 export interface Settings {
@@ -6,6 +7,8 @@ export interface Settings {
   ftpW: number
   unitSystem: 'metric' | 'imperial'
   trainerDifficultyPct: number
+  /** An engine id from the registry; unknown ids are kept and resolved at use time. */
+  graphicsEngine: string
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -14,7 +17,10 @@ export const DEFAULT_SETTINGS: Settings = {
   ftpW: 200,
   unitSystem: 'metric',
   trainerDifficultyPct: 100,
+  graphicsEngine: DEFAULT_ENGINE_ID,
 }
+
+const ENGINE_ID = /^[a-z0-9-]+$/
 
 function num(v: unknown, fallback: number, min: number, max: number): number {
   if (typeof v !== 'number' || !Number.isFinite(v)) return fallback
@@ -31,6 +37,10 @@ export function sanitizeSettings(raw: unknown): Settings {
     ftpW: num(r.ftpW, d.ftpW, 50, 600),
     unitSystem: r.unitSystem === 'imperial' || r.unitSystem === 'metric' ? r.unitSystem : d.unitSystem,
     trainerDifficultyPct: num(r.trainerDifficultyPct, d.trainerDifficultyPct, 0, 100),
+    graphicsEngine:
+      typeof r.graphicsEngine === 'string' && r.graphicsEngine.length <= 32 && ENGINE_ID.test(r.graphicsEngine)
+        ? r.graphicsEngine
+        : d.graphicsEngine,
   }
 }
 

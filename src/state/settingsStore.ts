@@ -26,6 +26,7 @@ function pick(s: Settings): Settings {
     ftpW: s.ftpW,
     unitSystem: s.unitSystem,
     trainerDifficultyPct: s.trainerDifficultyPct,
+    graphicsEngine: s.graphicsEngine,
   }
 }
 
