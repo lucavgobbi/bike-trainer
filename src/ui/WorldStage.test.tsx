@@ -1,0 +1,183 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { IDLE_SNAPSHOT, useRideStore } from '../ride/rideStore'
+import { demoRoutePoints } from '../route/demo'
+import { buildRoute } from '../route/profile'
+import { useRouteSelection } from '../route/selection'
+import { isWebGlAvailable } from '../world/webgl'
+import { createWorldView } from '../world/WorldView'
+import type { WorldStatus } from '../world/worldSource'
+import { HUD_BG, HUD_BG_ALPHA, HUD_MUTED, HUD_TEXT } from './hudTheme'
+import WorldStage from './WorldStage'
+
+const css = readFileSync('src/ui/WorldStage.css', 'utf8')
+
+vi.mock('../world/webgl', () => ({ isWebGlAvailable: vi.fn() }))
+vi.mock('../world/WorldView', () => ({ createWorldView: vi.fn() }))
+
+interface FakeView {
+  setRoute: ReturnType<typeof vi.fn>
+  dispose: ReturnType<typeof vi.fn>
+  onStatus: (s: WorldStatus) => void
+  container: HTMLElement
+}
+let views: FakeView[] = []
+const route = buildRoute('a', demoRoutePoints())
+const otherRoute = buildRoute('b', demoRoutePoints())
+
+const flush = () => act(async () => {})
+const select = (r: typeof route | null) => act(() => useRouteSelection.getState().select(r))
+const live = () => views.filter((v) => v.dispose.mock.calls.length === 0).length
+const kids = () => <p data-testid="kid">kid</p>
+
+beforeEach(() => {
+  views = []
+  vi.mocked(isWebGlAvailable).mockReturnValue(true)
+  vi.mocked(createWorldView).mockImplementation((opts) => {
+    const v: FakeView = { setRoute: vi.fn(), dispose: vi.fn(), onStatus: (s) => opts.onStatus?.(s), container: opts.container }
+    views.push(v)
+    return v as never
+  })
+})
+afterEach(() => {
+  cleanup()
+  useRouteSelection.getState().select(null)
+  useRideStore.setState({ route: null, snapshot: IDLE_SNAPSHOT })
+  vi.clearAllMocks()
+})
+
+describe('WorldStage CSS', () => {
+  it('uses exactly the HUD constants', () => {
+    const n = parseInt(HUD_BG.slice(1), 16)
+    expect(css).toContain(`rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${HUD_BG_ALPHA})`)
+    expect(css).toContain(HUD_TEXT)
+    expect(css).toContain(HUD_MUTED)
+    expect(css).toContain('rgba(11, 13, 16, 0.85)')
+  })
+})
+
+describe('WorldStage', () => {
+  it('without WebGL shows the notice, keeps the children and never creates a view', async () => {
+    vi.mocked(isWebGlAvailable).mockReturnValue(false)
+    render(<WorldStage>{kids()}</WorldStage>)
+    await select(route)
+    await flush()
+    expect(screen.getByRole('status')).toHaveTextContent('3D view unavailable')
+    expect(screen.getByTestId('kid')).toBeInTheDocument()
+    expect(createWorldView).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: /3D view/ })).toBeNull()
+  })
+
+  it('without a route there is no stage and the children render in flow', async () => {
+    const { container } = render(<WorldStage>{kids()}</WorldStage>)
+    await flush()
+    expect(screen.getByTestId('kid')).toBeInTheDocument()
+    expect(container.querySelector('.world-stage')).toBeNull()
+    expect(createWorldView).not.toHaveBeenCalled()
+  })
+
+  it('creates one view with a container and the route, and disposes it on unmount', async () => {
+    await select(route)
+    const { unmount, container } = render(<WorldStage>{kids()}</WorldStage>)
+    await flush()
+    expect(createWorldView).toHaveBeenCalledTimes(1)
+    expect(views[0].container).toBeInstanceOf(HTMLElement)
+    expect(views[0].container).toHaveAttribute('role', 'img')
+    expect(views[0].container).toHaveAttribute('aria-label')
+    expect(views[0].setRoute).toHaveBeenCalledWith(route)
+    expect(container.querySelector('.world-stage')).not.toBeNull()
+    unmount()
+    expect(views[0].dispose).toHaveBeenCalledTimes(1)
+  })
+
+  it('StrictMode: one live view while mounted, none after unmount', async () => {
+    await select(route)
+    const { unmount } = render(<StrictMode><WorldStage>{kids()}</WorldStage></StrictMode>)
+    await flush()
+    expect(live()).toBe(1)
+    unmount()
+    expect(live()).toBe(0)
+    for (const v of views) expect(v.dispose).toHaveBeenCalledTimes(1)
+  })
+
+  it('unmounting before the import resolves creates nothing', async () => {
+    await select(route)
+    const { unmount } = render(<WorldStage>{kids()}</WorldStage>)
+    unmount()
+    await flush()
+    expect(createWorldView).not.toHaveBeenCalled()
+  })
+
+  it('a throwing createWorldView falls back and the children stay', async () => {
+    vi.mocked(createWorldView).mockImplementation(() => {
+      throw new Error('no context')
+    })
+    await select(route)
+    const { container } = render(<WorldStage>{kids()}</WorldStage>)
+    await flush()
+    expect(screen.getByRole('status')).toHaveTextContent('3D view unavailable')
+    expect(screen.getByTestId('kid')).toBeInTheDocument()
+    expect(container.querySelector('.world-stage')).toBeNull()
+  })
+
+  it('an error status disposes the view and falls back', async () => {
+    await select(route)
+    render(<WorldStage>{kids()}</WorldStage>)
+    await flush()
+    act(() => views[0].onStatus('error'))
+    expect(views[0].dispose).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('status')).toHaveTextContent('3D view unavailable')
+  })
+
+  it('shows a banner while the context is lost', async () => {
+    await select(route)
+    render(<WorldStage>{kids()}</WorldStage>)
+    await flush()
+    act(() => views[0].onStatus('context-lost'))
+    expect(screen.getByRole('status')).toHaveTextContent('3D view paused (graphics context lost)')
+    act(() => views[0].onStatus('running'))
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('hides and shows the 3D view', async () => {
+    await select(route)
+    const { container } = render(<WorldStage>{kids()}</WorldStage>)
+    await flush()
+    fireEvent.click(screen.getByRole('button', { name: 'Hide 3D view' }))
+    expect(views[0].dispose).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('.world-stage')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show 3D view' }))
+    await flush()
+    expect(createWorldView).toHaveBeenCalledTimes(2)
+    expect(live()).toBe(1)
+  })
+
+  it('a new route reaches the existing view without creating another', async () => {
+    await select(route)
+    render(<WorldStage>{kids()}</WorldStage>)
+    await flush()
+    await select(otherRoute)
+    expect(views).toHaveLength(1)
+    expect(views[0].setRoute).toHaveBeenLastCalledWith(otherRoute)
+  })
+
+  it('does not remount the children when the stage appears, and keeps the controls outside', async () => {
+    const { container } = render(
+      <>
+        <WorldStage>{kids()}</WorldStage>
+        <button>Start</button>
+      </>,
+    )
+    const before = screen.getByTestId('kid')
+    await select(route)
+    await flush()
+    expect(screen.getByTestId('kid')).toBe(before)
+    const stage = container.querySelector('.world-stage') as HTMLElement
+    expect(stage.contains(before)).toBe(true)
+    expect(stage.contains(screen.getByRole('button', { name: 'Start' }))).toBe(false)
+    expect(stage.contains(screen.getByRole('button', { name: 'Hide 3D view' }))).toBe(false)
+  })
+})

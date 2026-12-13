@@ -11,6 +11,7 @@ import RoutePanel, { RouteProfile } from './RoutePanel'
 import SettingsPanel from './SettingsPanel'
 import SimControls from './SimControls'
 import TrainerControls from './TrainerControls'
+import WorldStage from './WorldStage'
 
 export default function App() {
   // Load saved settings once; until this finishes, saving is held back so defaults can't overwrite them.
@@ -21,8 +22,10 @@ export default function App() {
     <main className="app">
       <h1>Bike Trainer</h1>
       <BrowserNotice />
-      <LiveDashboard />
-      <RideHud />
+      <WorldStage>
+        <LiveDashboard />
+        <RideHud />
+      </WorldStage>
       <RouteProfile />
       <RideControls />
       <DevicePanel />

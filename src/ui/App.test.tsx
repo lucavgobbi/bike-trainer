@@ -36,3 +36,14 @@ test('simulated trainer feeds the Power tile', () => {
   expect(screen.getByText('150')).toBeInTheDocument()
   expect(screen.getByText('Power · Sim Trainer')).toBeInTheDocument()
 })
+
+test('without WebGL the notice shows and the profile, ride HUD and controls stay', () => {
+  render(<App />)
+  expect(screen.getByRole('status', { name: '' })).toHaveTextContent('3D view unavailable')
+  expect(screen.getByLabelText('Ride')).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Ride controls' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Ride demo route' }))
+  expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
+  expect(document.querySelector('.ep-line')).not.toBeNull()
+  expect(screen.getByText('Distance · Ride physics')).toBeInTheDocument()
+})

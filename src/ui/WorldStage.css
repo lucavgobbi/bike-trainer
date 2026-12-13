@@ -1,0 +1,60 @@
+/* Not showing the stage: the wrappers vanish and the children flow in the page grid as before. */
+.world-flow,
+.world-flow .world-overlay { display: contents; }
+
+.world-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 360px;
+  max-height: 78vh;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #9fd0f0;
+}
+.world-canvas { position: absolute; inset: 0; }
+.world-canvas canvas { display: block; width: 100%; height: 100%; }
+
+/* HUD over the scene: colours match hudTheme.ts (contrast proven in hudContrast.test.ts). */
+.world-stage .world-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.world-stage .tiles { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.world-stage .tile {
+  background: rgba(11, 13, 16, 0.85);
+  color: #e8ecf1;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+.world-stage .tile-number { font-size: 2.6rem; }
+.world-stage .tile-unit { font-size: 1rem; color: #9aa7b5; }
+.world-stage .tile-source { margin-top: 2px; font-size: 0.85rem; color: #9aa7b5; }
+.world-stage .mode,
+.world-stage .setting-note {
+  display: inline-block;
+  margin: 0 0 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(11, 13, 16, 0.85);
+  color: #e8ecf1;
+}
+.world-stage .ride-hud { display: grid; gap: 4px; justify-items: start; }
+.world-stage .ride-hud .tiles { width: 100%; }
+
+@media (max-width: 700px) {
+  .world-stage .tiles { grid-template-columns: repeat(2, 1fr); }
+  .world-stage .tile-number { font-size: 1.8rem; }
+  .world-stage .tile-source { font-size: 0.7rem; }
+}
+
+.world-notice { margin: 0; color: #9aa7b5; }
+.world-toggle { justify-self: start; }

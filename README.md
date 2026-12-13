@@ -21,6 +21,10 @@ Close the Wahoo app (and Zwift etc.) first — the trainer accepts only one cont
 
 Close the Wahoo app first, and keep the tab visible: a hidden tab throttles timers and the ride effectively pauses.
 
+## 3D world
+
+Once a route is loaded, the metrics appear over a 3D view of the road (low-poly scenery generated from the route, so it looks the same every time). It needs WebGL; without it a notice appears and everything else, including the 2D route profile, keeps working. A hidden tab stops rendering (and, as above, throttles the ride). **Hide 3D view** switches it off if your machine struggles.
+
 ## Scripts
 
 - `npm test` — unit tests (Vitest)

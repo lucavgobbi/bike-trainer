@@ -1,0 +1,95 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRideStore } from '../ride/rideStore'
+import { useRouteSelection } from '../route/selection'
+import { createStoreSource } from '../world/storeSource'
+import { isWebGlAvailable } from '../world/webgl'
+import type { WorldViewHandle } from '../world/WorldView'
+import type { WorldStatus } from '../world/worldSource'
+import './WorldStage.css'
+
+const UNAVAILABLE =
+  "3D view unavailable: this browser has WebGL turned off or doesn't support it. Everything else works, including the route profile."
+
+/** One import for every mount (StrictMode mounts twice); a failed import is forgotten so a retry can try again. */
+let worldModule: Promise<typeof import('../world/WorldView')> | null = null
+function loadWorld() {
+  worldModule ??= import('../world/WorldView').catch((e: unknown) => {
+    worldModule = null
+    throw e
+  })
+  return worldModule
+}
+
+/**
+ * The 16:9 3D stage with the live metrics and ride HUD overlaid on it. The children sit in the same place in the
+ * tree whether or not the stage is shown (only class names change), so they never remount. The 3D code (three.js) is
+ * a lazy chunk, loaded only when WebGL works and a route exists.
+ */
+export default function WorldStage({ children }: { children: ReactNode }) {
+  const rideRoute = useRideStore((s) => s.route)
+  const selected = useRouteSelection((s) => s.route)
+  const route = rideRoute ?? selected
+  const hasRoute = route !== null
+  const [webgl] = useState(() => isWebGlAvailable())
+  const [shown, setShown] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [lost, setLost] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const viewRef = useRef<WorldViewHandle | null>(null)
+  const routeRef = useRef(route)
+
+  const wantView = webgl && shown && hasRoute && !failed
+
+  useEffect(() => {
+    if (!wantView) return
+    const container = containerRef.current
+    if (!container) return
+    let cancelled = false
+    let view: WorldViewHandle | null = null
+    setLost(false)
+    loadWorld()
+      .then(({ createWorldView }) => {
+        if (cancelled) return // unmounted (or StrictMode's first mount) before the import finished
+        const onStatus = (s: WorldStatus) => {
+          if (cancelled) return
+          if (s === 'error') setFailed(true)
+          else setLost(s === 'context-lost')
+        }
+        view = createWorldView({ container, source: createStoreSource(), onStatus })
+        viewRef.current = view
+        view.setRoute(routeRef.current)
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true)
+      })
+    return () => {
+      cancelled = true
+      view?.dispose()
+      viewRef.current = null
+    }
+  }, [wantView])
+
+  useEffect(() => {
+    routeRef.current = route
+    viewRef.current?.setRoute(route)
+  }, [route])
+
+  const active = wantView
+  return (
+    <>
+      <div className={active ? 'world-stage' : 'world-flow'}>
+        {active && <div ref={containerRef} className="world-canvas" role="img" aria-label="3D view of the route" />}
+        <div className="world-overlay">{children}</div>
+      </div>
+      {!webgl || failed ? <p role="status" className="world-notice">{UNAVAILABLE}</p> : null}
+      {active && lost && (
+        <p role="status" className="world-notice">3D view paused (graphics context lost). It resumes automatically.</p>
+      )}
+      {webgl && hasRoute && !failed && (
+        <button type="button" className="world-toggle" onClick={() => setShown((v) => !v)}>
+          {shown ? 'Hide 3D view' : 'Show 3D view'}
+        </button>
+      )}
+    </>
+  )
+}
