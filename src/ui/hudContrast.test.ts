@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import { WATERFRONT_PALETTE } from '../world/waterfront'
+import { blendHex, contrastRatio } from './contrast'
+import { HUD_BG, HUD_BG_ALPHA, HUD_MUTED, HUD_TEXT } from './hudTheme'
+
+const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`
+
+describe('contrast helpers', () => {
+  it('computes WCAG ratios', () => {
+    expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 2)
+    expect(contrastRatio('#767676', '#ffffff')).toBeCloseTo(4.54, 2)
+    expect(contrastRatio('#123456', '#fedcba')).toBe(contrastRatio('#fedcba', '#123456'))
+  })
+  it('blends per channel with rounding', () => {
+    expect(blendHex('#000000', '#ffffff', 0.5)).toBe('#808080')
+    expect(blendHex('#0b0d10', '#ffffff', 0.85)).toBe('#303134')
+  })
+})
+
+describe('HUD readability over the scene', () => {
+  it('keeps the agreed colours', () => {
+    expect(HUD_BG).toBe('#0b0d10')
+    expect(HUD_BG_ALPHA).toBe(0.85)
+    expect(HUD_TEXT).toBe('#e8ecf1')
+    expect(HUD_MUTED).toBe('#9aa7b5')
+  })
+
+  const P = WATERFRONT_PALETTE
+  const backgrounds: [string, string][] = [
+    ['white', '#ffffff'],
+    ['sky', hex(P.sky)],
+    ['water', hex(P.water)],
+    ['ground', hex(P.ground)],
+    ['road', hex(P.road)],
+    ...P.buildings.map((b): [string, string] => [`building ${hex(b)}`, hex(b)]),
+  ]
+
+  it.each(backgrounds)('text and muted text are at least 4.5:1 over %s', (_name, bg) => {
+    const blended = blendHex(HUD_BG, bg, HUD_BG_ALPHA)
+    expect(contrastRatio(HUD_TEXT, blended)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(HUD_MUTED, blended)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('matches the recomputed reference values', () => {
+    const over = (bg: string) => blendHex(HUD_BG, bg, HUD_BG_ALPHA)
+    expect(over('#ffffff')).toBe('#303134')
+    expect(contrastRatio(HUD_TEXT, over('#ffffff'))).toBeCloseTo(10.96, 2)
+    expect(contrastRatio(HUD_MUTED, over('#ffffff'))).toBeCloseTo(5.31, 2)
+    expect(over(hex(P.sky))).toBe('#212a32')
+    expect(contrastRatio(HUD_TEXT, over(hex(P.sky)))).toBeCloseTo(12.28, 2)
+    expect(contrastRatio(HUD_MUTED, over(hex(P.sky)))).toBeCloseTo(5.94, 2)
+    expect(over(hex(P.water))).toBe('#132129')
+    expect(contrastRatio(HUD_TEXT, over(hex(P.water)))).toBeCloseTo(13.86, 2)
+    expect(contrastRatio(HUD_MUTED, over(hex(P.water)))).toBeCloseTo(6.71, 2)
+    const lowest = Math.min(...P.buildings.map((b) => contrastRatio(HUD_MUTED, over(hex(b)))))
+    expect(lowest).toBeCloseTo(5.79, 2)
+  })
+})
