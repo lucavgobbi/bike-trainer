@@ -48,6 +48,16 @@ describe('buildRoadPath', () => {
     expect(hill.nodes[10].gradePct).toBe(hill.nodes[9].gradePct)
   })
 
+  it('end nodes take the full-window heading', () => {
+    const c = buildRoadPath(circle).nodes
+    c.forEach((n, i) => expect(n.headingRad).toBeCloseTo(0.1 * i, 6))
+    const m = buildRoadPath(mirror).nodes
+    m.forEach((n, i) => expect(n.headingRad).toBeCloseTo(-0.1 * i, 6))
+    // short paths (< 9 nodes) keep the one-sided values
+    const short = buildRoadPath(src(circlePoints.slice(0, 8)))
+    expect(short.nodes[0].headingRad).not.toBeCloseTo(0, 3)
+  })
+
   it('stationary and duplicate points stay finite and reuse the previous heading', () => {
     const dup = src(straight.points.flatMap((p) => [p, { ...p }]))
     const path = buildRoadPath(dup)

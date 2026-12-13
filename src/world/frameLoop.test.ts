@@ -105,4 +105,35 @@ describe('FrameLoop', () => {
     expect(env.cancelFrame).toHaveBeenCalledTimes(1)
     expect(loop.running).toBe(false)
   })
+
+  it('start() inside onFrame keeps a single chain', () => {
+    const env = fakeEnv()
+    let frames = 0
+    const loop: FrameLoop = new FrameLoop(() => {
+      frames++
+      loop.start()
+    }, env)
+    loop.start()
+    env.fire(1000)
+    expect(env.requestFrame).toHaveBeenCalledTimes(2)
+    env.fire(1016)
+    env.fire(1032)
+    expect(frames).toBe(3)
+    expect(env.requestFrame).toHaveBeenCalledTimes(4)
+  })
+
+  it('ignores a stale callback delivered after stop + start', () => {
+    const env = fakeEnv()
+    const dts: number[] = []
+    const loop = new FrameLoop((dt) => dts.push(dt), env)
+    loop.start()
+    const stale = env.requestFrame.mock.calls[0][0]
+    loop.stop()
+    loop.start()
+    stale(500)
+    expect(dts).toEqual([])
+    env.fire(1000)
+    expect(dts).toEqual([0])
+    expect(env.requestFrame).toHaveBeenCalledTimes(3)
+  })
 })

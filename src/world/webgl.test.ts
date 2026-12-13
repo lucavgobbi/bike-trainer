@@ -27,8 +27,13 @@ describe('isWebGlAvailable', () => {
     expect(isWebGlAvailable(canvasWith(() => ({ getExtension: () => null })))).toBe(true)
     expect(isWebGlAvailable(canvasWith(() => ({ getExtension: () => { throw new Error('x') } })))).toBe(true)
   })
-  it('returns false in jsdom without throwing', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
+  it('returns false when the default canvas has no WebGL', () => {
+    const real = document.createElement.bind(document)
+    vi.spyOn(document, 'createElement').mockImplementation((tag: string, o?: ElementCreationOptions) => {
+      const el = real(tag, o)
+      if (tag === 'canvas') (el as HTMLCanvasElement).getContext = (() => null) as HTMLCanvasElement['getContext']
+      return el
+    })
     expect(isWebGlAvailable()).toBe(false)
   })
 })

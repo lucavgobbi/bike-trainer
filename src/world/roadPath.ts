@@ -108,6 +108,18 @@ export function buildRoadPath(src: RoadSource): RoadPath {
       nodes[n - 1 - i].curvature = nodes[n - 1 - FULL_WINDOW_NODES].curvature
     }
   }
+  // Heading has the same problem: the chord i−1…i+1 over shrunken smoothing windows is distorted in the
+  // first and last FULL_WINDOW_NODES nodes. A bearing changes along a bend, so it is not copied: it is
+  // extrapolated from the nearest full-window node along that node's curvature (exact on a circle).
+  if (n >= 2 * FULL_WINDOW_NODES + 1) {
+    const lo = nodes[FULL_WINDOW_NODES]
+    const hi = nodes[n - 1 - FULL_WINDOW_NODES]
+    for (let i = 0; i < FULL_WINDOW_NODES; i++) {
+      nodes[i].headingRad = wrap(lo.headingRad + lo.curvature * (i - FULL_WINDOW_NODES) * spacingM)
+      const k = n - 1 - i
+      nodes[k].headingRad = wrap(hi.headingRad + hi.curvature * (k - (n - 1 - FULL_WINDOW_NODES)) * spacingM)
+    }
+  }
   if (n >= 3) {
     nodes[0].gradePct = nodes[1].gradePct
     nodes[n - 1].gradePct = nodes[n - 2].gradePct
