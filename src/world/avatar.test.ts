@@ -1,17 +1,10 @@
 import { Mesh, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
-import { Avatar, BB, HIP, SHIN_M, THIGH_M, type AvatarInput } from './avatar'
+import { Avatar, BB, HIP, SHIN_M, THIGH_M, type AvatarPose } from './avatar'
 import { pedalPosition } from './avatarMath'
 import { createDisposalLedger } from './disposalLedger.test-util'
 
-const base: AvatarInput = {
-  pose: { x: 0, y: 0, z: 0, headingRad: 0 },
-  gradePct: 0, curvaturePerM: 0, speedMs: 0, cadenceRpm: null, dtS: 0.1,
-}
-
-function run(avatar: Avatar, input: Partial<AvatarInput>, steps: number) {
-  for (let i = 0; i < steps; i++) avatar.update({ ...base, ...input })
-}
+const base: AvatarPose = { x: 0, y: 0, z: 0, headingRad: 0, pitchRad: 0, leanRad: 0, crankRad: 0, wheelRad: 0 }
 
 const fwd = (a: Avatar) => new Vector3(0, 0, -1).applyQuaternion(a.object.quaternion)
 const up = (a: Avatar) => new Vector3(0, 1, 0).applyQuaternion(a.object.quaternion)
@@ -45,7 +38,7 @@ describe('Avatar', () => {
 
   it('faces the heading', () => {
     const a = new Avatar()
-    a.update({ ...base, pose: { ...base.pose, headingRad: Math.PI / 2 } })
+    a.update({ ...base, headingRad: Math.PI / 2 })
     const f = fwd(a)
     expect(f.x).toBeCloseTo(1, 6)
     expect(f.y).toBeCloseTo(0, 6)
@@ -53,36 +46,43 @@ describe('Avatar', () => {
     a.dispose()
   })
 
-  it('pitches with grade', () => {
+  it('places the rider where it is told, with no smoothing of its own', () => {
     const a = new Avatar()
-    run(a, { gradePct: 10 }, 50)
-    expect(Math.abs(fwd(a).y - 0.0995)).toBeLessThan(0.002)
-    run(a, { gradePct: -10 }, 50)
-    expect(Math.abs(fwd(a).y + 0.0995)).toBeLessThan(0.002)
+    a.update({ ...base, x: 1, y: 2, z: 3, pitchRad: 0.1, leanRad: 0.2 })
+    expect(a.object.position.toArray()).toEqual([1, 2, 3])
+    expect(a.object.rotation.x).toBe(0.1)
+    expect(a.object.rotation.z).toBe(-0.2)
+    a.update({ ...base })
+    expect(a.object.rotation.x).toBe(0)
+    expect(a.object.rotation.z).toBe(-0)
     a.dispose()
   })
 
-  it('leans into turns', () => {
+  it('pitches with the pose', () => {
     const a = new Avatar()
-    run(a, { curvaturePerM: 0.01, speedMs: 10 }, 50)
-    expect(Math.abs(up(a).x - 0.1519)).toBeLessThan(0.003)
-    const b = new Avatar()
-    run(b, { curvaturePerM: -0.01, speedMs: 10 }, 50)
-    expect(Math.abs(up(b).x + 0.1519)).toBeLessThan(0.003)
+    a.update({ ...base, pitchRad: Math.atan(0.1) })
+    expect(fwd(a).y).toBeCloseTo(0.0995, 4)
+    a.update({ ...base, pitchRad: -Math.atan(0.1) })
+    expect(fwd(a).y).toBeCloseTo(-0.0995, 4)
     a.dispose()
-    b.dispose()
+  })
+
+  it('leans with the pose', () => {
+    const a = new Avatar()
+    a.update({ ...base, leanRad: 0.1527 })
+    expect(up(a).x).toBeCloseTo(Math.sin(0.1527), 6)
+    a.update({ ...base, leanRad: -0.1527 })
+    expect(up(a).x).toBeCloseTo(-Math.sin(0.1527), 6)
+    a.dispose()
   })
 
   it('spins wheels and crank', () => {
     const a = new Avatar()
-    a.update({ ...base, speedMs: 10, dtS: 0.1 })
+    a.update({ ...base, wheelRad: 2.9412 })
     expect(a.object.getObjectByName('wheelFront')!.rotation.x).toBeCloseTo(-2.9412, 3)
     expect(a.object.getObjectByName('wheelRear')!.rotation.x).toBeCloseTo(-2.9412, 3)
-    a.update({ ...base, cadenceRpm: 90, dtS: 0.5 })
+    a.update({ ...base, crankRad: 4.7124 })
     expect(a.object.getObjectByName('crank')!.rotation.x).toBeCloseTo(-4.7124, 3)
-    const angle = a.crankAngle
-    a.update({ ...base, cadenceRpm: null })
-    expect(a.crankAngle).toBe(angle)
     a.dispose()
   })
 
@@ -91,11 +91,11 @@ describe('Avatar', () => {
     let maxReach = 0
     for (let deg = 0; deg < 360; deg += 5) {
       const b = new Avatar()
-      // 1 rpm for dt = deg/6 s advances the crank by exactly deg degrees
-      b.update({ ...base, cadenceRpm: 1, dtS: deg / 6 })
+      const crankRad = (deg * Math.PI) / 180
+      b.update({ ...base, crankRad })
       const j = b.joints
-      const pr = pedalPosition(b.crankAngle, BB)
-      const pl = pedalPosition(b.crankAngle + Math.PI, BB)
+      const pr = pedalPosition(crankRad, BB)
+      const pl = pedalPosition(crankRad + Math.PI, BB)
       expect(j.footR.distanceTo(new Vector3(0, pr.y, -pr.x))).toBeLessThan(1e-6)
       expect(j.footL.distanceTo(new Vector3(0, pl.y, -pl.x))).toBeLessThan(1e-6)
       for (const [hip, knee, foot] of [[j.hipR, j.kneeR, j.footR], [j.hipL, j.kneeL, j.footL]]) {
@@ -114,8 +114,7 @@ describe('Avatar', () => {
   it('never produces NaN', () => {
     const a = new Avatar()
     a.update({
-      pose: { x: NaN, y: NaN, z: NaN, headingRad: NaN },
-      gradePct: NaN, curvaturePerM: NaN, speedMs: NaN, cadenceRpm: NaN, dtS: NaN,
+      x: NaN, y: NaN, z: NaN, headingRad: NaN, pitchRad: NaN, leanRad: NaN, crankRad: NaN, wheelRad: NaN,
     })
     const values = [
       ...a.object.position.toArray(), a.object.rotation.x, a.object.rotation.y, a.object.rotation.z,

@@ -2,11 +2,12 @@ import {
   Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer, type Camera,
 } from 'three'
 import type { Route } from '../route/types'
-import { Avatar, type AvatarInput } from './avatar'
+import { Avatar, type AvatarPose } from './avatar'
 import { initChaseCamera, makeChaseCameraStep, stepChaseCamera } from './chaseCamera'
 import { ChunkStreamer, type StreamerStats } from './chunkStreamer'
 import { browserLoopEnv, FrameLoop, type LoopEnv } from './frameLoop'
 import { RiderMotion, type Pace } from './motion'
+import { RiderPose } from './riderPose'
 import { routeSeed } from './rng'
 import { buildRoadPath, roadAt, roadSourceFromRoute, type RoadNode, type RoadPath } from './roadPath'
 import { RETRO_MATERIALS } from './engines/retro90s/chunkMeshes'
@@ -82,7 +83,10 @@ export function createWorldView(opts: WorldViewOptions): WorldViewHandle {
   const cameraStep = makeChaseCameraStep()
   const node: RoadNode = { distanceM: 0, x: 0, y: 0, z: 0, headingRad: 0, curvature: 0, gradePct: 0 }
   const pace: Pace = { distanceM: 0, speedMs: 0, atMs: 0 }
-  const avatarInput: AvatarInput = { pose: node, gradePct: 0, curvaturePerM: 0, speedMs: 0, cadenceRpm: null, dtS: 0 }
+  const riderPose = new RiderPose()
+  const avatarPose: AvatarPose = {
+    x: 0, y: 0, z: 0, headingRad: 0, pitchRad: 0, leanRad: 0, crankRad: 0, wheelRad: 0,
+  }
   let latest: { snapshot: RideSnapshot; atMs: number } = { snapshot: source.getSnapshot(), atMs: now() }
   let resync = true
   let frames = 0
@@ -130,12 +134,22 @@ export function createWorldView(opts: WorldViewOptions): WorldViewHandle {
       }
       roadAt(path, d, node)
       streamer.update(d, 1) // one chunk per frame, even after a jump; only setRoute's first fill is unlimited
-      avatarInput.gradePct = node.gradePct
-      avatarInput.curvaturePerM = node.curvature
-      avatarInput.speedMs = pace.speedMs
-      avatarInput.cadenceRpm = source.getCadenceRpm()
-      avatarInput.dtS = dtS
-      avatar.update(avatarInput)
+      riderPose.update({
+        gradePct: node.gradePct,
+        curvaturePerM: node.curvature,
+        speedMs: pace.speedMs,
+        cadenceRpm: source.getCadenceRpm(),
+        dtS,
+      })
+      avatarPose.x = node.x
+      avatarPose.y = node.y
+      avatarPose.z = node.z
+      avatarPose.headingRad = node.headingRad
+      avatarPose.pitchRad = riderPose.pitchRad
+      avatarPose.leanRad = riderPose.leanRad
+      avatarPose.crankRad = riderPose.crankRad
+      avatarPose.wheelRad = riderPose.wheelRad
+      avatar.update(avatarPose)
       if (jumped || !cameraReady) {
         const init = initChaseCamera(node)
         cameraStep.state.yawRad = init.yawRad

@@ -18,6 +18,7 @@ import { buildRoute } from '../route/profile'
 import { IDLE_SNAPSHOT } from '../ride/rideStore'
 import { Avatar } from './avatar'
 import { makeChaseCameraStep, stepChaseCamera } from './chaseCamera'
+import { RiderPose } from './riderPose'
 import { buildRoadPath, roadAt, roadSourceFromRoute } from './roadPath'
 import { createWorldView } from './WorldView'
 
@@ -26,15 +27,25 @@ afterEach(() => vi.unstubAllGlobals())
 describe('no per-frame allocation', () => {
   it('Avatar.update constructs no Vector3 after warm-up', () => {
     const avatar = new Avatar()
-    const input = { pose: { x: 1, y: 2, z: 3, headingRad: 0.3 }, gradePct: 5, curvaturePerM: 0.01, speedMs: 8, cadenceRpm: 90, dtS: 0.016 }
-    for (let i = 0; i < 10; i++) avatar.update(input)
+    const pose = { x: 1, y: 2, z: 3, headingRad: 0.3, pitchRad: 0.05, leanRad: 0.1, crankRad: 0, wheelRad: 0 }
+    for (let i = 0; i < 10; i++) avatar.update(pose)
     const before = counter.vector3
     for (let i = 0; i < 100; i++) {
-      input.pose.x += 0.1
-      avatar.update(input)
+      pose.x += 0.1
+      pose.crankRad += 0.2
+      avatar.update(pose)
     }
     expect(counter.vector3 - before).toBe(0)
     avatar.dispose()
+  })
+
+  it('RiderPose.update allocates no Vector3', () => {
+    const pose = new RiderPose()
+    const input = { gradePct: 5, curvaturePerM: 0.01, speedMs: 8, cadenceRpm: 90, dtS: 0.016 }
+    for (let i = 0; i < 10; i++) pose.update(input)
+    const before = counter.vector3
+    for (let i = 0; i < 100; i++) pose.update(input)
+    expect(counter.vector3 - before).toBe(0)
   })
 
   it('roadAt and stepChaseCamera reuse the object they are given', () => {

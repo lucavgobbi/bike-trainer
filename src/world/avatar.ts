@@ -1,18 +1,13 @@
 import {
   BoxGeometry, BufferGeometry, Group, IcosahedronGeometry, Material, Mesh, MeshLambertMaterial, TorusGeometry, Vector3,
 } from 'three'
-import {
-  advanceCrank, advanceWheel, CRANK_LENGTH_M, leanRad, pedalPositionInto, pitchRad, solveKneeInto, WHEEL_RADIUS_M, type Vec2,
-} from './avatarMath'
-import { damp } from './motion'
+import { CRANK_LENGTH_M, pedalPositionInto, solveKneeInto, WHEEL_RADIUS_M, type Vec2 } from './avatarMath'
 
 export const THIGH_M = 0.44
 export const SHIN_M = 0.44
 /** Bottom bracket and hip in the sagittal plane (x forward, y up). */
 export const BB: Vec2 = { x: 0, y: 0.3 }
 export const HIP: Vec2 = { x: -0.15, y: 0.95 }
-export const PITCH_TAU_S = 0.2
-export const LEAN_TAU_S = 0.25
 
 const FRONT_AXLE: Vec2 = { x: 0.52, y: WHEEL_RADIUS_M }
 const REAR_AXLE: Vec2 = { x: -0.48, y: WHEEL_RADIUS_M }
@@ -23,14 +18,16 @@ const BARS: Vec2 = { x: 0.43, y: 1.0 }
 const SHOULDER: Vec2 = { x: 0.25, y: 1.3 }
 const LEG_OFFSET_M = 0.1
 
-export interface AvatarInput {
-  pose: { x: number; y: number; z: number; headingRad: number }
-  gradePct: number
-  curvaturePerM: number
-  speedMs: number
-  /** null = coasting */
-  cadenceRpm: number | null
-  dtS: number
+/** Position, heading and the already-smoothed pose angles (see RiderPose). */
+export interface AvatarPose {
+  x: number
+  y: number
+  z: number
+  headingRad: number
+  pitchRad: number
+  leanRad: number
+  crankRad: number
+  wheelRad: number
 }
 
 const finite = (v: number) => (Number.isFinite(v) ? v : 0)
@@ -74,9 +71,6 @@ export class Avatar {
     hipL: new Vector3(), kneeL: new Vector3(), footL: new Vector3(),
   }
 
-  private crank = 0
-  private wheel = 0
-  private lean = 0
   private disposed = false
 
   private readonly geometries: BufferGeometry[]
@@ -181,31 +175,20 @@ export class Avatar {
     this.layoutLegs(0)
   }
 
-  get crankAngle(): number {
-    return this.crank
-  }
-
-  get wheelAngle(): number {
-    return this.wheel
-  }
-
-  update(input: AvatarInput): void {
-    const dt = Number.isFinite(input.dtS) ? Math.max(input.dtS, 0) : 0
-    const { pose } = input
-    this.crank = advanceCrank(this.crank, input.cadenceRpm, dt)
-    this.wheel = advanceWheel(this.wheel, input.speedMs, dt)
-    this.wheelFront.rotation.x = -this.wheel
-    this.wheelRear.rotation.x = -this.wheel
-    this.crankGroup.rotation.x = -this.crank
+  update(pose: AvatarPose): void {
+    const wheel = finite(pose.wheelRad)
+    const crank = finite(pose.crankRad)
+    this.wheelFront.rotation.x = -wheel
+    this.wheelRear.rotation.x = -wheel
+    this.crankGroup.rotation.x = -crank
 
     const root = this.object
     root.position.set(finite(pose.x), finite(pose.y), finite(pose.z))
     root.rotation.y = -finite(pose.headingRad)
-    root.rotation.x = damp(root.rotation.x, pitchRad(finite(input.gradePct)), dt, PITCH_TAU_S)
-    this.lean = damp(this.lean, leanRad(finite(input.speedMs), finite(input.curvaturePerM)), dt, LEAN_TAU_S)
-    root.rotation.z = -this.lean
+    root.rotation.x = finite(pose.pitchRad)
+    root.rotation.z = -finite(pose.leanRad)
 
-    this.layoutLegs(this.crank)
+    this.layoutLegs(crank)
   }
 
   /** Feet on the pedals, knees from two-bone IK; limb boxes follow the joints. */
