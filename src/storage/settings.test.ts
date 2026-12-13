@@ -9,7 +9,7 @@ describe('sanitizeSettings', () => {
   it('fixes fields one by one', () => {
     expect(
       sanitizeSettings({ riderKg: 'x', bikeKg: 500, ftpW: NaN, unitSystem: 'furlongs', trainerDifficultyPct: 250 }),
-    ).toEqual({ riderKg: 75, bikeKg: 30, ftpW: 200, unitSystem: 'metric', trainerDifficultyPct: 100, graphicsEngine: DEFAULT_SETTINGS.graphicsEngine })
+    ).toEqual({ riderKg: 75, bikeKg: 30, ftpW: 200, unitSystem: 'metric', trainerDifficultyPct: 100, graphicsEngine: DEFAULT_SETTINGS.graphicsEngine, graphicsThemes: {} })
   })
   it('graphicsEngine round-trips', () => {
     expect(sanitizeSettings({ graphicsEngine: 'retro90s' }).graphicsEngine).toBe('retro90s')
@@ -22,5 +22,26 @@ describe('sanitizeSettings', () => {
   })
   it('keeps an unknown but valid id', () => {
     expect(sanitizeSettings({ graphicsEngine: 'future-engine' }).graphicsEngine).toBe('future-engine')
+  })
+  describe('graphicsThemes', () => {
+    const themes = (v: unknown) => sanitizeSettings({ graphicsThemes: v }).graphicsThemes
+    it('defaults to empty', () => {
+      expect(DEFAULT_SETTINGS.graphicsThemes).toEqual({})
+      expect(themes(undefined)).toEqual({})
+    })
+    it('round-trips valid pairs, including unknown ids', () => {
+      expect(themes({ modern: 'waterfront', 'future-engine': 'night-2' })).toEqual({ modern: 'waterfront', 'future-engine': 'night-2' })
+      expect(sanitizeSettings(sanitizeSettings({ graphicsThemes: { modern: 'x' } })).graphicsThemes).toEqual({ modern: 'x' })
+    })
+    it.each([null, 42, 'modern', ['modern', 'x'], true])('garbage container %j gives {}', (v) => {
+      expect(themes(v)).toEqual({})
+    })
+    it('drops invalid keys and values, keeps the rest', () => {
+      expect(themes({ modern: 'ok', 'A B': 'x', retro90s: 'Bad Id', long: 'x'.repeat(40), ['y'.repeat(40)]: 'x', num: 5, empty: '' })).toEqual({ modern: 'ok' })
+    })
+    it('keeps at most 16 entries', () => {
+      const many = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`e${i}`, 't']))
+      expect(Object.keys(themes(many))).toHaveLength(16)
+    })
   })
 })

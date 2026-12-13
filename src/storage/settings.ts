@@ -9,6 +9,8 @@ export interface Settings {
   trainerDifficultyPct: number
   /** An engine id from the registry; unknown ids are kept and resolved at use time. */
   graphicsEngine: string
+  /** Remembered theme per engine id (engineId → themeId). Unknown ids are kept and resolved at use time. */
+  graphicsThemes: Record<string, string>
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -18,9 +20,25 @@ export const DEFAULT_SETTINGS: Settings = {
   unitSystem: 'metric',
   trainerDifficultyPct: 100,
   graphicsEngine: DEFAULT_ENGINE_ID,
+  graphicsThemes: {},
 }
 
 const ENGINE_ID = /^[a-z0-9-]+$/
+const MAX_ID_LENGTH = 32
+const MAX_THEME_ENTRIES = 16
+
+const validId = (v: unknown): v is string => typeof v === 'string' && v.length <= MAX_ID_LENGTH && ENGINE_ID.test(v)
+
+/** Keeps the valid engineId → themeId pairs (at most 16); everything else is dropped. */
+function sanitizeThemes(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {}
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return out
+  for (const [engineId, themeId] of Object.entries(raw)) {
+    if (Object.keys(out).length >= MAX_THEME_ENTRIES) break
+    if (validId(engineId) && validId(themeId)) out[engineId] = themeId
+  }
+  return out
+}
 
 function num(v: unknown, fallback: number, min: number, max: number): number {
   if (typeof v !== 'number' || !Number.isFinite(v)) return fallback
@@ -37,10 +55,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     ftpW: num(r.ftpW, d.ftpW, 50, 600),
     unitSystem: r.unitSystem === 'imperial' || r.unitSystem === 'metric' ? r.unitSystem : d.unitSystem,
     trainerDifficultyPct: num(r.trainerDifficultyPct, d.trainerDifficultyPct, 0, 100),
-    graphicsEngine:
-      typeof r.graphicsEngine === 'string' && r.graphicsEngine.length <= 32 && ENGINE_ID.test(r.graphicsEngine)
-        ? r.graphicsEngine
-        : d.graphicsEngine,
+    graphicsEngine: validId(r.graphicsEngine) ? r.graphicsEngine : d.graphicsEngine,
+    graphicsThemes: sanitizeThemes(r.graphicsThemes),
   }
 }
 

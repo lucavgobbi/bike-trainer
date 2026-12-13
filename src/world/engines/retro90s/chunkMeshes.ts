@@ -3,7 +3,7 @@ import {
   boxMesh, buildDashes, buildStrip, mergeMeshes, EMPTY_MESH, type MeshArrays,
 } from '../../meshArrays'
 import { roadAt, type RoadPath } from '../../roadPath'
-import type { ThemeLook } from '../../theme'
+import type { RetroTheme } from './theme'
 import { hexToLinearRgb, RETRO_COLORS } from './palette'
 
 /** polygonOffset only when non-zero values are given. */
@@ -30,7 +30,7 @@ export const RETRO_MATERIALS: Record<string, MaterialSpec> = {
   markings: { color: RETRO_COLORS.markings, polygonOffset: { factor: -1, units: -1 } },
 }
 
-function buildingsMesh(path: RoadPath, layout: ChunkLayout, look: ThemeLook): MeshArrays {
+function buildingsMesh(path: RoadPath, layout: ChunkLayout, look: Pick<RetroTheme, 'palette'>): MeshArrays {
   return mergeMeshes(
     layout.buildings.map((p) => {
       const node = roadAt(path, p.distanceM + p.lengthM / 2)
@@ -52,7 +52,7 @@ function buildingsMesh(path: RoadPath, layout: ChunkLayout, look: ThemeLook): Me
 }
 
 /** The 90s look: five layers; promenade is drawn as ground. */
-export function layoutToLayers(path: RoadPath, layout: ChunkLayout, look: ThemeLook): ChunkLayer[] {
+export function layoutToLayers(path: RoadPath, layout: ChunkLayout, look: Pick<RetroTheme, 'palette'>): ChunkLayer[] {
   const { fromM, toM } = layout
   const strips = (...kinds: string[]) =>
     layout.strips

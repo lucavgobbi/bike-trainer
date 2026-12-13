@@ -65,6 +65,8 @@ async function setup(): Promise<Harness> {
     id: 'modern',
     name: 'Modern',
     description: 'test',
+    themes: [{ id: 'waterfront', name: 'Waterfront', description: 'test' }],
+    defaultThemeId: 'waterfront',
     load: async () => ({
       createEngine: (opts) =>
         createEngine({
@@ -280,7 +282,15 @@ describe('modern engine through the core', () => {
 })
 
 describe('createEngine', () => {
-  const baseOpts = () => ({ container: document.createElement('div'), onStatus: () => {}, makeCanvas: recordingCanvas() })
+  const baseOpts = () => ({ container: document.createElement('div'), onStatus: () => {}, themeId: 'waterfront', makeCanvas: recordingCanvas() })
+
+  it('an unknown theme id draws the default theme', () => {
+    const opts = baseOpts()
+    const renderer = makeRenderer()
+    const engine = createEngine({ ...opts, themeId: 'no-such-theme', createRenderer: () => renderer })
+    expect(opts.container.children).toHaveLength(1)
+    engine.dispose()
+  })
 
   it('throws when there is no renderer, leaving the container empty', () => {
     const opts = baseOpts()

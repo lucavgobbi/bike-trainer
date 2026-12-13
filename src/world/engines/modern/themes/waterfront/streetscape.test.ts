@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { demoRoutePoints } from '../../../route/demo'
-import { buildRoute } from '../../../route/profile'
-import { clampLateral, ROAD_HALF_WIDTH_M } from '../../meshArrays'
-import { buildRoadPath, roadAt, roadSourceFromRoute } from '../../roadPath'
-import { waterfront } from '../../waterfront'
+import { demoRoutePoints } from '../../../../../route/demo'
+import { buildRoute } from '../../../../../route/profile'
+import { clampLateral, ROAD_HALF_WIDTH_M } from '../../../../meshArrays'
+import { buildRoadPath, roadAt, roadSourceFromRoute } from '../../../../roadPath'
+import { waterfrontLayout } from '../../../../themes/waterfrontLayout'
 import { extrasForChunk, LAMP_SPACING_M, type ExtraKind } from './extras'
 import { patchBobShader } from './bobShader'
 import { crosswalkDistances, crosswalkMesh, CROSSWALK_LENGTH_M, Slots } from './streetscape'
@@ -15,7 +15,7 @@ const seeds = [3, 4, 5, 6]
 const chunkCount = Math.min(10, Math.floor(path.lengthM / 200))
 const cases = seeds.flatMap((seed) =>
   Array.from({ length: chunkCount }, (_, i) => {
-    const layout = waterfront.buildLayout(path, i, seed)
+    const layout = waterfrontLayout(path, i, seed)
     return { seed, layout, extras: extrasForChunk(path, layout, seed), edge: Math.max(...layout.strips.filter((s) => s.kind === 'promenade').flatMap((s) => [Math.abs(s.innerM), Math.abs(s.outerM)])) }
   }),
 )
@@ -103,7 +103,7 @@ describe('street furniture, nature and water life', () => {
     const points = Array.from({ length: N + 1 }, (_, i) => ({ x: R * Math.sin((i / N) * 2 * Math.PI), y: 0, z: -R * (1 - Math.cos((i / N) * 2 * Math.PI)) }))
     const circle = buildRoadPath({ lengthM: 2 * Math.PI * R, spacingM: (2 * Math.PI * R) / N, points })
     for (const seed of [1, 2, 3, 4]) {
-      const layout = waterfront.buildLayout(circle, 0, seed)
+      const layout = waterfrontLayout(circle, 0, seed)
       const extras = extrasForChunk(circle, layout, seed)
       for (const kind of ['furniture', 'boats', 'rocks', 'trees'] as const) {
         const part = extras[kind]

@@ -28,7 +28,7 @@ interface Harness {
   readonly t: number
 }
 
-function setup(engine: FakeEngineInfo, fallback: FakeEngineInfo = fakeEngineInfo('fallback'), initial: Partial<RideSnapshot> = {}): Harness {
+function setup(engine: FakeEngineInfo, fallback: FakeEngineInfo = fakeEngineInfo('fallback'), initial: Partial<RideSnapshot> = {}, themeId?: string): Harness {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   const env = manualLoopEnv()
   const container = document.createElement('div')
@@ -49,7 +49,7 @@ function setup(engine: FakeEngineInfo, fallback: FakeEngineInfo = fakeEngineInfo
   const statuses: WorldStatus[] = []
   const engines: [string | null, boolean][] = []
   const core = createWorldCore({
-    container, source, engine, fallback, loopEnv: env, now: () => t,
+    container, source, engine, themeId, fallback, loopEnv: env, now: () => t,
     onStatus: (s) => statuses.push(s),
     onEngine: (id, fellBack) => engines.push([id, fellBack]),
   })
@@ -686,5 +686,111 @@ describe('frame stats', () => {
     h.frames(200) // the engine is still loading: no render, no numbers
     expect(h.calls).toHaveLength(0)
     h.core.dispose()
+  })
+})
+
+describe('themes', () => {
+  it('hands the chosen theme to the engine; an unknown or missing one gets the engine default', async () => {
+    const alt = fakeEngineInfo('a')
+    setup(alt, undefined, {}, 'alt')
+    const gone = fakeEngineInfo('b')
+    setup(gone, undefined, {}, 'gone-theme')
+    const none = fakeEngineInfo('c')
+    setup(none)
+    await flush()
+    expect(alt.themeIds).toEqual(['alt'])
+    expect(gone.themeIds).toEqual(['classic'])
+    expect(none.themeIds).toEqual(['classic'])
+  })
+
+  it('a theme change remounts the same engine with a full chunk replay', async () => {
+    const a = fakeEngineInfo('a')
+    const h = setup(a)
+    h.core.setRoute(demo)
+    await flush()
+    h.push({ distanceM: 900 })
+    h.frames(30)
+    const live = h.core.stats.liveChunks
+    expect(live).toBeGreaterThan(3)
+    a.log.length = 0
+    h.core.setEngine(a, 'alt')
+    await flush()
+    expect(a.loads).toBe(2)
+    expect(a.themeIds).toEqual(['classic', 'alt'])
+    expect(a.liveEngines()).toHaveLength(1)
+    expect(a.log.filter((l) => l.startsWith('add:'))).toHaveLength(live)
+    expect(h.engines[h.engines.length - 1]).toEqual(['a', false])
+  })
+
+  it('the same theme (given, default, or an unknown id resolving to it) does not remount', async () => {
+    const a = fakeEngineInfo('a')
+    const h = setup(a, undefined, {}, 'alt')
+    h.core.setRoute(demo)
+    await flush()
+    h.core.setEngine(a, 'alt')
+    h.core.setEngine(a, 'alt')
+    expect(a.loads).toBe(1)
+    h.core.setEngine(a, 'classic')
+    await flush()
+    expect(a.loads).toBe(2)
+    h.core.setEngine(a) // the default again
+    h.core.setEngine(a, 'gone-theme') // resolves to the default
+    await flush()
+    expect(a.loads).toBe(2)
+    expect(a.themeIds).toEqual(['alt', 'classic'])
+  })
+
+  it('a theme swap keeps motion and camera', async () => {
+    const run = async (swap: boolean) => {
+      const a = fakeEngineInfo('a')
+      const h = setup(a)
+      h.core.setRoute(demo)
+      await flush()
+      for (let i = 0; i < 300; i++) {
+        h.push({ distanceM: (10 * (i + 1)) / 60 })
+        h.frames(1)
+      }
+      if (swap) {
+        h.core.setEngine(a, 'alt')
+        await flush()
+      }
+      h.push({ distanceM: (10 * 301) / 60 })
+      h.frames(1)
+      return a.engines[swap ? 1 : 0].lastFrame!
+    }
+    const plain = await run(false)
+    const swapped = await run(true)
+    expect(swapped.rider.z).toBeLessThan(-40)
+    for (const k of ['x', 'y', 'z', 'headingRad', 'pitchRad', 'leanRad', 'crankRad', 'wheelRad', 'speedMs'] as const) {
+      expect(swapped.rider[k]).toBeCloseTo(plain.rider[k], 6)
+    }
+    for (const k of ['x', 'y', 'z', 'lookX', 'lookY', 'lookZ'] as const) expect(swapped.camera[k]).toBeCloseTo(plain.camera[k], 6)
+    expect(swapped.timeS).toBeCloseTo(plain.timeS, 9)
+  })
+
+  it('the fallback runs with its own default theme, not the chosen one', async () => {
+    const a = fakeEngineInfo('a', { failCreate: true })
+    const fb = fakeEngineInfo('fallback', { themes: ['plain', 'alt'] })
+    const h = setup(a, fb, {}, 'alt')
+    h.core.setRoute(demo)
+    await flush()
+    expect(fb.themeIds).toEqual(['plain'])
+    expect(h.engines[h.engines.length - 1]).toEqual(['fallback', true])
+  })
+
+  it('choosing the running fallback engine with another theme remounts it; with the same theme it does not', async () => {
+    const a = fakeEngineInfo('a', { failCreate: true })
+    const fb = fakeEngineInfo('fallback')
+    const h = setup(a, fb)
+    h.core.setRoute(demo)
+    await flush()
+    h.core.setEngine(fb) // same engine, same (default) theme as the fallback runs
+    await flush()
+    expect(fb.loads).toBe(1)
+    h.core.setEngine(fb, 'alt')
+    await flush()
+    expect(fb.loads).toBe(2)
+    expect(fb.themeIds).toEqual(['classic', 'alt'])
+    expect(h.engines[h.engines.length - 1]).toEqual(['fallback', false])
   })
 })

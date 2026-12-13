@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { demoRoutePoints } from '../../../route/demo'
-import { buildRoute } from '../../../route/profile'
-import { buildRoadPath, roadAt, roadSourceFromRoute } from '../../roadPath'
-import { waterfront } from '../../waterfront'
+import { demoRoutePoints } from '../../../../../route/demo'
+import { buildRoute } from '../../../../../route/profile'
+import { buildRoadPath, roadAt, roadSourceFromRoute } from '../../../../roadPath'
+import { waterfrontLayout } from '../../../../themes/waterfrontLayout'
 import { buildingDetailMesh, GROUND_FLOOR_M, ROOF_MAX_M } from './buildingDetail'
 
 const path = buildRoadPath(roadSourceFromRoute(buildRoute('d', demoRoutePoints())))
-const placements = [0, 1, 2, 3].flatMap((i) => waterfront.buildLayout(path, i, 11).buildings)
+const placements = [0, 1, 2, 3].flatMap((i) => waterfrontLayout(path, i, 11).buildings)
 const verts = (m: { positions: Float32Array }) => m.positions.length / 3
 
 describe('buildingDetailMesh', () => {

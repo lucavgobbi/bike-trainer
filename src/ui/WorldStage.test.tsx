@@ -192,7 +192,7 @@ describe('WorldStage', () => {
       act(() => useSettingsStore.setState({ hydrated: true, graphicsEngine: 'retro90s' }))
       expect(createWorldCore).toHaveBeenCalledTimes(1)
       expect(views[0].setEngine).toHaveBeenCalledTimes(1)
-      expect(views[0].setEngine).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'retro90s' }))
+      expect(views[0].setEngine).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'retro90s' }), undefined)
       expect(views[0].dispose).not.toHaveBeenCalled()
     } finally {
       vi.useRealTimers()
@@ -241,8 +241,21 @@ describe('WorldStage', () => {
     expect(createWorldCore).toHaveBeenCalledTimes(1)
     expect(views).toHaveLength(1)
     expect(views[0].setEngine).toHaveBeenCalledTimes(2)
-    expect(views[0].setEngine).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'retro90s' }))
+    expect(views[0].setEngine).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'retro90s' }), undefined)
     expect(views[0].dispose).not.toHaveBeenCalled()
+  })
+
+  it('passes the remembered theme of the engine, and setEngine again when only the theme changes', async () => {
+    useSettingsStore.setState({ graphicsEngine: 'retro90s', graphicsThemes: { retro90s: 'waterfront', modern: 'night' } })
+    await select(route)
+    render(<WorldStage>{kids()}</WorldStage>)
+    await flush()
+    expect((createWorldCore as unknown as { mock: { calls: [{ themeId?: string }][] } }).mock.calls[0][0].themeId).toBe('waterfront')
+    act(() => useSettingsStore.setState({ graphicsThemes: { retro90s: 'other', modern: 'night' } }))
+    expect(views[0].setEngine).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'retro90s' }), 'other')
+    act(() => useSettingsStore.setState({ graphicsThemes: { retro90s: 'other', modern: 'day' } })) // another engine's theme: nothing to do
+    expect(views[0].setEngine).toHaveBeenCalledTimes(1)
+    expect(views).toHaveLength(1)
   })
 
   it('publishes the running engine and fallback flag, and clears them on unmount', async () => {

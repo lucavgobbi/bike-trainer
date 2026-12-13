@@ -1,17 +1,18 @@
 import { Mesh } from 'three'
 import { describe, expect, it } from 'vitest'
-import { demoRoutePoints } from '../../../route/demo'
-import { buildRoute } from '../../../route/profile'
-import { CAMERA_BACK_M, MAX_YAW_LAG_RAD } from '../../chaseCamera'
-import { clampLateral, sectionDistances } from '../../meshArrays'
-import { buildRoadPath, roadAt, roadSourceFromRoute } from '../../roadPath'
-import { waterfront } from '../../waterfront'
-import { createDisposalLedger } from '../../disposalLedger.test-util'
-import { buildChunkObject, disposeChunkObject, layoutToLayers, quayWallMesh, waterRevealM } from './chunkObject'
-import { BLANK_FACADE_UV } from './textures'
-import { ModernMaterials } from './materials'
-import { createTextures } from './textures'
-import { recordingCanvas } from './testing'
+import { demoRoutePoints } from '../../../../../route/demo'
+import { buildRoute } from '../../../../../route/profile'
+import { CAMERA_BACK_M, MAX_YAW_LAG_RAD } from '../../../../chaseCamera'
+import { clampLateral, sectionDistances } from '../../../../meshArrays'
+import { buildRoadPath, roadAt, roadSourceFromRoute } from '../../../../roadPath'
+import { waterfront } from '.'
+import { createDisposalLedger } from '../../../../disposalLedger.test-util'
+import { buildChunkObject, disposeChunkObject } from '../../chunkObject'
+import { layoutToLayers, quayWallMesh, waterRevealM } from './scenery'
+import { BLANK_FACADE_UV } from '../../textures'
+import { ModernMaterials } from '../../materials'
+import { createTextures } from '../../textures'
+import { recordingCanvas } from '../../testing'
 
 const path = buildRoadPath(roadSourceFromRoute(buildRoute('d', demoRoutePoints())))
 const layout = waterfront.buildLayout(path, 1, 5)
@@ -64,8 +65,8 @@ describe('quay wall and roofs', () => {
 
   it('is merged into the promenade mesh, the water keeps the layout level, and the cap stays at 16 meshes', () => {
     const textures = createTextures(1, recordingCanvas())
-    const materials = new ModernMaterials(textures)
-    const group = buildChunkObject(path, layout, materials, 5)
+    const materials = new ModernMaterials(textures, waterfront)
+    const group = buildChunkObject(layoutToLayers(path, layout, 5), materials)
     let meshes = 0
     group.traverse((o) => o instanceof Mesh && meshes++)
     expect(meshes).toBeLessThanOrEqual(16)
@@ -156,8 +157,8 @@ describe('modern chunk objects', () => {
 
   it('builds one named mesh per non-empty layer with uv attributes and shadow flags', () => {
     const textures = createTextures(1, recordingCanvas())
-    const materials = new ModernMaterials(textures)
-    const group = buildChunkObject(path, layout, materials)
+    const materials = new ModernMaterials(textures, waterfront)
+    const group = buildChunkObject(layoutToLayers(path, layout), materials)
     const meshes = group.children.filter((c): c is Mesh => c instanceof Mesh)
     expect(meshes.map((m) => m.name)).toEqual([
       'road', 'ground', 'promenade', 'water', 'buildings', 'markings', 'kerbs', 'lamps', 'trees', 'railing', 'furniture', 'rocks', 'boats',
@@ -197,8 +198,8 @@ describe('modern chunk objects', () => {
 
   it('disposeChunkObject frees every geometry and leaves the shared materials alone', () => {
     const textures = createTextures(1, recordingCanvas())
-    const materials = new ModernMaterials(textures)
-    const group = buildChunkObject(path, layout, materials)
+    const materials = new ModernMaterials(textures, waterfront)
+    const group = buildChunkObject(layoutToLayers(path, layout), materials)
     const ledger = createDisposalLedger()
     ledger.observe(group)
     disposeChunkObject(group)
@@ -206,5 +207,23 @@ describe('modern chunk objects', () => {
     expect(ledger.materialDisposeEvents()).toBe(0)
     materials.dispose()
     textures.dispose()
+  })
+})
+
+describe('waterfront structure (recorded before the theme moved under the engine)', () => {
+  const counts = (index: number) => layoutToLayers(path, waterfront.buildLayout(path, index, 5), 5).map((l) => [l.key, l.mesh.positions.length / 3, l.mesh.indices.length])
+  it.each([
+    [0, [['road', 42, 120], ['ground', 42, 120], ['promenade', 84, 240], ['water', 42, 120], ['buildings', 792, 1188], ['markings', 116, 174], ['kerbs', 960, 1440], ['lamps', 336, 504], ['trees', 1812, 2328], ['railing', 2168, 4056], ['furniture', 886, 1398], ['rocks', 1008, 1008], ['boats', 558, 684]]],
+    [1, [['road', 42, 120], ['ground', 42, 120], ['promenade', 84, 240], ['water', 42, 120], ['buildings', 844, 1260], ['markings', 88, 132], ['kerbs', 960, 1440], ['lamps', 336, 504], ['trees', 1278, 1434], ['railing', 2168, 4056], ['furniture', 1194, 2130], ['rocks', 1080, 1080], ['boats', 832, 1038]]],
+    [2, [['road', 42, 120], ['ground', 42, 120], ['promenade', 84, 240], ['water', 42, 120], ['buildings', 680, 1008], ['markings', 112, 168], ['kerbs', 960, 1440], ['lamps', 288, 432], ['trees', 1650, 2022], ['railing', 2168, 4056], ['furniture', 776, 1176], ['rocks', 720, 720], ['boats', 608, 756]]],
+  ])('chunk %i has the same layers, vertex and index counts as before', (index, expected) => {
+    expect(counts(index)).toEqual(expected)
+  })
+  it('the theme names its layers\' materials, outlines and shadows', () => {
+    const byKey = Object.fromEntries(layoutToLayers(path, layout, 5).map((l) => [l.key, l]))
+    expect(byKey.kerbs).toMatchObject({ material: 'props', outline: 'outlineKerb', castShadow: false, receiveShadow: true })
+    expect(byKey.buildings).toMatchObject({ material: 'buildings', outline: 'outlineBuilding', castShadow: true })
+    expect(byKey.water).toMatchObject({ material: 'water', castShadow: false, receiveShadow: false })
+    expect(byKey.boats).toMatchObject({ material: 'boats', vertexAttribute: 'aBob' })
   })
 })

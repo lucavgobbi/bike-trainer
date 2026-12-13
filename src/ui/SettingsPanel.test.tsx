@@ -85,6 +85,60 @@ test('changing the graphics select updates graphicsEngine', () => {
   expect(spy).toHaveBeenCalledWith({ graphicsEngine: ENGINES[0].id })
 })
 
+/** The registry has one theme per engine today: give the engines a second one for the duration of a test. */
+function withExtraThemes() {
+  const originals = ENGINES.map((e) => e.themes)
+  ENGINES.forEach((e, i) => {
+    ;(e as { themes: readonly object[] }).themes = [...e.themes, { id: `alt${i}`, name: `Alt ${i}`, description: `alt theme of ${e.id}` }]
+  })
+  return () => ENGINES.forEach((e, i) => ((e as { themes: unknown }).themes = originals[i]))
+}
+
+test('theme select lists the chosen engine\'s themes with the chosen description', () => {
+  render(<SettingsPanel />)
+  const select = screen.getByLabelText('Theme') as HTMLSelectElement
+  expect([...select.options].map((o) => o.textContent)).toEqual(ENGINES[0].themes.map((t) => t.name))
+  expect(select.value).toBe(ENGINES[0].defaultThemeId)
+  expect(screen.getByText(ENGINES[0].themes[0].description)).toBeInTheDocument()
+})
+
+test('theme select follows the engine and remembers the theme per engine', () => {
+  const restore = withExtraThemes()
+  try {
+    render(<SettingsPanel />)
+    const theme = () => screen.getByLabelText('Theme') as HTMLSelectElement
+    const [first, second] = ENGINES
+    expect([...theme().options].map((o) => o.value)).toEqual(first.themes.map((t) => t.id))
+    fireEvent.change(theme(), { target: { value: 'alt0' } })
+    expect(useSettingsStore.getState().graphicsThemes).toEqual({ [first.id]: 'alt0' })
+    expect(screen.getByText(`alt theme of ${first.id}`)).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Graphics'), { target: { value: second.id } })
+    expect([...theme().options].map((o) => o.value)).toEqual(second.themes.map((t) => t.id))
+    expect(theme().value).toBe(second.defaultThemeId) // nothing remembered for it yet
+    fireEvent.change(theme(), { target: { value: 'alt1' } })
+    expect(useSettingsStore.getState().graphicsThemes).toEqual({ [first.id]: 'alt0', [second.id]: 'alt1' })
+
+    fireEvent.change(screen.getByLabelText('Graphics'), { target: { value: first.id } })
+    expect(theme().value).toBe('alt0')
+  } finally {
+    restore()
+  }
+})
+
+test('an unknown remembered theme shows the engine default and is left untouched in the store', () => {
+  useSettingsStore.setState({ graphicsThemes: { [ENGINES[0].id]: 'gone-theme' } })
+  render(<SettingsPanel />)
+  expect((screen.getByLabelText('Theme') as HTMLSelectElement).value).toBe(ENGINES[0].defaultThemeId)
+  expect(useSettingsStore.getState().graphicsThemes).toEqual({ [ENGINES[0].id]: 'gone-theme' })
+})
+
+test('theme select is disabled without WebGL', () => {
+  useWorldEngineStore.setState({ webgl: false })
+  render(<SettingsPanel />)
+  expect(screen.getByLabelText('Theme')).toBeDisabled()
+})
+
 test('shows the fallback line when the chosen engine fell back', () => {
   useSettingsStore.setState({ graphicsEngine: 'future-engine' })
   useWorldEngineStore.setState({ fellBack: true, runningId: 'retro90s' })

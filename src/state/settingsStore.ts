@@ -27,6 +27,7 @@ function pick(s: Settings): Settings {
     unitSystem: s.unitSystem,
     trainerDifficultyPct: s.trainerDifficultyPct,
     graphicsEngine: s.graphicsEngine,
+    graphicsThemes: s.graphicsThemes,
   }
 }
 

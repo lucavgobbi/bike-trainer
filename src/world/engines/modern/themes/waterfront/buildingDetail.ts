@@ -1,11 +1,12 @@
-import { boxMesh, mergeMeshes, type MeshArrays } from '../../meshArrays'
-import type { BuildingPlacement } from '../../layout'
-import { mixSeed, mulberry32 } from '../../rng'
-import { roadAt, type RoadPath } from '../../roadPath'
+import { boxMesh, mergeMeshes, type MeshArrays } from '../../../../meshArrays'
+import type { BuildingPlacement } from '../../../../layout'
+import { mixSeed, mulberry32 } from '../../../../rng'
+import { roadAt, type RoadPath } from '../../../../roadPath'
 import { facadeVariant, withFacade } from './facade'
-import { MODERN_COLORS, hexToLinearRgb } from './palette'
-import { BLANK_FACADE_UV } from './textures'
-import { gableRoofMesh, type V3 } from './shapes'
+import { hexToLinearRgb } from '../../palette'
+import { WATERFRONT_COLORS } from './palette'
+import { BLANK_FACADE_UV } from '../../textures'
+import { gableRoofMesh, type V3 } from '../../shapes'
 
 export const GROUND_FLOOR_M = 3.5
 export const ROOF_MAX_M = 2.5
@@ -31,7 +32,7 @@ const scale = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k]
  */
 export function buildingDetailMesh(path: RoadPath, placements: readonly BuildingPlacement[], seed: number): MeshArrays {
   const parts: MeshArrays[] = []
-  const colors = MODERN_COLORS.buildings
+  const colors = WATERFRONT_COLORS.buildings
   for (const p of placements) {
     const variant = facadeVariant(seed, p)
     const first = parts.length

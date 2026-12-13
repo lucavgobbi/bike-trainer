@@ -369,6 +369,7 @@ describe('createEngine', () => {
     expect(() =>
       createEngine({
         container,
+        themeId: 'waterfront',
         onStatus: () => {},
         createRenderer: () => {
           throw new Error('no context')
@@ -384,16 +385,24 @@ describe('createEngine', () => {
       throw new Error('boom')
     }
     const r = makeRenderer()
-    expect(() => createEngine({ container, onStatus: () => {}, createRenderer: () => r })).toThrow('boom')
+    expect(() => createEngine({ container, themeId: 'waterfront', onStatus: () => {}, createRenderer: () => r })).toThrow('boom')
     expect(r.forceContextLoss).toHaveBeenCalledTimes(1)
     expect(r.dispose).toHaveBeenCalledTimes(1)
     expect(r.domElement.isConnected).toBe(false)
   })
 
+  it('an unknown theme id draws the default theme', () => {
+    const container = document.createElement('div')
+    const r = makeRenderer()
+    const engine = createEngine({ container, themeId: 'no-such-theme', onStatus: () => {}, createRenderer: () => r })
+    expect(container.contains(r.domElement)).toBe(true)
+    engine.dispose()
+  })
+
   it('dispose is idempotent and removes the canvas', () => {
     const container = document.createElement('div')
     const r = makeRenderer()
-    const engine = createEngine({ container, onStatus: () => {}, createRenderer: () => r })
+    const engine = createEngine({ container, themeId: 'waterfront', onStatus: () => {}, createRenderer: () => r })
     expect(container.contains(r.domElement)).toBe(true)
     engine.dispose()
     engine.dispose()

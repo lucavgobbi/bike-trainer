@@ -1,6 +1,5 @@
 import type { EngineCreateOptions, EngineInfo, EngineStatus, RenderEngine, WorldDescription } from '../engine'
 import type { FrameState } from '../frameState'
-import type { ChunkLayout } from '../layout'
 
 export interface FakeEngineOptions {
   failLoad?: boolean
@@ -15,6 +14,8 @@ export interface FakeEngineOptions {
   emitOnCreate?: EngineStatus
   /** load() waits until resolveLoad() is called. */
   loadDelay?: boolean
+  /** Theme ids the fake offers (the first is the default). Default: 'classic' and 'alt'. */
+  themes?: string[]
   /** Share one log between engines to see the order across a swap. */
   log?: string[]
 }
@@ -35,6 +36,8 @@ export interface FakeEngineInfo extends EngineInfo {
   log: string[]
   engines: FakeEngine[]
   loads: number
+  /** The themeId each created engine received, in creation order. */
+  themeIds: string[]
   /** Resolves every pending load(). */
   resolveLoad(): void
   /** Engines created and not yet disposed. */
@@ -53,6 +56,9 @@ export function fakeEngineInfo(id: string, opts: FakeEngineOptions = {}): FakeEn
     log,
     engines: [],
     loads: 0,
+    themeIds: [],
+    themes: (opts.themes ?? ['classic', 'alt']).map((id) => ({ id, name: id, description: `fake theme ${id}` })),
+    defaultThemeId: (opts.themes ?? ['classic', 'alt'])[0],
     resolveLoad() {
       for (const r of pending.splice(0)) r()
     },
@@ -65,6 +71,7 @@ export function fakeEngineInfo(id: string, opts: FakeEngineOptions = {}): FakeEn
         createEngine(create: EngineCreateOptions): RenderEngine {
           if (opts.failCreate) throw new Error(`${id}: create failed`)
           log.push('create')
+          info.themeIds.push(create.themeId)
           const canvas = document.createElement('canvas')
           create.container.appendChild(canvas)
           let renders = 0
@@ -82,9 +89,9 @@ export function fakeEngineInfo(id: string, opts: FakeEngineOptions = {}): FakeEn
               if (opts.failSetWorldAfter !== undefined && worlds++ >= opts.failSetWorldAfter) throw new Error(`${id}: setWorld failed`)
               log.push(`setWorld:${w ? w.seed : 'null'}`)
             },
-            addChunk(layout: ChunkLayout) {
+            addChunk(index: number) {
               if (opts.failAddAfter !== undefined && adds++ >= opts.failAddAfter) throw new Error(`${id}: addChunk failed`)
-              log.push(`add:${layout.index}`)
+              log.push(`add:${index}`)
             },
             removeChunk(index) {
               log.push(`remove:${index}`)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildRoadPath, type RoadPath } from './roadPath'
-import { placeBuildings, waterSide, waterfront } from './waterfront'
+import { buildRoadPath, type RoadPath } from '../roadPath'
+import { placeBuildings, waterSide, waterfrontLayout } from './waterfrontLayout'
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i)
 const straight = (lengthM: number): RoadPath => {
@@ -65,18 +65,18 @@ describe('placeBuildings fixtures', () => {
   })
 })
 
-describe('waterfront.buildLayout', () => {
+describe('waterfrontLayout', () => {
   it('is deterministic and independent of build order', () => {
-    const a = waterfront.buildLayout(straight4000, 3, 12345)
-    waterfront.buildLayout(straight4000, 7, 12345)
-    const b = waterfront.buildLayout(straight4000, 3, 12345)
+    const a = waterfrontLayout(straight4000, 3, 12345)
+    waterfrontLayout(straight4000, 7, 12345)
+    const b = waterfrontLayout(straight4000, 3, 12345)
     expect(b).toEqual(a)
-    const other = waterfront.buildLayout(straight4000, 3, 12346)
+    const other = waterfrontLayout(straight4000, 3, 12346)
     expect(other.buildings).not.toEqual(a.buildings)
   })
 
   it('describes chunk 0 as today: road, land ground, promenade, water, dashes, placed buildings', () => {
-    const layout = waterfront.buildLayout(straight4000, 0, 12345)
+    const layout = waterfrontLayout(straight4000, 0, 12345)
     expect(layout).toMatchObject({ index: 0, fromM: 0, toM: 200, dashes: true, waterSide: 1 })
     expect(layout.strips).toEqual([
       { kind: 'road', innerM: -3.5, outerM: 3.5, dyM: 0 },
@@ -90,7 +90,7 @@ describe('waterfront.buildLayout', () => {
 
   it('keeps strips off the road and the water on the water side', () => {
     for (const seed of [12345, 12346]) {
-      const layout = waterfront.buildLayout(straight4000, 2, seed)
+      const layout = waterfrontLayout(straight4000, 2, seed)
       for (const s of layout.strips) {
         expect(s.innerM).toBeLessThan(s.outerM)
         if (s.kind === 'road') continue
@@ -104,15 +104,10 @@ describe('waterfront.buildLayout', () => {
   })
 
   it('handles a short last chunk and a path shorter than one chunk', () => {
-    const last = waterfront.buildLayout(straight(3950), 19, 12345)
+    const last = waterfrontLayout(straight(3950), 19, 12345)
     expect(last.fromM).toBe(3800)
     expect(last.toM).toBeCloseTo(3950, 6)
-    const short = waterfront.buildLayout(straight(100), 0, 12345)
+    const short = waterfrontLayout(straight(100), 0, 12345)
     expect(short.toM).toBeCloseTo(100, 6)
-  })
-
-  it('has a palette with a colour for every building index', () => {
-    expect(waterfront.id).toBe('waterfront')
-    expect(waterfront.palette.buildings.length).toBeGreaterThanOrEqual(6)
   })
 })

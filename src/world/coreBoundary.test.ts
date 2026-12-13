@@ -24,7 +24,23 @@ export const THREE_IMPORT = /(?:\bfrom|\bimport|\brequire)\s*\(?\s*['"]three(?:\
 export const APP_IMPORT =
   /(?:\bfrom|\bimport|\brequire)\s*\(?\s*['"](?:\.\.\/)+(?:state|storage|ble|devices|ui|ride|route\/selection)(?:\/[^'"]*)?['"]/
 
+/** An import of anything under an engine's `themes/` folder (from the core: `./engines/<id>/themes/...`). */
+export const ENGINE_THEME_IMPORT = /(?:\bfrom|\bimport|\brequire)\s*\(?\s*['"][^'"]*\/engines\/[^'"]*\/themes(?:\/[^'"]*)?['"]/
+
 describe('the boundary patterns', () => {
+  it('engine themes: catches an import into engines/<id>/themes, and not the shared world/themes', () => {
+    for (const line of [
+      "import { waterfront } from './engines/modern/themes/waterfront'",
+      "import('./engines/retro90s/themes')",
+      "import { x } from '../world/engines/modern/themes'",
+    ]) expect(line, line).toMatch(ENGINE_THEME_IMPORT)
+    for (const line of [
+      "import { waterfrontLayout } from './themes/waterfrontLayout'",
+      "import { x } from '../../themes/waterfrontLayout'",
+      "import { ENGINES } from './engines/registry'",
+    ]) expect(line, line).not.toMatch(ENGINE_THEME_IMPORT)
+  })
+
   it('three: catches every way of importing it, and nothing else', () => {
     for (const line of [
       "import * as THREE from 'three'",
@@ -86,6 +102,16 @@ describe('world core boundary', () => {
     const files = filesUnder(dir).filter((f) => isSource(f) && !/\.test\.tsx?$/.test(f)) // tests may build snapshots
     expect(files.length).toBeGreaterThan(10)
     for (const file of files) expect(readFileSync(file, 'utf8'), relative(WORLD_DIR, file)).not.toMatch(APP_IMPORT)
+  })
+
+  it('the core does not import an engine\'s themes (it only passes the theme id along)', () => {
+    const core = filesUnder(WORLD_DIR).filter((f) => {
+      const rel = relative(WORLD_DIR, f)
+      return isSource(f) && !isTest(f) && !/^(engines|testing)[\\/]/.test(rel)
+    })
+    for (const file of core) {
+      expect(readFileSync(file, 'utf8'), relative(WORLD_DIR, file)).not.toMatch(ENGINE_THEME_IMPORT)
+    }
   })
 
   it('engines do not import each other', () => {

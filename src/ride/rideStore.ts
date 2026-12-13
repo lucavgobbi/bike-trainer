@@ -54,8 +54,8 @@ export const useRideStore = create<RideStoreState>()((set, get) => ({
     const mine = new RideSession({
       route,
       getSettings: () => {
-        const { riderKg, bikeKg, ftpW, unitSystem, trainerDifficultyPct, graphicsEngine } = useSettingsStore.getState()
-        return { riderKg, bikeKg, ftpW, unitSystem, trainerDifficultyPct, graphicsEngine }
+        const { riderKg, bikeKg, ftpW, unitSystem, trainerDifficultyPct, graphicsEngine, graphicsThemes } = useSettingsStore.getState()
+        return { riderKg, bikeKg, ftpW, unitSystem, trainerDifficultyPct, graphicsEngine, graphicsThemes }
       },
       getPowerW: currentPower,
       getTrainer: () => selectTrainer(useLiveStore.getState()),

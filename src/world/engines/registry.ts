@@ -10,12 +10,16 @@ export const ENGINES: readonly EngineInfo[] = [
     id: 'modern',
     name: 'Modern',
     description: 'Clean stylised look with soft shadows, outlines and textures.',
+    themes: [{ id: 'waterfront', name: 'Waterfront', description: 'A sunny quay with boats, palms and a city skyline.' }],
+    defaultThemeId: 'waterfront',
     load: () => import('./modern/index'),
   },
   {
     id: 'retro90s',
     name: '90s games',
     description: "Flat colours and chunky shapes, like it's 1996.",
+    themes: [{ id: 'waterfront', name: 'Waterfront', description: 'A flat-shaded seafront road with blocky buildings.' }],
+    defaultThemeId: 'waterfront',
     load: () => import('./retro90s/index'),
   },
 ]

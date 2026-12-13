@@ -3,12 +3,12 @@ import {
 } from 'three'
 import type { EngineCreateOptions, RenderEngine, WorldDescription } from '../../engine'
 import type { FrameState } from '../../frameState'
-import type { ChunkLayout } from '../../layout'
 import { Avatar, type AvatarPose } from './avatar'
 import { layoutToLayers, RETRO_MATERIALS } from './chunkMeshes'
 import { buildChunkObject, disposeChunkObject } from './chunkObject'
 import { WorldMaterials } from './materials'
 import { RETRO_COLORS } from './palette'
+import { DEFAULT_RETRO_THEME, RETRO_THEMES } from './themes'
 
 export interface RendererLike {
   domElement: HTMLCanvasElement
@@ -76,6 +76,7 @@ function buildEngine(
   canvas.addEventListener('webglcontextlost', onLost)
   canvas.addEventListener('webglcontextrestored', onRestored)
 
+  const theme = RETRO_THEMES[opts.themeId] ?? DEFAULT_RETRO_THEME
   let world: WorldDescription | null = null
   const chunks = new Map<number, Group>()
   const avatarPose: AvatarPose = { x: 0, y: 0, z: 0, headingRad: 0, pitchRad: 0, leanRad: 0, crankRad: 0, wheelRad: 0 }
@@ -97,16 +98,17 @@ function buildEngine(
       removeAllChunks()
       world = next
       if (next) {
-        scene.background = new Color(next.look.palette.sky)
-        scene.fog = new Fog(next.look.palette.fog, next.look.fogNear, next.look.fogFar)
+        scene.background = new Color(theme.palette.sky)
+        scene.fog = new Fog(theme.palette.fog, theme.fogNear, theme.fogFar)
       }
     },
-    addChunk(layout: ChunkLayout) {
-      if (!world || chunks.has(layout.index)) return
-      const group = buildChunkObject(layoutToLayers(world.path, layout, world.look), materials)
-      group.name = `chunk-${layout.index}`
+    addChunk(index: number) {
+      if (!world || chunks.has(index)) return
+      const layout = theme.buildLayout(world.path, index, world.seed)
+      const group = buildChunkObject(layoutToLayers(world.path, layout, theme), materials)
+      group.name = `chunk-${index}`
       scene.add(group)
-      chunks.set(layout.index, group)
+      chunks.set(index, group)
     },
     removeChunk,
     render(frame: Readonly<FrameState>) {

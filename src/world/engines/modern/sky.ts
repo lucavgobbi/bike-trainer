@@ -3,7 +3,6 @@ import {
 } from 'three'
 import { mulberry32 } from '../../rng'
 import { SUN_OFFSET } from './lighting'
-import { MODERN_COLORS } from './palette'
 
 export const SKY_RADIUS_M = 600
 
@@ -58,7 +57,7 @@ void main() {
   #include <colorspace_fragment>
 }`
 
-interface LayerSpec {
+export interface LayerSpec {
   name: string
   kind: 'hills' | 'city'
   radiusM: number
@@ -71,12 +70,14 @@ interface LayerSpec {
   renderOrder: number
 }
 
-/** Nearest layer last. Colours are the atmosphere's: the nearer, the less haze. */
-const LAYERS: readonly LayerSpec[] = [
-  { name: 'hills', kind: 'hills', radiusM: 560, aboveM: [8, 52], color: 0xa9cdd0, columns: 96, rate: 0.3, renderOrder: -9 },
-  { name: 'skyline-far', kind: 'city', radiusM: 500, aboveM: [6, 46], color: 0xb4c6e0, columns: 120, rate: 0.55, renderOrder: -8 },
-  { name: 'skyline-mid', kind: 'city', radiusM: 400, aboveM: [4, 34], color: 0x98b0d2, columns: 96, rate: 0.9, renderOrder: -7 },
-]
+/** What a theme gives the sky: its colours, its distant layers (nearest last; the nearer, the less haze) and the seed for their silhouettes. */
+export interface SkyLook {
+  horizon: number
+  zenith: number
+  layers: readonly LayerSpec[]
+  seed: number
+}
+
 const BASE_BELOW_M = 14
 
 export interface SkylineLayer {
@@ -145,18 +146,17 @@ function layerGeometry(spec: LayerSpec, rand: () => number, haze: Color): Buffer
 
 /** A cap on how far one frame can slide the layers (a route change teleports the camera). */
 const MAX_STEP_M = 50
-const SKYLINE_SEED = 20261214
 
-export function createSky(): Sky {
+export function createSky(look: SkyLook): Sky {
   const group = new Group()
   group.name = 'sky'
   group.frustumCulled = false
-  const horizon = new Color(MODERN_COLORS.skyHorizon)
+  const horizon = new Color(look.horizon)
   const domeGeometry = new SphereGeometry(SKY_RADIUS_M, 24, 12)
   const domeMaterial = new ShaderMaterial({
     uniforms: {
       horizon: { value: horizon },
-      zenith: { value: new Color(MODERN_COLORS.skyZenith) },
+      zenith: { value: new Color(look.zenith) },
       sunDir: { value: { x: SUN_DISC_DIR[0], y: SUN_DISC_DIR[1], z: SUN_DISC_DIR[2] } },
       timeS: { value: 0 },
     },
@@ -172,9 +172,9 @@ export function createSky(): Sky {
   dome.frustumCulled = false
   group.add(dome)
 
-  const rand = mulberry32(SKYLINE_SEED)
+  const rand = mulberry32(look.seed)
   const layerMaterial = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, fog: false, depthWrite: false })
-  const layers: SkylineLayer[] = LAYERS.map((spec) => {
+  const layers: SkylineLayer[] = look.layers.map((spec) => {
     const mesh = new Mesh(layerGeometry(spec, rand, horizon), layerMaterial)
     mesh.name = `sky-${spec.name}`
     mesh.renderOrder = spec.renderOrder

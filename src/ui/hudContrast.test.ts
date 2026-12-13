@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { WATERFRONT_PALETTE } from '../world/waterfront'
+import { RETRO_COLORS } from '../world/engines/retro90s/palette'
+import { WATERFRONT_PALETTE } from '../world/engines/retro90s/themes/waterfront'
 import { blendHex, contrastRatio } from './contrast'
 import { HUD_BG, HUD_BG_ALPHA, HUD_MUTED, HUD_TEXT } from './hudTheme'
 
@@ -25,7 +26,7 @@ describe('HUD readability over the scene', () => {
     expect(HUD_MUTED).toBe('#9aa7b5')
   })
 
-  const P = WATERFRONT_PALETTE
+  const P = { ...RETRO_COLORS, buildings: WATERFRONT_PALETTE.buildings }
   const backgrounds: [string, string][] = [
     ['white', '#ffffff'],
     ['sky', hex(P.sky)],

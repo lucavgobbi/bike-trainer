@@ -1,9 +1,9 @@
-import type { ChunkLayout } from '../../layout'
-import { boxMesh, buildStrip, clampLateral, EMPTY_MESH, mergeMeshes, ROAD_HALF_WIDTH_M, type MeshArrays } from '../../meshArrays'
-import { mixSeed, mulberry32 } from '../../rng'
-import { roadAt, type RoadNode, type RoadPath } from '../../roadPath'
-import { hexToLinearRgb } from './palette'
-import { blobMesh, FaceBuilder, tubeMesh, type V3 } from './shapes'
+import type { ChunkLayout } from '../../../../layout'
+import { boxMesh, buildStrip, clampLateral, EMPTY_MESH, mergeMeshes, ROAD_HALF_WIDTH_M, type MeshArrays } from '../../../../meshArrays'
+import { mixSeed, mulberry32 } from '../../../../rng'
+import { roadAt, type RoadNode, type RoadPath } from '../../../../roadPath'
+import { hexToLinearRgb } from '../../palette'
+import { blobMesh, FaceBuilder, tubeMesh, type V3 } from '../../shapes'
 
 /** Where one prop stands: the road node it hangs off, and the axes of that node (along = (s, 0, -c), across = (c, 0, s)). */
 export interface Site {

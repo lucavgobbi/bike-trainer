@@ -1,5 +1,5 @@
 import { Color, ShaderMaterial, UniformsLib, UniformsUtils } from 'three'
-import { UV_TILE_M } from '../../meshArrays'
+import { UV_TILE_M } from '../../../../meshArrays'
 
 /** Width of the foam band, which starts where the promenade edge stops hiding the water (see waterRevealM). */
 export const FOAM_WIDTH_M = 4

@@ -1,6 +1,7 @@
-import { Material, Texture } from 'three'
+import { Material, Texture, type ShaderMaterial } from 'three'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ModernMaterials } from './materials'
+import { waterfront } from './themes/waterfront'
 import { createTextures } from './textures'
 import { recordingCanvas } from './testing'
 
@@ -17,7 +18,7 @@ describe('ModernMaterials', () => {
     })
     const materialDispose = vi.spyOn(Material.prototype, 'dispose')
     const textureDispose = vi.spyOn(Texture.prototype, 'dispose')
-    expect(() => new ModernMaterials(textures)).toThrow('boom')
+    expect(() => new ModernMaterials(textures, waterfront)).toThrow('boom')
     expect(materialDispose).toHaveBeenCalledTimes(4)
     expect(textureDispose).toHaveBeenCalledTimes(1) // the gradient map; the textures belong to the caller
     real.dispose()
@@ -25,9 +26,10 @@ describe('ModernMaterials', () => {
 
   it('exposes the water material and disposes everything once', () => {
     const textures = createTextures(1, recordingCanvas())
-    const m = new ModernMaterials(textures)
-    expect(m.water.uniforms.timeS.value).toBe(0)
-    const spy = vi.spyOn(m.water, 'dispose')
+    const m = new ModernMaterials(textures, waterfront)
+    const water = m.get('water') as ShaderMaterial
+    expect(water.uniforms.timeS.value).toBe(0)
+    const spy = vi.spyOn(water, 'dispose')
     m.dispose()
     m.dispose()
     expect(spy).toHaveBeenCalledTimes(1)

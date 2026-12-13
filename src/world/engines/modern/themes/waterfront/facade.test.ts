@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { demoRoutePoints } from '../../../route/demo'
-import { buildRoute } from '../../../route/profile'
-import { buildRoadPath, roadSourceFromRoute } from '../../roadPath'
-import { waterfront } from '../../waterfront'
+import { demoRoutePoints } from '../../../../../route/demo'
+import { buildRoute } from '../../../../../route/profile'
+import { buildRoadPath, roadSourceFromRoute } from '../../../../roadPath'
+import { waterfrontLayout } from '../../../../themes/waterfrontLayout'
 import { buildingDetailMesh } from './buildingDetail'
 import { facadeVariant, withFacade } from './facade'
 import { patchFacadeShader } from './facadeShader'
-import { FACADE_STYLES } from './textures'
+import { FACADE_STYLES } from '../../textures'
 
 const path = buildRoadPath(roadSourceFromRoute(buildRoute('d', demoRoutePoints())))
-const placements = [0, 1, 2, 3].flatMap((i) => waterfront.buildLayout(path, i, 11).buildings)
+const placements = [0, 1, 2, 3].flatMap((i) => waterfrontLayout(path, i, 11).buildings)
 
 describe('facadeVariant', () => {
   it('is deterministic, independent of list order, and uses every style over a few chunks', () => {

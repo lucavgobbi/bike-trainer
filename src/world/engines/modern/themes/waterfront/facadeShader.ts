@@ -1,4 +1,4 @@
-import { ATLAS_COLS, ATLAS_ROWS, TILE_DOOR, TILE_SHOP, WINDOW_CELL_M } from './textures'
+import { ATLAS_COLS, ATLAS_ROWS, TILE_DOOR, TILE_SHOP, WINDOW_CELL_M } from '../../textures'
 
 const f = (n: number) => n.toFixed(4)
 

@@ -1,21 +1,10 @@
-import { chunkRange } from './chunks'
-import type { BuildingPlacement, ChunkLayout, StripLayout } from './layout'
-import { ROAD_HALF_WIDTH_M } from './meshArrays'
-import { mixSeed, mulberry32 } from './rng'
-import { roadAt, type RoadPath } from './roadPath'
-import type { Theme } from './theme'
+import { chunkRange } from '../chunks'
+import type { BuildingPlacement, ChunkLayout, StripLayout } from '../layout'
+import { ROAD_HALF_WIDTH_M } from '../meshArrays'
+import { mixSeed, mulberry32 } from '../rng'
+import { roadAt, type RoadPath } from '../roadPath'
 
-export const WATERFRONT_PALETTE = {
-  sky: 0x9fd0f0,
-  fog: 0x9fd0f0,
-  water: 0x3d8fb5,
-  ground: 0x6f8f5e,
-  promenade: 0x6f8f5e,
-  road: 0x3a3f45,
-  markings: 0xf2f2f2,
-  buildings: [0xd9d2c5, 0xc9b8a6, 0xb5c4cf, 0xe3c9a8, 0x9fb0a0, 0xcfd6dc],
-}
-
+/** Engine-agnostic Waterfront layout maths, shared by every engine's Waterfront theme (so each draws the same world). */
 const FAR_M = 400
 const PROMENADE_END_M = 10
 const WATER_DY_M = -2
@@ -55,28 +44,23 @@ function sideStrip(kind: StripLayout['kind'], a: number, b: number, side: 1 | -1
   return { kind, innerM: lo, outerM: hi, dyM }
 }
 
-export const waterfront: Theme = {
-  id: 'waterfront',
-  palette: WATERFRONT_PALETTE,
-  fogNear: 120,
-  fogFar: 520,
-  buildLayout(path, chunkIndex, seed): ChunkLayout {
-    const { from, to } = chunkRange(chunkIndex, path.lengthM)
-    const water = waterSide(seed)
-    const land = -water as 1 | -1
-    return {
-      index: chunkIndex,
-      fromM: from,
-      toM: to,
-      strips: [
-        { kind: 'road', innerM: -ROAD_HALF_WIDTH_M, outerM: ROAD_HALF_WIDTH_M, dyM: 0 },
-        sideStrip('ground', ROAD_HALF_WIDTH_M, FAR_M, land, GROUND_DY_M),
-        sideStrip('promenade', ROAD_HALF_WIDTH_M, PROMENADE_END_M, water, GROUND_DY_M),
-        sideStrip('water', PROMENADE_END_M, FAR_M, water, WATER_DY_M),
-      ],
-      dashes: true,
-      buildings: placeBuildings(path, chunkIndex, seed),
-      waterSide: water,
-    }
-  },
+/** The chunk's strips (road, land, promenade, water), dashes and buildings: plain data, no colours or meshes. */
+export function waterfrontLayout(path: RoadPath, chunkIndex: number, seed: number): ChunkLayout {
+  const { from, to } = chunkRange(chunkIndex, path.lengthM)
+  const water = waterSide(seed)
+  const land = -water as 1 | -1
+  return {
+    index: chunkIndex,
+    fromM: from,
+    toM: to,
+    strips: [
+      { kind: 'road', innerM: -ROAD_HALF_WIDTH_M, outerM: ROAD_HALF_WIDTH_M, dyM: 0 },
+      sideStrip('ground', ROAD_HALF_WIDTH_M, FAR_M, land, GROUND_DY_M),
+      sideStrip('promenade', ROAD_HALF_WIDTH_M, PROMENADE_END_M, water, GROUND_DY_M),
+      sideStrip('water', PROMENADE_END_M, FAR_M, water, WATER_DY_M),
+    ],
+    dashes: true,
+    buildings: placeBuildings(path, chunkIndex, seed),
+    waterSide: water,
+  }
 }

@@ -2,7 +2,7 @@ import type { Route } from '../route/types'
 import type { RideSnapshot } from '../ride/rideSession'
 import { initChaseCamera, makeChaseCameraStep, stepChaseCamera } from './chaseCamera'
 import { ChunkWindow } from './chunkWindow'
-import type { EngineInfo, EngineStatus, RenderEngine, WorldDescription } from './engine'
+import { resolveThemeId, type EngineInfo, type EngineStatus, type RenderEngine, type WorldDescription } from './engine'
 import { createFrameState, type FrameState } from './frameState'
 import { browserLoopEnv, FrameLoop, type LoopEnv } from './frameLoop'
 import { FrameStatsMeter, type FrameStats } from './frameStats'
@@ -10,8 +10,6 @@ import { RiderMotion, type Pace } from './motion'
 import { RiderPose, type RiderPoseInput } from './riderPose'
 import { routeSeed } from './rng'
 import { buildRoadPath, roadAt, roadSourceFromRoute, type RoadNode, type RoadPath } from './roadPath'
-import type { Theme, ThemeLook } from './theme'
-import { waterfront } from './waterfront'
 import type { WorldSource } from './worldSource'
 
 export type WorldStatus = 'loading' | 'running' | 'context-lost' | 'error'
@@ -19,9 +17,10 @@ export type WorldStatus = 'loading' | 'running' | 'context-lost' | 'error'
 export interface WorldCoreOptions {
   container: HTMLElement
   source: WorldSource
-  theme?: Theme
   /** The engine to start with. */
   engine: EngineInfo
+  /** The engine's theme to start with; unknown or missing gives the engine's default. */
+  themeId?: string
   /** Used once if `engine` cannot load, start or draw. */
   fallback: EngineInfo
   loopEnv?: LoopEnv
@@ -36,8 +35,8 @@ export interface WorldCoreOptions {
 export interface WorldCoreHandle {
   /** The same route object again is a no-op; null clears the world. */
   setRoute(route: Route | null): void
-  /** The same engine as the current choice is a no-op. Ride state is never touched. */
-  setEngine(engine: EngineInfo): void
+  /** The same engine with the same (resolved) theme as the current choice is a no-op. Ride state is never touched. */
+  setEngine(engine: EngineInfo, themeId?: string): void
   /** Idempotent. */
   dispose(): void
   readonly stats: { frames: number; liveChunks: number; engineId: string | null }
@@ -48,14 +47,11 @@ const finiteOr = (v: number, fallback: number) => (Number.isFinite(v) ? v : fall
 
 export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
   const { container, source, fallback, onStatus, onEngine, onStats } = opts
-  const theme = opts.theme ?? waterfront
   const now = opts.now ?? (() => performance.now())
-  const look: ThemeLook = { id: theme.id, palette: theme.palette, fogNear: theme.fogNear, fogFar: theme.fogFar }
 
   // --- ride state, owned here and untouched by engine swaps ---
   let route: Route | null = null
   let path: RoadPath | null = null
-  let seed = 0
   let world: WorldDescription | null = null
   let motion: RiderMotion | null = null
   let chunkWin: ChunkWindow | null = null
@@ -75,10 +71,12 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
   let sinceStatsS = 0
 
   // --- engine state ---
-  /** The engine the app asked for (what setEngine compares against). */
+  /** The engine and theme the app asked for (what setEngine compares against). */
   let chosen: EngineInfo = opts.engine
-  /** The engine that is mounted or being mounted, and whether it is the fallback. */
+  let chosenThemeId = resolveThemeId(opts.engine, opts.themeId)
+  /** The engine and theme that are mounted or being mounted, and whether it is the fallback. */
   let mountedInfo: EngineInfo | null = null
+  let mountedThemeId = ''
   let mountedIsFallback = false
   /** Receives calls; null while loading, after context loss, or after a failure. */
   let engine: RenderEngine | null = null
@@ -105,7 +103,7 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
   /** The chosen engine failed to load, start or draw: use the fallback once, else give up. */
   function fail(info: EngineInfo): void {
     if (info.id !== fallback.id) {
-      void mount(fallback, true)
+      void mount(fallback, fallback.defaultThemeId, true)
     } else {
       generation++ // anything still being created or loaded is now stale
       disposeInstance()
@@ -120,7 +118,7 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
     if (mountedInfo) fail(mountedInfo)
   }
 
-  async function mount(info: EngineInfo, isFallback: boolean): Promise<void> {
+  async function mount(info: EngineInfo, themeId: string, isFallback: boolean): Promise<void> {
     const gen = ++generation
     disposeInstance()
     mountedInfo = null
@@ -134,9 +132,11 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
       const module = await info.load()
       if (gen !== generation) return // superseded while loading: nothing was created
       mountedInfo = info
+      mountedThemeId = themeId
       mountedIsFallback = isFallback
       created = module.createEngine({
         container,
+        themeId,
         onStatus: (s) => {
           if (s === 'context-lost' && gen === generation) lostDuringCreate = true
           onEngineStatus(gen, s)
@@ -161,7 +161,7 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
       created.setWorld(world)
       if (path && chunkWin && world) {
         // full replay: a swap or a restore must not leave gaps
-        for (const index of chunkWin.live) created.addChunk(theme.buildLayout(path, index, seed))
+        for (const index of chunkWin.live) created.addChunk(index)
       }
     } catch {
       fail(info)
@@ -179,7 +179,7 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
       engine = null
       setStatus('context-lost')
     } else if (s === 'context-restored') {
-      void mount(mountedInfo, mountedIsFallback)
+      void mount(mountedInfo, mountedThemeId, mountedIsFallback)
     } else {
       fail(mountedInfo)
     }
@@ -215,7 +215,7 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
     if (!engine) return
     try {
       for (const index of step.remove) engine.removeChunk(index)
-      for (const index of step.add) engine.addChunk(theme.buildLayout(path, index, seed))
+      for (const index of step.add) engine.addChunk(index)
     } catch {
       // the window is the truth: the replacement engine gets a full replay from it
       engineFailed()
@@ -325,7 +325,7 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
   }
 
   loop.start()
-  void mount(chosen, false)
+  void mount(chosen, chosenThemeId, false)
 
   return {
     setRoute(next) {
@@ -335,8 +335,7 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
       latest = { snapshot: source.getSnapshot(), atMs: now() }
       if (!next) return
       path = buildRoadPath(roadSourceFromRoute(next))
-      seed = routeSeed(next)
-      world = { path, seed, look }
+      world = { path, seed: routeSeed(next) }
       chunkWin = new ChunkWindow(path.lengthM)
       motion = new RiderMotion(path.lengthM)
       motion.reset(0)
@@ -350,17 +349,19 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
       }
       stepWindow(0, Infinity) // the first fill is unlimited
     },
-    setEngine(next) {
-      if (disposed || next.id === chosen.id) return
+    setEngine(next, themeId) {
+      const nextThemeId = resolveThemeId(next, themeId)
+      if (disposed || (next.id === chosen.id && nextThemeId === chosenThemeId)) return
       chosen = next
-      if (engine && mountedInfo && mountedInfo.id === next.id) {
+      chosenThemeId = nextThemeId
+      if (engine && mountedInfo && mountedInfo.id === next.id && mountedThemeId === nextThemeId) {
         // already running (as the fallback): no remount, it is simply the chosen engine now
         mountedInfo = next
         mountedIsFallback = false
         onEngine?.(next.id, false)
         return
       }
-      void mount(next, false)
+      void mount(next, nextThemeId, false)
     },
     dispose() {
       if (disposed) return

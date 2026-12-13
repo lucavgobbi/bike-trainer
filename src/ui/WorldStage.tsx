@@ -44,6 +44,9 @@ export default function WorldStage({ children }: { children: ReactNode }) {
   const routeRef = useRef(route)
   const graphicsEngine = useSettingsStore((s) => s.graphicsEngine)
   const engineIdRef = useRef(graphicsEngine)
+  // the remembered theme of the engine that will actually run (an unknown engine id resolves to the default engine)
+  const themeId = useSettingsStore((s) => s.graphicsThemes[resolveEngine(s.graphicsEngine).id])
+  const themeIdRef = useRef(themeId)
 
   // Wait for the saved Graphics choice: creating the core first would start the default and then switch.
   const hydrated = useSettingsStore((s) => s.hydrated)
@@ -74,6 +77,7 @@ export default function WorldStage({ children }: { children: ReactNode }) {
           container,
           source: createStoreSource(),
           engine: resolveEngine(engineIdRef.current),
+          themeId: themeIdRef.current,
           fallback: resolveEngine(FALLBACK_ENGINE_ID),
           onStatus,
           onEngine: (runningId, fellBack) => {
@@ -103,8 +107,9 @@ export default function WorldStage({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     engineIdRef.current = graphicsEngine
-    viewRef.current?.setEngine(resolveEngine(graphicsEngine))
-  }, [graphicsEngine])
+    themeIdRef.current = themeId
+    viewRef.current?.setEngine(resolveEngine(graphicsEngine), themeId)
+  }, [graphicsEngine, themeId])
 
   useEffect(() => {
     routeRef.current = route

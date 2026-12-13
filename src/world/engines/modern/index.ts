@@ -4,13 +4,12 @@ import {
 } from 'three'
 import type { EngineCreateOptions, RenderEngine, WorldDescription } from '../../engine'
 import type { FrameState } from '../../frameState'
-import type { ChunkLayout } from '../../layout'
 import { buildChunkObject, disposeChunkObject } from './chunkObject'
 import { createLighting, type Lighting } from './lighting'
 import { ModernMaterials } from './materials'
-import { MODERN_COLORS } from './palette'
 import { ModernRider } from './rider'
 import { createSky, type Sky } from './sky'
+import { DEFAULT_MODERN_THEME, MODERN_THEMES } from './themes'
 import { createTextures, defaultMakeCanvas, type MakeCanvas, type ModernTextures } from './textures'
 
 export interface RendererLike {
@@ -72,7 +71,8 @@ function buildEngine(opts: ModernOptions, renderer: RendererLike, made: Made): R
   renderer.toneMapping = NoToneMapping
 
   const scene = new Scene()
-  scene.background = new Color(MODERN_COLORS.skyHorizon)
+  const theme = MODERN_THEMES[opts.themeId] ?? DEFAULT_MODERN_THEME
+  scene.background = new Color(theme.sky.horizon)
   const camera = new PerspectiveCamera(60, 1, 0.5, 700)
 
   const textures = (made.textures = createTextures(
@@ -80,8 +80,8 @@ function buildEngine(opts: ModernOptions, renderer: RendererLike, made: Made): R
     opts.makeCanvas ?? defaultMakeCanvas,
     Math.min(8, renderer.capabilities.getMaxAnisotropy()),
   ))
-  const materials = (made.materials = new ModernMaterials(textures))
-  const sky = (made.sky = createSky())
+  const materials = (made.materials = new ModernMaterials(textures, theme))
+  const sky = (made.sky = createSky(theme.sky))
   scene.add(sky.mesh)
   const lighting = (made.lighting = createLighting(scene))
   const rider = (made.rider = new ModernRider(materials))
@@ -115,22 +115,22 @@ function buildEngine(opts: ModernOptions, renderer: RendererLike, made: Made): R
     setWorld(next) {
       removeAllChunks()
       world = next
-      scene.fog = next ? new Fog(MODERN_COLORS.skyHorizon, next.look.fogNear, next.look.fogFar) : null
+      scene.fog = next ? new Fog(theme.sky.horizon, theme.fogNear, theme.fogFar) : null
     },
-    addChunk(layout: ChunkLayout) {
-      if (!world || chunks.has(layout.index)) return
-      const group = buildChunkObject(world.path, layout, materials, world.seed)
-      group.name = `chunk-${layout.index}`
+    addChunk(index: number) {
+      if (!world || chunks.has(index)) return
+      const layout = theme.buildLayout(world.path, index, world.seed)
+      const group = buildChunkObject(theme.buildScenery(world.path, layout, world.seed), materials)
+      group.name = `chunk-${index}`
       scene.add(group)
-      chunks.set(layout.index, group)
+      chunks.set(index, group)
     },
     removeChunk,
     render(frame: Readonly<FrameState>) {
       const r = frame.rider
       rider.object.visible = r.visible
       if (r.visible) rider.update(r)
-      materials.water.uniforms.timeS.value = frame.timeS
-      materials.bobTime.value = frame.timeS
+      materials.update(frame.timeS)
       const c = frame.camera
       if (camera.fov !== c.fovDeg) {
         camera.fov = c.fovDeg

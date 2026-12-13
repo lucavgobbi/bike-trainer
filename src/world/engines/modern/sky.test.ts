@@ -1,11 +1,12 @@
 import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { SUN_OFFSET } from './lighting'
+import { WATERFRONT_SKY } from './themes/waterfront'
 import { createSky, SKY_RADIUS_M, SUN_DISC_DIR } from './sky'
 
 describe('sky', () => {
   it('has a dome and three layers inside it that follow the camera', () => {
-    const sky = createSky()
+    const sky = createSky(WATERFRONT_SKY)
     expect(sky.layers.length).toBeGreaterThanOrEqual(2)
     for (const l of sky.layers) expect(l.radiusM).toBeLessThan(SKY_RADIUS_M)
     expect(new Set(sky.layers.map((l) => l.rate)).size).toBe(sky.layers.length) // different rates
@@ -17,7 +18,7 @@ describe('sky', () => {
   })
 
   it('layers slide at their own rates with the distance ridden, never move closer, and follow() allocates no vectors', () => {
-    const sky = createSky()
+    const sky = createSky(WATERFRONT_SKY)
     sky.follow(0, 0, 0, 0)
     const before = sky.layers.map((l) => l.mesh.rotation.y)
     for (let i = 1; i <= 100; i++) sky.follow(i * 10, 0, 0, i)
@@ -34,7 +35,7 @@ describe('sky', () => {
   })
 
   it('a teleport (route change) does not spin the layers', () => {
-    const sky = createSky()
+    const sky = createSky(WATERFRONT_SKY)
     sky.follow(0, 0, 0)
     const a = sky.layers[2].mesh.rotation.y
     sky.follow(50000, 0, 0)
@@ -50,7 +51,7 @@ describe('sky', () => {
   })
 
   it('disposes every geometry and material once', () => {
-    const sky = createSky()
+    const sky = createSky(WATERFRONT_SKY)
     let disposed = 0
     sky.mesh.traverse((o) => {
       const m = o as { geometry?: { addEventListener(e: string, f: () => void): void }; material?: { addEventListener(e: string, f: () => void): void } }

@@ -1,7 +1,7 @@
-import type { MeshArrays } from '../../meshArrays'
-import type { BuildingPlacement } from '../../layout'
-import { mixSeed, mulberry32 } from '../../rng'
-import { FACADE_STYLES } from './textures'
+import type { MeshArrays } from '../../../../meshArrays'
+import type { BuildingPlacement } from '../../../../layout'
+import { mixSeed, mulberry32 } from '../../../../rng'
+import { FACADE_STYLES } from '../../textures'
 
 export interface FacadeVariant {
   /** Wall style: 0 brick, 1 plaster, 2 panels. */

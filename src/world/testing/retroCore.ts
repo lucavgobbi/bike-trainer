@@ -7,6 +7,8 @@ export function retroEngineInfo(createRenderer: () => RendererLike): EngineInfo 
     id: 'retro90s',
     name: '90s games',
     description: 'test',
+    themes: [{ id: 'waterfront', name: 'Waterfront', description: 'test' }],
+    defaultThemeId: 'waterfront',
     load: async () => ({ createEngine: (opts) => createEngine({ ...opts, createRenderer }) }),
   }
 }

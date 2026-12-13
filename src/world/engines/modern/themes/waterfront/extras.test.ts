@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { demoRoutePoints } from '../../../route/demo'
-import { buildRoute } from '../../../route/profile'
-import { ROAD_HALF_WIDTH_M } from '../../meshArrays'
-import { buildRoadPath, roadAt, roadSourceFromRoute } from '../../roadPath'
-import { waterfront } from '../../waterfront'
+import { demoRoutePoints } from '../../../../../route/demo'
+import { buildRoute } from '../../../../../route/profile'
+import { ROAD_HALF_WIDTH_M } from '../../../../meshArrays'
+import { buildRoadPath, roadAt, roadSourceFromRoute } from '../../../../roadPath'
+import { waterfrontLayout } from '../../../../themes/waterfrontLayout'
 import { extrasForChunk, KERB_HEIGHT_M, RAIL_RADIUS_M, RAILING_HEIGHT_M, TREE_CLEARANCE_M } from './extras'
-import { buildStrip, sectionDistances } from '../../meshArrays'
-import { buildRoadPath as buildPath } from '../../roadPath'
-import type { ChunkLayout } from '../../layout'
+import { buildStrip, sectionDistances } from '../../../../meshArrays'
+import { buildRoadPath as buildPath } from '../../../../roadPath'
+import type { ChunkLayout } from '../../../../layout'
 
 const path = buildRoadPath(roadSourceFromRoute(buildRoute('d', demoRoutePoints())))
 const seed = 5
-const promenadeEdge = (layout: ReturnType<typeof waterfront.buildLayout>) => {
+const promenadeEdge = (layout: ReturnType<typeof waterfrontLayout>) => {
   const s = layout.strips.find((x) => x.kind === 'promenade')!
   return Math.max(Math.abs(s.innerM), Math.abs(s.outerM))
 }
-const chunks = [0, 1, 2, 3].map((i) => ({ layout: waterfront.buildLayout(path, i, seed), extras: null as ReturnType<typeof extrasForChunk> | null }))
+const chunks = [0, 1, 2, 3].map((i) => ({ layout: waterfrontLayout(path, i, seed), extras: null as ReturnType<typeof extrasForChunk> | null }))
 for (const c of chunks) c.extras = extrasForChunk(path, c.layout, seed)
 
 describe('extrasForChunk', () => {

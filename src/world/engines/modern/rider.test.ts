@@ -18,12 +18,13 @@ import { createDisposalLedger } from '../../disposalLedger.test-util'
 import { Avatar } from '../retro90s/avatar' // tests may cross engines; the engines themselves may not
 import { ModernMaterials } from './materials'
 import { ModernRider } from './rider'
+import { waterfront } from './themes/waterfront'
 import { recordingCanvas } from './testing'
 import { createTextures } from './textures'
 
 function make() {
   const textures = createTextures(1, recordingCanvas())
-  const materials = new ModernMaterials(textures)
+  const materials = new ModernMaterials(textures, waterfront)
   return { textures, materials, rider: new ModernRider(materials) }
 }
 

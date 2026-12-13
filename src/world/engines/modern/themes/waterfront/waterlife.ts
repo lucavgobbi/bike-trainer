@@ -1,9 +1,9 @@
-import type { ChunkLayout } from '../../layout'
-import { boxMesh, mergeMeshes, type MeshArrays } from '../../meshArrays'
-import { mixSeed, mulberry32 } from '../../rng'
-import type { RoadNode, RoadPath } from '../../roadPath'
-import { hexToLinearRgb } from './palette'
-import { blobMesh, FaceBuilder, toWorld, tubeMesh, type Frame, type V3 } from './shapes'
+import type { ChunkLayout } from '../../../../layout'
+import { boxMesh, mergeMeshes, type MeshArrays } from '../../../../meshArrays'
+import { mixSeed, mulberry32 } from '../../../../rng'
+import type { RoadNode, RoadPath } from '../../../../roadPath'
+import { hexToLinearRgb } from '../../palette'
+import { blobMesh, FaceBuilder, toWorld, tubeMesh, type Frame, type V3 } from '../../shapes'
 import { clampedAt, siteAt, Slots } from './streetscape'
 
 const col = hexToLinearRgb
