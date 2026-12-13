@@ -1,0 +1,314 @@
+import type { Route } from '../route/types'
+import type { RideSnapshot } from '../ride/rideSession'
+import { initChaseCamera, makeChaseCameraStep, stepChaseCamera } from './chaseCamera'
+import { ChunkWindow } from './chunkWindow'
+import type { EngineInfo, EngineStatus, RenderEngine, WorldDescription } from './engine'
+import { createFrameState, type FrameState } from './frameState'
+import { browserLoopEnv, FrameLoop, type LoopEnv } from './frameLoop'
+import { RiderMotion, type Pace } from './motion'
+import { RiderPose, type RiderPoseInput } from './riderPose'
+import { routeSeed } from './rng'
+import { buildRoadPath, roadAt, roadSourceFromRoute, type RoadNode, type RoadPath } from './roadPath'
+import type { Theme, ThemeLook } from './theme'
+import { waterfront } from './waterfront'
+import type { WorldSource } from './worldSource'
+
+export type WorldStatus = 'loading' | 'running' | 'context-lost' | 'error'
+
+export interface WorldCoreOptions {
+  container: HTMLElement
+  source: WorldSource
+  theme?: Theme
+  /** The engine to start with. */
+  engine: EngineInfo
+  /** Used once if `engine` cannot load, start or draw. */
+  fallback: EngineInfo
+  loopEnv?: LoopEnv
+  now?: () => number
+  onStatus?(s: WorldStatus): void
+  /** The engine that is now drawing (null: none), and whether it is the fallback. */
+  onEngine?(runningId: string | null, fellBack: boolean): void
+}
+
+export interface WorldCoreHandle {
+  /** The same route object again is a no-op; null clears the world. */
+  setRoute(route: Route | null): void
+  /** The same engine as the current choice is a no-op. Ride state is never touched. */
+  setEngine(engine: EngineInfo): void
+  /** Idempotent. */
+  dispose(): void
+  readonly stats: { frames: number; liveChunks: number; engineId: string | null }
+}
+
+const MAX_PIXEL_RATIO = 2
+const finiteOr = (v: number, fallback: number) => (Number.isFinite(v) ? v : fallback)
+
+export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
+  const { container, source, fallback, onStatus, onEngine } = opts
+  const theme = opts.theme ?? waterfront
+  const now = opts.now ?? (() => performance.now())
+  const look: ThemeLook = { id: theme.id, palette: theme.palette, fogNear: theme.fogNear, fogFar: theme.fogFar }
+
+  // --- ride state, owned here and untouched by engine swaps ---
+  let route: Route | null = null
+  let path: RoadPath | null = null
+  let seed = 0
+  let world: WorldDescription | null = null
+  let motion: RiderMotion | null = null
+  let chunkWin: ChunkWindow | null = null
+  let cameraReady = false
+  const riderPose = new RiderPose()
+  // reused every frame so the frame path allocates nothing of its own
+  const frameState: FrameState = createFrameState()
+  const cameraStep = makeChaseCameraStep()
+  const node: RoadNode = { distanceM: 0, x: 0, y: 0, z: 0, headingRad: 0, curvature: 0, gradePct: 0 }
+  const pace: Pace = { distanceM: 0, speedMs: 0, atMs: 0 }
+  const poseInput: RiderPoseInput = { gradePct: 0, curvaturePerM: 0, speedMs: 0, cadenceRpm: null, dtS: 0 }
+  let latest: { snapshot: RideSnapshot; atMs: number } = { snapshot: source.getSnapshot(), atMs: now() }
+  let resync = true
+  let frames = 0
+  let disposed = false
+
+  // --- engine state ---
+  /** The engine the app asked for (what setEngine compares against). */
+  let chosen: EngineInfo = opts.engine
+  /** The engine that is mounted or being mounted, and whether it is the fallback. */
+  let mountedInfo: EngineInfo | null = null
+  let mountedIsFallback = false
+  /** Receives calls; null while loading, after context loss, or after a failure. */
+  let engine: RenderEngine | null = null
+  /** The engine instance, even when it is not receiving calls (context lost), so it can be disposed. */
+  let instance: RenderEngine | null = null
+  let generation = 0
+  let widthPx = 1
+  let heightPx = 1
+
+  const setStatus = (s: WorldStatus) => onStatus?.(s)
+  const pixelRatio = () => Math.min(globalThis.devicePixelRatio || 1, MAX_PIXEL_RATIO)
+
+  function disposeInstance(): void {
+    const old = instance
+    instance = null
+    engine = null
+    try {
+      old?.dispose()
+    } catch {
+      // a broken engine must not stop the swap
+    }
+  }
+
+  /** The chosen engine failed to load, start or draw: use the fallback once, else give up. */
+  function fail(info: EngineInfo): void {
+    if (info.id !== fallback.id) {
+      void mount(fallback, true)
+    } else {
+      disposeInstance()
+      mountedInfo = null
+      onEngine?.(null, false)
+      setStatus('error')
+    }
+  }
+
+  async function mount(info: EngineInfo, isFallback: boolean): Promise<void> {
+    const gen = ++generation
+    disposeInstance()
+    mountedInfo = info
+    mountedIsFallback = isFallback
+    setStatus('loading')
+    let created: RenderEngine
+    try {
+      const module = await info.load()
+      if (gen !== generation) return // superseded while loading: nothing was created
+      created = module.createEngine({ container, onStatus: (s) => onEngineStatus(gen, s) })
+    } catch {
+      if (gen === generation) fail(info)
+      return
+    }
+    instance = created
+    try {
+      created.resize(widthPx, heightPx, pixelRatio())
+      created.setWorld(world)
+      if (path && chunkWin && world) {
+        // full replay: a swap or a restore must not leave gaps
+        for (const index of chunkWin.live) created.addChunk(theme.buildLayout(path, index, seed))
+      }
+    } catch {
+      fail(info)
+      return
+    }
+    engine = created
+    onEngine?.(info.id, isFallback)
+    setStatus('running')
+  }
+
+  function onEngineStatus(gen: number, s: EngineStatus): void {
+    if (gen !== generation || disposed || !mountedInfo) return
+    if (s === 'context-lost') {
+      engine = null
+      setStatus('context-lost')
+    } else if (s === 'context-restored') {
+      void mount(mountedInfo, mountedIsFallback)
+    } else {
+      fail(mountedInfo)
+    }
+  }
+
+  // --- size ---
+  const resize = () => {
+    widthPx = Math.max(1, container.clientWidth)
+    heightPx = Math.max(1, container.clientHeight)
+    engine?.resize(widthPx, heightPx, pixelRatio())
+  }
+  resize()
+  let observer: ResizeObserver | null = null
+  if (typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(resize)
+    observer.observe(container)
+  } else {
+    globalThis.addEventListener('resize', resize)
+  }
+
+  const unsubscribe = source.subscribe(() => {
+    latest = { snapshot: source.getSnapshot(), atMs: now() }
+  })
+
+  function stepWindow(distanceM: number, maxAdds: number): void {
+    if (!chunkWin || !path) return
+    const step = chunkWin.step(distanceM, engine ? maxAdds : Infinity) // nothing to deliver to: stay current
+    if (!engine) return
+    for (const index of step.remove) engine.removeChunk(index)
+    for (const index of step.add) engine.addChunk(theme.buildLayout(path, index, seed))
+  }
+
+  function frame(dtS: number): void {
+    // The loop gives the first frame after a (re)start dt 0: jump to the latest snapshot, don't glide.
+    const restart = resync || dtS === 0
+    resync = false
+    const f = frameState
+    f.dtS = dtS
+    f.timeS += dtS
+    f.status = latest.snapshot.status
+    f.rider.visible = path !== null
+    if (path && motion) {
+      const snap = latest.snapshot
+      const riding = snap.status === 'riding'
+      pace.distanceM = finiteOr(snap.distanceM, motion.distanceM)
+      pace.speedMs = riding && Number.isFinite(snap.speedMs) ? Math.max(snap.speedMs, 0) : 0
+      pace.atMs = latest.atMs
+      let d: number
+      let jumped = restart
+      if (restart) {
+        motion.reset(pace.distanceM)
+        d = motion.distanceM
+      } else {
+        d = motion.update(pace, now(), dtS)
+        jumped = motion.justReset
+      }
+      roadAt(path, d, node)
+      poseInput.gradePct = node.gradePct
+      poseInput.curvaturePerM = node.curvature
+      poseInput.speedMs = pace.speedMs
+      poseInput.cadenceRpm = source.getCadenceRpm()
+      poseInput.dtS = dtS
+      riderPose.update(poseInput)
+      if (jumped || !cameraReady) {
+        const init = initChaseCamera(node)
+        cameraStep.state.yawRad = init.yawRad
+        cameraStep.state.baseY = init.baseY
+        cameraReady = true
+      }
+      stepChaseCamera(cameraStep.state, node, dtS, cameraStep)
+      const r = f.rider
+      r.x = node.x
+      r.y = node.y
+      r.z = node.z
+      r.headingRad = node.headingRad
+      r.pitchRad = riderPose.pitchRad
+      r.leanRad = riderPose.leanRad
+      r.crankRad = riderPose.crankRad
+      r.wheelRad = riderPose.wheelRad
+      r.speedMs = pace.speedMs
+      r.gradePct = node.gradePct
+      r.curvaturePerM = node.curvature
+      const { position, lookAt } = cameraStep.view
+      const c = f.camera
+      c.x = position.x
+      c.y = position.y
+      c.z = position.z
+      c.lookX = lookAt.x
+      c.lookY = lookAt.y
+      c.lookZ = lookAt.z
+      stepWindow(d, 1) // one chunk per frame, even after a jump; only setRoute's first fill is unlimited
+    }
+    frames++
+    if (engine) {
+      try {
+        engine.render(f)
+      } catch {
+        if (mountedInfo) fail(mountedInfo)
+      }
+    }
+  }
+
+  const loop = new FrameLoop((dtS) => {
+    try {
+      frame(dtS)
+    } catch {
+      loop.stop()
+      setStatus('error')
+    }
+  }, opts.loopEnv ?? browserLoopEnv)
+
+  function clearRoute(): void {
+    engine?.setWorld(null)
+    chunkWin?.clear()
+    chunkWin = null
+    path = null
+    world = null
+    motion = null
+    cameraReady = false
+    frameState.rider.visible = false
+  }
+
+  loop.start()
+  void mount(chosen, false)
+
+  return {
+    setRoute(next) {
+      if (disposed || next === route) return
+      route = next
+      clearRoute()
+      latest = { snapshot: source.getSnapshot(), atMs: now() }
+      if (!next) return
+      path = buildRoadPath(roadSourceFromRoute(next))
+      seed = routeSeed(next)
+      world = { path, seed, look }
+      chunkWin = new ChunkWindow(path.lengthM)
+      motion = new RiderMotion(path.lengthM)
+      motion.reset(0)
+      riderPose.reset()
+      cameraReady = false
+      resync = true
+      engine?.setWorld(world)
+      stepWindow(0, Infinity) // the first fill is unlimited
+    },
+    setEngine(next) {
+      if (disposed || next.id === chosen.id) return
+      chosen = next
+      void mount(next, false)
+    },
+    dispose() {
+      if (disposed) return
+      disposed = true
+      generation++
+      loop.dispose()
+      unsubscribe()
+      if (observer) observer.disconnect()
+      else globalThis.removeEventListener('resize', resize)
+      disposeInstance()
+    },
+    get stats() {
+      return { frames, liveChunks: chunkWin ? chunkWin.live.size : 0, engineId: engine && mountedInfo ? mountedInfo.id : null }
+    },
+  }
+}

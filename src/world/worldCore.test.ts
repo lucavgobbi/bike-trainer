@@ -1,0 +1,499 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { IDLE_SNAPSHOT } from '../ride/rideStore'
+import type { RideSnapshot } from '../ride/rideSession'
+import { demoRoutePoints } from '../route/demo'
+import { buildRoute } from '../route/profile'
+import { initChaseCamera, makeChaseCameraStep, stepChaseCamera } from './chaseCamera'
+import { buildRoadPath, roadAt, roadSourceFromRoute } from './roadPath'
+import { routeSeed } from './rng'
+import { fakeEngineInfo, type FakeEngineInfo } from './testing/fakeEngine'
+import { manualLoopEnv } from './testing/parityScenario'
+import { createWorldCore, type WorldCoreHandle, type WorldStatus } from './worldCore'
+import type { WorldSource } from './worldSource'
+
+const demo = buildRoute('d', demoRoutePoints())
+const other = buildRoute('o', demoRoutePoints().reverse())
+const FRAME_MS = 1000 / 60
+
+const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+const withoutResize = (log: string[]) => log.filter((l) => l !== 'resize')
+
+interface Harness {
+  core: WorldCoreHandle
+  container: HTMLElement
+  statuses: WorldStatus[]
+  engines: [string | null, boolean][]
+  push(s: Partial<RideSnapshot>): void
+  frames(n: number): void
+  readonly t: number
+}
+
+function setup(engine: FakeEngineInfo, fallback: FakeEngineInfo = fakeEngineInfo('fallback'), initial: Partial<RideSnapshot> = {}): Harness {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  const env = manualLoopEnv()
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  let snapshot: RideSnapshot = { ...IDLE_SNAPSHOT, status: 'riding', speedMs: 10, ...initial }
+  let listener: (() => void) | null = null as (() => void) | null
+  const source: WorldSource = {
+    getSnapshot: () => snapshot,
+    subscribe: (cb) => {
+      listener = cb
+      return () => {
+        listener = null
+      }
+    },
+    getCadenceRpm: () => 90,
+  }
+  let t = 0
+  const statuses: WorldStatus[] = []
+  const engines: [string | null, boolean][] = []
+  const core = createWorldCore({
+    container, source, engine, fallback, loopEnv: env, now: () => t,
+    onStatus: (s) => statuses.push(s),
+    onEngine: (id, fellBack) => engines.push([id, fellBack]),
+  })
+  return {
+    core, container, statuses, engines,
+    push(s) {
+      snapshot = { ...snapshot, ...s }
+      listener?.()
+    },
+    frames(n) {
+      for (let i = 0; i < n; i++) {
+        t += FRAME_MS
+        env.fire(t)
+      }
+    },
+    get t() {
+      return t
+    },
+  }
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('mounting', () => {
+  it('mounts the engine and fills the first window', async () => {
+    const a = fakeEngineInfo('a')
+    const h = setup(a)
+    h.core.setRoute(demo)
+    await flush()
+    h.frames(2)
+    expect(withoutResize(a.log).slice(0, 6)).toEqual(['create', `setWorld:${routeSeed(demo)}`, 'add:0', 'add:1', 'add:2', 'add:3'])
+    expect(a.log.filter((l) => l === 'render')).toHaveLength(2)
+    expect(h.statuses).toEqual(['loading', 'running'])
+    expect(h.engines).toEqual([['a', false]])
+    expect(h.container.querySelectorAll('canvas')).toHaveLength(1)
+  })
+
+  it('builds the first window at setRoute when the engine is already running', async () => {
+    const a = fakeEngineInfo('a')
+    const h = setup(a)
+    await flush()
+    h.core.setRoute(demo)
+    expect(withoutResize(a.log).slice(-5)).toEqual([`setWorld:${routeSeed(demo)}`, 'add:0', 'add:1', 'add:2', 'add:3'])
+  })
+
+  it('hands the engine the same frame object every frame and never an actor', async () => {
+    const a = fakeEngineInfo('a')
+    const h = setup(a)
+    h.core.setRoute(demo)
+    await flush()
+    h.frames(1)
+    const first = a.engines[0].lastFrameRef
+    h.frames(5)
+    expect(a.engines[0].lastFrameRef).toBe(first)
+    expect(first!.actors).toEqual([])
+    expect(first!.camera.fovDeg).toBe(60)
+  })
+
+  it('adds at most one chunk per frame while riding', async () => {
+    const a = fakeEngineInfo('a')
+    const h = setup(a)
+    h.core.setRoute(demo)
+    await flush()
+    h.frames(2)
+    a.log.length = 0
+    h.push({ distanceM: 2500 }) // a jump
+    h.frames(10)
+    let addsSinceRender = 0
+    let maxAdds = 0
+    let total = 0
+    for (const entry of a.log) {
+      if (entry.startsWith('add:')) {
+        addsSinceRender++
+        total++
+      }
+      if (entry === 'render') {
+        maxAdds = Math.max(maxAdds, addsSinceRender)
+        addsSinceRender = 0
+      }
+    }
+    expect(total).toBeGreaterThan(3)
+    expect(maxAdds).toBe(1)
+  })
+
+  it('replays every live chunk on swap', async () => {
+    const a = fakeEngineInfo('a')
+    const b = fakeEngineInfo('b')
+    const h = setup(a)
+    h.core.setRoute(demo)
+    await flush()
+    h.push({ distanceM: 900 })
+    h.frames(30)
+    const live = h.core.stats.liveChunks
+    expect(live).toBeGreaterThan(3)
+    h.core.setEngine(b)
+    await flush()
+    const adds = b.log.filter((l) => l.startsWith('add:'))
+    expect(adds).toHaveLength(live)
+    expect(withoutResize(b.log).slice(0, 2)).toEqual(['create', `setWorld:${routeSeed(demo)}`])
+    expect(h.engines[h.engines.length - 1]).toEqual(['b', false])
+    expect(a.liveEngines()).toHaveLength(0)
+  })
+})
+
+describe('swapping engines', () => {
+  /** Rides 300 frames, optionally swaps, then rides one more; returns the last frame of the new run. */
+  async function ride(swap: boolean) {
+    const a = fakeEngineInfo('a')
+    const b = fakeEngineInfo('b')
+    const h = setup(a)
+    h.core.setRoute(demo)
+    await flush()
+    for (let i = 0; i < 300; i++) {
+      h.push({ distanceM: (10 * (i + 1)) / 60 })
+      h.frames(1)
+    }
+    if (swap) {
+      h.core.setEngine(b)
+      await flush()
+    }
+    h.push({ distanceM: (10 * 301) / 60 })
+    h.frames(1)
+    return { frame: (swap ? b : a).engines[0].lastFrame!, firstOfNew: swap ? b.engines[0].firstFrame! : null, b }
+  }
+
+  it('swap keeps motion and camera', async () => {
+    const plain = await ride(false)
+    const swapped = await ride(true)
+    expect(swapped.frame.rider.z).toBeLessThan(-40) // rode on, did not restart
+    expect(swapped.firstOfNew).toBe(swapped.frame)
+    for (const k of ['x', 'y', 'z', 'headingRad', 'pitchRad', 'leanRad', 'crankRad', 'wheelRad', 'speedMs'] as const) {
+      expect(swapped.frame.rider[k]).toBeCloseTo(plain.frame.rider[k], 6)
+    }
+    for (const k of ['x', 'y', 'z', 'lookX', 'lookY', 'lookZ'] as const) {
+      expect(swapped.frame.camera[k]).toBeCloseTo(plain.frame.camera[k], 6)
+    }
+    expect(swapped.frame.timeS).toBeCloseTo(plain.frame.timeS, 9)
+  })
+
+  it('keeps riding while the new engine loads', async () => {
+    const a = fakeEngineInfo('a')
+    const b = fakeEngineInfo('b', { loadDelay: true })
+    const h = setup(a)
+    h.core.setRoute(demo)
+    await flush()
+    h.core.setEngine(b)
+    h.push({ distanceM: 100 })
+    h.frames(30)
+    expect(a.liveEngines()).toHaveLength(0)
+    expect(h.statuses[h.statuses.length - 1]).toBe('loading')
+    b.resolveLoad()
+    await flush()
+    h.frames(1)
+    expect(b.engines[0].lastFrame!.rider.z).toBeLessThan(-90)
+    expect(h.statuses[h.statuses.length - 1]).toBe('running')
+  })
+
+  it('same engine again is a no-op', async () => {
+    const a = fakeEngineInfo('a')
+    const h = setup(a)
+    await flush()
+    h.core.setEngine(a)
+    await flush()
+    expect(a.loads).toBe(1)
+  })
+
+  it('stale loads are disposed', async () => {
+    const start = fakeEngineInfo('start')
+    const a = fakeEngineInfo('a', { loadDelay: true })
+    const b = fakeEngineInfo('b', { loadDelay: true })
+    const h = setup(start)
+    h.core.setRoute(demo)
+    await flush()
+    h.core.setEngine(a)
+    h.core.setEngine(b)
+    a.resolveLoad()
+    await flush()
+    expect(a.engines).toHaveLength(0) // never created
+    b.resolveLoad()
+    await flush()
+    expect(a.engines).toHaveLength(0)
+    expect(b.engines).toHaveLength(1)
+    expect(start.liveEngines()).toHaveLength(0)
+    expect(h.container.querySelectorAll('canvas')).toHaveLength(1)
+    expect(h.engines).toEqual([['start', false], ['b', false]])
+    h.frames(2)
+    expect(b.log.filter((l) => l === 'render')).toHaveLength(2)
+  })
+
+  it('stale loads are disposed when the older one resolves last', async () => {
+    const a = fakeEngineInfo('a', { loadDelay: true })
+    const b = fakeEngineInfo('b', { loadDelay: true })
+    const h = setup(fakeEngineInfo('start'))
+    await flush()
+    h.core.setEngine(a)
+    h.core.setEngine(b)
+    b.resolveLoad()
+    await flush()
+    a.resolveLoad()
+    await flush()
+    expect(a.engines).toHaveLength(0)
+    expect(b.liveEngines()).toHaveLength(1)
+    expect(h.container.querySelectorAll('canvas')).toHaveLength(1)
+  })
+
+  it('late engine gets the current route', async () => {
+    const a = fakeEngineInfo('a', { loadDelay: true })
+    const h = setup(a)
+    h.core.setRoute(demo)
+    h.core.setRoute(other)
+    a.resolveLoad()
+    await flush()
+    const worlds = a.log.filter((l) => l.startsWith('setWorld'))
+    expect(worlds).toEqual([`setWorld:${routeSeed(other)}`])
+    expect(a.log.filter((l) => l.startsWith('add:')).length).toBeGreaterThan(0)
+  })
+
+  it('late engine gets an empty world when the route was cleared', async () => {
+    const a = fakeEngineInfo('a', { loadDelay: true })
+    const h = setup(a)
+    h.core.setRoute(demo)
+    h.core.setRoute(null)
+    a.resolveLoad()
+    await flush()
+    expect(a.log.filter((l) => l.startsWith('setWorld'))).toEqual(['setWorld:null'])
+    expect(a.log.filter((l) => l.startsWith('add:'))).toEqual([])
+  })
+
+  it('route changes reach a running engine in order: clear, set, fill', async () => {
+    const a = fakeEngineInfo('a')
+    const h = setup(a)
+    await flush()
+    h.core.setRoute(demo)
+    h.frames(2)
+    a.log.length = 0
+    h.core.setRoute(demo) // same object: nothing happens
+    expect(a.log).toEqual([])
+    h.core.setRoute(other)
+    expect(a.log).toEqual(['setWorld:null', `setWorld:${routeSeed(other)}`, 'add:0', 'add:1', 'add:2', 'add:3'])
+    h.core.setRoute(null)
+    expect(a.log[a.log.length - 1]).toBe('setWorld:null')
+    h.frames(1)
+    expect(a.engines[0].lastFrame!.rider.visible).toBe(false)
+  })
+})
+
+describe('failures', () => {
+  it('falls back on create failure', async () => {
+    const a = fakeEngineInfo('a', { failCreate: true })
+    const fb = fakeEngineInfo('fallback')
+    const h = setup(a, fb)
+    h.core.setRoute(demo)
+    await flush()
+    h.frames(2)
+    expect(h.engines).toEqual([['fallback', true]])
+    expect(fb.liveEngines()).toHaveLength(1)
+    expect(h.statuses[h.statuses.length - 1]).toBe('running')
+    expect(fb.log.filter((l) => l.startsWith('add:'))).toHaveLength(4)
+  })
+
+  it('falls back on load failure', async () => {
+    const h = setup(fakeEngineInfo('a', { failLoad: true }), fakeEngineInfo('fallback'))
+    await flush()
+    expect(h.engines).toEqual([['fallback', true]])
+  })
+
+  it('falls back on render error', async () => {
+    const a = fakeEngineInfo('a', { failRenderAfter: 3 })
+    const fb = fakeEngineInfo('fallback')
+    const h = setup(a, fb)
+    h.core.setRoute(demo)
+    await flush()
+    h.frames(10)
+    await flush()
+    h.frames(3)
+    expect(h.engines).toEqual([['a', false], ['fallback', true]])
+    expect(a.liveEngines()).toHaveLength(0)
+    expect(fb.log.filter((l) => l === 'render').length).toBeGreaterThan(0)
+    expect(withoutResize(fb.log).slice(0, 2)).toEqual(['create', `setWorld:${routeSeed(demo)}`])
+    expect(h.container.querySelectorAll('canvas')).toHaveLength(1)
+  })
+
+  it('falls back when the engine reports an error', async () => {
+    const a = fakeEngineInfo('a')
+    const fb = fakeEngineInfo('fallback')
+    const h = setup(a, fb)
+    await flush()
+    a.engines[0].emit('error')
+    await flush()
+    expect(h.engines).toEqual([['a', false], ['fallback', true]])
+  })
+
+  it('reports error when fallback fails', async () => {
+    const a = fakeEngineInfo('a', { failCreate: true })
+    const fb = fakeEngineInfo('fallback', { failCreate: true })
+    const h = setup(a, fb)
+    await flush()
+    expect(h.statuses[h.statuses.length - 1]).toBe('error')
+    expect(h.engines).toEqual([[null, false]])
+    expect(h.core.stats.engineId).toBeNull()
+    h.frames(3) // the ride state keeps running without an engine
+  })
+
+  it('falls back at most once', async () => {
+    const a = fakeEngineInfo('a', { failCreate: true })
+    const fb = fakeEngineInfo('fallback', { failRenderAfter: 1 })
+    const h = setup(a, fb)
+    h.core.setRoute(demo)
+    await flush()
+    h.frames(5)
+    await flush()
+    expect(a.loads).toBe(1)
+    expect(fb.loads).toBe(1)
+    expect(h.statuses[h.statuses.length - 1]).toBe('error')
+    expect(fb.liveEngines()).toHaveLength(0)
+  })
+
+  it('a failed choice does not stop the user choosing the fallback engine or another one', async () => {
+    const a = fakeEngineInfo('a', { failCreate: true })
+    const fb = fakeEngineInfo('fallback')
+    const c = fakeEngineInfo('c')
+    const h = setup(a, fb)
+    await flush()
+    h.core.setEngine(c)
+    await flush()
+    expect(h.engines[h.engines.length - 1]).toEqual(['c', false])
+    expect(h.core.stats.engineId).toBe('c')
+  })
+})
+
+describe('context loss', () => {
+  it('context restored recreates the engine', async () => {
+    const a = fakeEngineInfo('a')
+    const h = setup(a)
+    h.core.setRoute(demo)
+    await flush()
+    h.frames(3)
+    a.engines[0].emit('context-lost')
+    expect(h.statuses[h.statuses.length - 1]).toBe('context-lost')
+    const renders = a.log.filter((l) => l === 'render').length
+    h.frames(5)
+    expect(a.log.filter((l) => l === 'render')).toHaveLength(renders)
+    a.engines[0].emit('context-restored')
+    await flush()
+    expect(a.engines).toHaveLength(2)
+    expect(a.engines[0].disposed).toBe(true)
+    expect(h.statuses[h.statuses.length - 1]).toBe('running')
+    h.frames(1)
+    expect(a.log.filter((l) => l === 'render')).toHaveLength(renders + 1)
+    expect(a.log.slice(a.log.lastIndexOf('create')).filter((l) => l.startsWith('add:')).length).toBe(h.core.stats.liveChunks)
+    expect(h.container.querySelectorAll('canvas')).toHaveLength(1)
+  })
+
+  it('keeps the window current while the engine is lost, so the restore has no gaps', async () => {
+    const a = fakeEngineInfo('a')
+    const h = setup(a)
+    h.core.setRoute(demo)
+    await flush()
+    a.engines[0].emit('context-lost')
+    h.push({ distanceM: 1500 })
+    h.frames(3)
+    a.engines[0].emit('context-restored')
+    await flush()
+    const adds = a.log.slice(a.log.lastIndexOf('create')).filter((l) => l.startsWith('add:'))
+    expect(adds.length).toBe(h.core.stats.liveChunks)
+    expect(adds).not.toContain('add:0')
+  })
+
+  it('ignores status from an engine that was already replaced', async () => {
+    const a = fakeEngineInfo('a')
+    const b = fakeEngineInfo('b')
+    const h = setup(a)
+    await flush()
+    h.core.setEngine(b)
+    await flush()
+    a.engines[0].emit('context-lost')
+    a.engines[0].emit('error')
+    expect(h.statuses[h.statuses.length - 1]).toBe('running')
+    expect(h.engines[h.engines.length - 1]).toEqual(['b', false])
+  })
+})
+
+describe('frame state', () => {
+  it('frame state matches M3 maths', async () => {
+    const a = fakeEngineInfo('a')
+    const h = setup(a, undefined, { status: 'riding', speedMs: 0, distanceM: 500 })
+    h.core.setRoute(demo)
+    await flush()
+    const path = buildRoadPath(roadSourceFromRoute(demo))
+    const node = roadAt(path, 500)
+    const cam = makeChaseCameraStep()
+    const init = initChaseCamera(node)
+    cam.state.yawRad = init.yawRad
+    cam.state.baseY = init.baseY
+    for (let i = 0; i < 30; i++) {
+      h.frames(1)
+      stepChaseCamera(cam.state, node, i === 0 ? 0 : FRAME_MS / 1000, cam)
+    }
+    const f = a.engines[0].lastFrame!
+    expect(f.rider).toMatchObject({ visible: true, x: node.x, y: node.y, z: node.z, headingRad: node.headingRad, gradePct: node.gradePct })
+    expect(f.camera.x).toBeCloseTo(cam.view.position.x, 9)
+    expect(f.camera.y).toBeCloseTo(cam.view.position.y, 9)
+    expect(f.camera.z).toBeCloseTo(cam.view.position.z, 9)
+    expect(f.camera.lookX).toBeCloseTo(cam.view.lookAt.x, 9)
+    expect(f.camera.lookY).toBeCloseTo(cam.view.lookAt.y, 9)
+    expect(f.camera.lookZ).toBeCloseTo(cam.view.lookAt.z, 9)
+    expect(f.status).toBe('riding')
+    expect(f.timeS).toBeCloseTo((29 * FRAME_MS) / 1000, 9)
+  })
+
+  it('shows no rider without a route and still renders', async () => {
+    const a = fakeEngineInfo('a')
+    const h = setup(a)
+    await flush()
+    h.frames(2)
+    expect(a.engines[0].lastFrame!.rider.visible).toBe(false)
+  })
+})
+
+describe('dispose', () => {
+  it('dispose is idempotent and disposes the engine once', async () => {
+    const a = fakeEngineInfo('a')
+    const h = setup(a)
+    h.core.setRoute(demo)
+    await flush()
+    h.core.dispose()
+    h.core.dispose()
+    expect(a.log.filter((l) => l === 'dispose')).toHaveLength(1)
+    expect(h.container.querySelectorAll('canvas')).toHaveLength(0)
+    const n = a.log.length
+    h.frames(3)
+    h.core.setRoute(other)
+    h.core.setEngine(fakeEngineInfo('x'))
+    await flush()
+    expect(a.log).toHaveLength(n)
+  })
+
+  it('disposing while an engine loads never creates it', async () => {
+    const a = fakeEngineInfo('a', { loadDelay: true })
+    const h = setup(a)
+    h.core.dispose()
+    a.resolveLoad()
+    await flush()
+    expect(a.engines).toHaveLength(0)
+    expect(h.container.querySelectorAll('canvas')).toHaveLength(0)
+  })
+})

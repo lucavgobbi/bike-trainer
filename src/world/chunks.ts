@@ -17,13 +17,17 @@ export interface ChunkWindow {
   rider: number
 }
 
-export function wantedChunks(distanceM: number, lengthM: number): ChunkWindow {
+/** With `out`, the result is written into it and nothing is allocated. */
+export function wantedChunks(distanceM: number, lengthM: number, out: ChunkWindow = { first: 0, last: 0, rider: 0 }): ChunkWindow {
   const d = Number.isFinite(distanceM) ? Math.min(Math.max(distanceM, 0), lengthM) : 0
   const lastIndex = chunkCount(lengthM) - 1
   const last = Math.min(lastIndex, Math.floor(Math.min(lengthM, d + AHEAD_M) / CHUNK_M))
   const first = Math.min(last, Math.floor(Math.max(0, d - BEHIND_M) / CHUNK_M))
   const rider = Math.min(lastIndex, Math.floor(d / CHUNK_M))
-  return { first, last, rider }
+  out.first = first
+  out.last = last
+  out.rider = rider
+  return out
 }
 
 /** Build the missing wanted chunks (nearest the rider first); dispose only chunks well outside the window, so a boundary doesn't thrash. */
