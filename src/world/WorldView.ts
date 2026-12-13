@@ -9,6 +9,7 @@ import { browserLoopEnv, FrameLoop, type LoopEnv } from './frameLoop'
 import { RiderMotion, type Pace } from './motion'
 import { routeSeed } from './rng'
 import { buildRoadPath, roadAt, roadSourceFromRoute, type RoadNode, type RoadPath } from './roadPath'
+import { RETRO_MATERIALS } from './engines/retro90s/chunkMeshes'
 import type { Theme } from './theme'
 import { waterfront } from './waterfront'
 import { WorldMaterials } from './worldMaterials'
@@ -56,15 +57,15 @@ export function createWorldView(opts: WorldViewOptions): WorldViewHandle {
   const renderer = (opts.createRenderer ?? defaultRenderer)() // throws if there is no context: the UI shows the fallback
 
   const scene = new Scene()
-  scene.background = new Color(theme.skyColor)
-  scene.fog = new Fog(theme.fogColor, theme.fogNear, theme.fogFar)
+  scene.background = new Color(theme.palette.sky)
+  scene.fog = new Fog(theme.palette.fog, theme.fogNear, theme.fogFar)
   scene.add(new HemisphereLight(0xffffff, 0x6f8f5e, 1.1))
   const sun = new DirectionalLight(0xffffff, 1.4)
   sun.position.set(-60, 120, 40)
   scene.add(sun)
   const camera = new PerspectiveCamera(60, 1, 0.5, 700)
 
-  const materials = new WorldMaterials(theme)
+  const materials = new WorldMaterials(RETRO_MATERIALS)
   const avatar = new Avatar()
   avatar.object.visible = false
   scene.add(avatar.object)

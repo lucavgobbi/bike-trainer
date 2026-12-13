@@ -1,11 +1,13 @@
 import { Group, Mesh, MeshLambertMaterial } from 'three'
 import { describe, expect, it } from 'vitest'
-import { wantedChunks } from './chunks'
+import { chunkRange, wantedChunks } from './chunks'
 import { buildChunkObject, ChunkStreamer } from './chunkStreamer'
 import { createDisposalLedger } from './disposalLedger.test-util'
+import type { MaterialSpec } from './engines/retro90s/chunkMeshes'
 import { EMPTY_MESH, type MeshArrays } from './meshArrays'
 import { buildRoadPath, type RoadPath } from './roadPath'
 import type { Theme } from './theme'
+import { RETRO_MATERIALS } from './engines/retro90s/chunkMeshes'
 import { WorldMaterials } from './worldMaterials'
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i)
@@ -21,25 +23,32 @@ const tri: MeshArrays = {
   indices: new Uint32Array([0, 1, 2]),
 }
 const ranges: number[][] = []
+const stubSpecs: Record<string, MaterialSpec> = {
+  a: { color: 0xffffff, vertexColors: true },
+  b: { color: 0x123456, polygonOffset: { factor: -1, units: -1 } },
+}
+// two strips become two non-empty layers (road, ground); everything else is empty and skipped
 const stubTheme: Theme = {
   id: 'stub',
-  skyColor: 0,
-  fogColor: 0,
+  palette: { sky: 0, fog: 0, water: 0, ground: 0, promenade: 0, road: 0, markings: 0, buildings: [0] },
   fogNear: 1,
   fogFar: 2,
-  materials: { a: { color: 0xffffff, vertexColors: true }, b: { color: 0x123456, polygonOffset: { factor: -1, units: -1 } } },
-  buildChunk(path, index) {
+  buildLayout(path, index) {
     ranges.push([index, path.lengthM])
-    return [
-      { key: 'a', mesh: tri },
-      { key: 'b', mesh: tri },
-    ]
+    const { from, to } = chunkRange(index, path.lengthM)
+    return {
+      index, fromM: from, toM: to, dashes: false, buildings: [], waterSide: 1,
+      strips: [
+        { kind: 'road', innerM: -3.5, outerM: 3.5, dyM: 0 },
+        { kind: 'ground', innerM: 3.5, outerM: 20, dyM: 0 },
+      ],
+    }
   },
 }
 
 function setup(lengthM = 4000) {
   const parent = new Group()
-  const materials = new WorldMaterials(stubTheme)
+  const materials = new WorldMaterials(RETRO_MATERIALS)
   const streamer = new ChunkStreamer(parent, straight(lengthM), stubTheme, 1, materials)
   const ledger = createDisposalLedger()
   const update = (d: number, max?: number) => {
@@ -138,7 +147,7 @@ describe('ChunkStreamer', () => {
 
 describe('WorldMaterials / buildChunkObject', () => {
   it('copies the specs', () => {
-    const m = new WorldMaterials(stubTheme)
+    const m = new WorldMaterials(stubSpecs)
     const a = m.get('a') as MeshLambertMaterial
     expect(a.color.getHex()).toBe(0xffffff)
     expect(a.vertexColors).toBe(true)
@@ -152,7 +161,7 @@ describe('WorldMaterials / buildChunkObject', () => {
   })
 
   it('skips empty layers and shares materials', () => {
-    const m = new WorldMaterials(stubTheme)
+    const m = new WorldMaterials(stubSpecs)
     const g = buildChunkObject([{ key: 'a', mesh: EMPTY_MESH }, { key: 'b', mesh: tri }], m)
     expect(g.children).toHaveLength(1)
     const mesh = g.children[0] as Mesh

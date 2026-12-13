@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { triangleCount, type MeshArrays } from './meshArrays'
 import { buildRoadPath, type RoadPath } from './roadPath'
-import { hexToLinearRgb, placeBuildings, waterSide, waterfront } from './waterfront'
+import { placeBuildings, waterSide, waterfront } from './waterfront'
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i)
 const straight = (lengthM: number): RoadPath => {
@@ -16,24 +15,7 @@ function close(actual: object, expected: Record<string, number>) {
   for (const [k, v] of Object.entries(expected)) expect((actual as Record<string, number>)[k]).toBeCloseTo(v, 3)
 }
 
-function triNormals(m: MeshArrays) {
-  const p = m.positions
-  const out: number[][] = []
-  for (let t = 0; t < m.indices.length; t += 3) {
-    const [i0, i1, i2] = [m.indices[t] * 3, m.indices[t + 1] * 3, m.indices[t + 2] * 3]
-    const a = [p[i1] - p[i0], p[i1 + 1] - p[i0 + 1], p[i1 + 2] - p[i0 + 2]]
-    const b = [p[i2] - p[i0], p[i2 + 1] - p[i0 + 1], p[i2 + 2] - p[i0 + 2]]
-    out.push([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]])
-  }
-  return out
-}
-
 describe('helpers', () => {
-  it('converts colours', () => {
-    expect(hexToLinearRgb(0xffffff)).toEqual([1, 1, 1])
-    expect(hexToLinearRgb(0xff0000)).toEqual([1, 0, 0])
-    for (const c of hexToLinearRgb(0x808080)) expect(c).toBeCloseTo(0.2159, 4)
-  })
   it('picks the water side from the seed', () => {
     expect(waterSide(12345)).toBe(1)
     expect(waterSide(12346)).toBe(-1)
@@ -83,57 +65,54 @@ describe('placeBuildings fixtures', () => {
   })
 })
 
-describe('waterfront.buildChunk', () => {
+describe('waterfront.buildLayout', () => {
   it('is deterministic and independent of build order', () => {
-    const a = waterfront.buildChunk(straight4000, 3, 12345)
-    waterfront.buildChunk(straight4000, 7, 12345)
-    const b = waterfront.buildChunk(straight4000, 3, 12345)
+    const a = waterfront.buildLayout(straight4000, 3, 12345)
+    waterfront.buildLayout(straight4000, 7, 12345)
+    const b = waterfront.buildLayout(straight4000, 3, 12345)
     expect(b).toEqual(a)
-    const other = waterfront.buildChunk(straight4000, 3, 12346)
-    expect(other[3].mesh.positions).not.toEqual(a[3].mesh.positions)
+    const other = waterfront.buildLayout(straight4000, 3, 12346)
+    expect(other.buildings).not.toEqual(a.buildings)
   })
 
-  it('builds the expected layers for chunk 0', () => {
-    const layers = waterfront.buildChunk(straight4000, 0, 12345)
-    expect(layers.map((l) => l.key)).toEqual(['road', 'ground', 'water', 'buildings', 'markings'])
-    const counts = Object.fromEntries(layers.map((l) => [l.key, l.mesh.positions.length / 3]))
-    expect(counts).toEqual({ road: 42, ground: 84, water: 42, buildings: 216, markings: 92 })
-    let tris = 0
-    for (const { key, mesh } of layers) {
-      tris += triangleCount(mesh)
-      for (const v of mesh.positions) expect(Number.isFinite(v)).toBe(true)
-      for (const i of mesh.indices) expect(i).toBeLessThan(mesh.positions.length / 3)
-      if (['road', 'ground', 'water'].includes(key)) for (const n of triNormals(mesh)) expect(n[1]).toBeGreaterThan(0)
-    }
-    expect(tris).toBeLessThanOrEqual(2000)
-    const buildings = layers[3].mesh.positions
-    for (let i = 0; i < buildings.length; i += 3) expect(buildings[i]).toBeLessThanOrEqual(-10 + 1e-4)
-    const water = layers[2].mesh.positions
-    for (let i = 0; i < water.length; i += 3) {
-      expect(water[i]).toBeGreaterThanOrEqual(10 - 1e-4)
-      expect(water[i + 1]).toBeCloseTo(-2, 6)
+  it('describes chunk 0 as today: road, land ground, promenade, water, dashes, placed buildings', () => {
+    const layout = waterfront.buildLayout(straight4000, 0, 12345)
+    expect(layout).toMatchObject({ index: 0, fromM: 0, toM: 200, dashes: true, waterSide: 1 })
+    expect(layout.strips).toEqual([
+      { kind: 'road', innerM: -3.5, outerM: 3.5, dyM: 0 },
+      { kind: 'ground', innerM: -400, outerM: -3.5, dyM: -0.05 },
+      { kind: 'promenade', innerM: 3.5, outerM: 10, dyM: -0.05 },
+      { kind: 'water', innerM: 10, outerM: 400, dyM: -2 },
+    ])
+    expect(layout.buildings).toEqual(placeBuildings(straight4000, 0, 12345))
+    expect(layout.buildings.length).toBeGreaterThan(0)
+  })
+
+  it('keeps strips off the road and the water on the water side', () => {
+    for (const seed of [12345, 12346]) {
+      const layout = waterfront.buildLayout(straight4000, 2, seed)
+      for (const s of layout.strips) {
+        expect(s.innerM).toBeLessThan(s.outerM)
+        if (s.kind === 'road') continue
+        expect(s.innerM >= 3.5 - 1e-9 || s.outerM <= -3.5 + 1e-9).toBe(true)
+      }
+      const water = layout.strips.find((s) => s.kind === 'water')!
+      const promenade = layout.strips.find((s) => s.kind === 'promenade')!
+      for (const s of [water, promenade]) expect(Math.sign(s.innerM + s.outerM)).toBe(layout.waterSide)
+      for (const b of layout.buildings) expect(b.side).toBe(-layout.waterSide)
     }
   })
 
   it('handles a short last chunk and a path shorter than one chunk', () => {
-    const last = waterfront.buildChunk(straight(3950), 19, 12345)
-    for (const l of last) for (const v of l.mesh.positions) expect(Number.isFinite(v)).toBe(true)
-    expect(last[0].mesh.positions.length).toBeGreaterThan(0)
-    const short = waterfront.buildChunk(straight(100), 0, 12345)
-    const z = Array.from(short[0].mesh.positions).filter((_, i) => i % 3 === 2)
-    expect(Math.min(...z)).toBeCloseTo(-100, 4)
+    const last = waterfront.buildLayout(straight(3950), 19, 12345)
+    expect(last.fromM).toBe(3800)
+    expect(last.toM).toBeCloseTo(3950, 6)
+    const short = waterfront.buildLayout(straight(100), 0, 12345)
+    expect(short.toM).toBeCloseTo(100, 6)
   })
 
-  it('has one material spec per layer', () => {
-    const m = waterfront.materials
-    expect(Object.keys(m).sort()).toEqual(['buildings', 'ground', 'markings', 'road', 'water'])
-    expect(m.buildings.color).toBe(0xffffff)
-    expect(m.buildings.vertexColors).toBe(true)
-    expect(m.ground.polygonOffset?.factor).not.toBe(0)
-    expect(m.ground.polygonOffset?.units).not.toBe(0)
-    expect(m.markings.polygonOffset?.factor).not.toBe(0)
-    expect(m.markings.polygonOffset?.units).not.toBe(0)
-    for (const l of waterfront.buildChunk(straight4000, 0, 1)) expect(m[l.key]).toBeDefined()
+  it('has a palette with a colour for every building index', () => {
     expect(waterfront.id).toBe('waterfront')
+    expect(waterfront.palette.buildings.length).toBeGreaterThanOrEqual(6)
   })
 })

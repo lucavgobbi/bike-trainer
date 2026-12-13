@@ -1,7 +1,8 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, type Object3D } from 'three'
 import { diffChunks, wantedChunks } from './chunks'
 import type { RoadPath } from './roadPath'
-import type { ChunkLayer, Theme } from './theme'
+import { layoutToLayers, type ChunkLayer } from './engines/retro90s/chunkMeshes'
+import type { Theme } from './theme'
 import type { WorldMaterials } from './worldMaterials'
 
 /** One Mesh per non-empty layer, named after the layer key, using the shared materials. */
@@ -58,7 +59,7 @@ export class ChunkStreamer {
     const diff = diffChunks(this.chunks.keys(), wantedChunks(distanceM, this.path.lengthM))
     for (const index of diff.dispose) this.disposeIndex(index)
     for (const index of diff.build.slice(0, Math.max(0, maxBuilds))) {
-      const group = buildChunkObject(this.theme.buildChunk(this.path, index, this.seed), this.materials)
+      const group = buildChunkObject(layoutToLayers(this.path, this.theme.buildLayout(this.path, index, this.seed), this.theme), this.materials)
       group.name = `chunk-${index}`
       this.parent.add(group)
       this.chunks.set(index, group)

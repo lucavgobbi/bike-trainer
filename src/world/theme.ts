@@ -1,25 +1,25 @@
-import type { MeshArrays } from './meshArrays'
+import type { ChunkLayout } from './layout'
 import type { RoadPath } from './roadPath'
 
-/** polygonOffset only when non-zero values are given. */
-export interface MaterialSpec {
-  color: number
-  vertexColors?: boolean
-  polygonOffset?: { factor: number; units: number }
+export interface ThemePalette {
+  sky: number
+  fog: number
+  water: number
+  ground: number
+  promenade: number
+  road: number
+  markings: number
+  buildings: readonly number[]
 }
 
-export interface ChunkLayer {
-  key: string
-  mesh: MeshArrays
-}
-
-export interface Theme {
+/** What an engine needs to know about a theme to draw it. */
+export interface ThemeLook {
   id: string
-  skyColor: number
-  fogColor: number
+  palette: ThemePalette
   fogNear: number
   fogFar: number
-  /** One shared material per layer key. */
-  materials: Record<string, MaterialSpec>
-  buildChunk(path: RoadPath, chunkIndex: number, seed: number): ChunkLayer[]
+}
+
+export interface Theme extends ThemeLook {
+  buildLayout(path: RoadPath, chunkIndex: number, seed: number): ChunkLayout
 }

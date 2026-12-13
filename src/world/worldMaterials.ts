@@ -1,13 +1,13 @@
 import { MeshLambertMaterial, type Material } from 'three'
-import type { Theme } from './theme'
+import type { MaterialSpec } from './engines/retro90s/chunkMeshes'
 
-/** One shared material per theme layer; the owner disposes them once. */
+/** One shared material per layer spec; the owner disposes them once. */
 export class WorldMaterials {
   private readonly materials = new Map<string, MeshLambertMaterial>()
   private disposed = false
 
-  constructor(theme: Theme) {
-    for (const [key, spec] of Object.entries(theme.materials)) {
+  constructor(specs: Record<string, MaterialSpec>) {
+    for (const [key, spec] of Object.entries(specs)) {
       const material = new MeshLambertMaterial({ color: spec.color, vertexColors: spec.vertexColors ?? false })
       const offset = spec.polygonOffset
       if (offset && (offset.factor !== 0 || offset.units !== 0)) {

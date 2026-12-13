@@ -68,25 +68,24 @@ export async function runParityScenario(mount: (opts: ParityMountOptions) => Par
   const container = document.createElement('div')
   document.body.appendChild(container)
   let snapshot: RideSnapshot = { ...IDLE_SNAPSHOT, status: 'riding', speedMs: SPEED_MS }
-  let listener: (() => void) | null = null
+  const listeners = new Set<() => void>()
   const source: WorldSource = {
     getSnapshot: () => snapshot,
     subscribe: (cb) => {
-      listener = cb
-      return () => {
-        listener = null
-      }
+      listeners.add(cb)
+      return () => listeners.delete(cb)
     },
     getCadenceRpm: () => 90,
   }
   let timeMs = 0
-  let last: { scene: Scene; camera: Camera } | null = null
+  const last = { scene: null as Scene | null, camera: null as Camera | null }
   const renderer: ParityRenderer = {
     domElement: document.createElement('canvas'),
     setPixelRatio: () => {},
     setSize: () => {},
     render: (scene, camera) => {
-      last = { scene, camera }
+      last.scene = scene
+      last.camera = camera
     },
     dispose: () => {},
     forceContextLoss: () => {},
@@ -98,12 +97,11 @@ export async function runParityScenario(mount: (opts: ParityMountOptions) => Par
   for (let frame = 1; frame <= PARITY_FRAMES[PARITY_FRAMES.length - 1]; frame++) {
     timeMs += DT_S * 1000
     snapshot = { ...snapshot, distanceM: SPEED_MS * frame * DT_S, elapsedS: frame * DT_S }
-    listener?.()
+    for (const l of listeners) l()
     env.fire(timeMs)
     if (PARITY_FRAMES.includes(frame)) {
-      const l = last as { scene: Scene; camera: Camera } | null
-      if (!l) throw new Error('nothing was rendered')
-      shots.push({ frame, scene: describeScene(l.scene, l.camera) })
+      if (!last.scene || !last.camera) throw new Error('nothing was rendered')
+      shots.push({ frame, scene: describeScene(last.scene, last.camera) })
     }
   }
   world.dispose()
