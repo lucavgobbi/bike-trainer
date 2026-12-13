@@ -6,6 +6,10 @@ describe('registry', () => {
     expect(resolveEngine('nope').id).toBe(DEFAULT_ENGINE_ID)
     expect(resolveEngine('').id).toBe(DEFAULT_ENGINE_ID)
   })
+  it('defaults to modern', () => {
+    expect(DEFAULT_ENGINE_ID).toBe('modern')
+    expect(ENGINES.map((e) => e.id)).toEqual(['modern', 'retro90s'])
+  })
   it('resolves a known id to itself', () => {
     for (const e of ENGINES) expect(resolveEngine(e.id)).toBe(e)
   })

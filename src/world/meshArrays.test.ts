@@ -34,6 +34,52 @@ function triNormals(m: MeshArrays): [number, number, number][] {
 
 const vertex = (m: MeshArrays, i: number) => [m.positions[i * 3], m.positions[i * 3 + 1], m.positions[i * 3 + 2]]
 
+describe('UVs', () => {
+  it('are only present when asked', () => {
+    const path = straightPath(100)
+    expect(buildStrip(path, 0, 50, { innerM: -3, outerM: 3, dyM: 0 }).uvs).toBeUndefined()
+    const box = { cx: 0, cy: 0, cz: 0, sizeAlong: 4, sizeUp: 6, sizeAcross: 2, headingRad: 0, color: [1, 1, 1] as [number, number, number] }
+    expect(boxMesh(box).uvs).toBeUndefined()
+    expect(mergeMeshes([boxMesh(box), boxMesh(box)]).uvs).toBeUndefined()
+  })
+
+  it('strip u rises 0.1 per metre and v follows the lateral offset', () => {
+    const path = straightPath(100)
+    const m = buildStrip(path, 0, 50, { innerM: -3, outerM: 5, dyM: 0, uvs: true })
+    const uvs = m.uvs!
+    expect(uvs.length).toBe((m.positions.length / 3) * 2)
+    const last = m.positions.length / 3 - 1
+    expect(uvs[0]).toBeCloseTo(0)
+    expect(uvs[last * 2]).toBeCloseTo(5, 5)
+    expect(uvs[1]).toBeCloseTo(-0.3, 5)
+    expect(uvs[3]).toBeCloseTo(0.5, 5)
+    for (let i = 2; i < last; i += 2) expect(uvs[i * 2]).toBeGreaterThan(uvs[(i - 2) * 2])
+  })
+
+  it('box u and v are metres along the face width and up the face', () => {
+    const m = boxMesh({ cx: 0, cy: 0, cz: 0, sizeAlong: 4, sizeUp: 6, sizeAcross: 2, headingRad: 0, color: [1, 1, 1], uvs: true })
+    const uvs = m.uvs!
+    expect(uvs.length).toBe(48)
+    // every face spans (width x height) or (along x across): extents in metres are one of these pairs
+    const pairs = new Set<string>()
+    for (let f = 0; f < 6; f++) {
+      const us = [0, 1, 2, 3].map((i) => uvs[(f * 4 + i) * 2])
+      const vs = [0, 1, 2, 3].map((i) => uvs[(f * 4 + i) * 2 + 1])
+      pairs.add(`${Math.max(...us) - Math.min(...us)}x${Math.max(...vs) - Math.min(...vs)}`)
+    }
+    // side faces: width x 6 (up); top/bottom: across x along
+    expect([...pairs].sort()).toEqual(['2x4', '2x6', '4x6'])
+  })
+
+  it('merging keeps UVs aligned and rejects mixed parts', () => {
+    const o = { cx: 0, cy: 0, cz: 0, sizeAlong: 1, sizeUp: 1, sizeAcross: 1, headingRad: 0, color: [1, 1, 1] as [number, number, number] }
+    const a = boxMesh({ ...o, uvs: true })
+    const merged = mergeMeshes([a, a])
+    expect(merged.uvs!.length).toBe(96)
+    expect(() => mergeMeshes([a, boxMesh(o)])).toThrow(/UVs/)
+  })
+})
+
 describe('sectionDistances / clampLateral', () => {
   it('splits a range', () => {
     const d = sectionDistances(0, 200)

@@ -9,6 +9,7 @@ import { IDLE_SNAPSHOT, useRideStore } from '../ride/rideStore'
 import { demoRoutePoints } from '../route/demo'
 import { buildRoute } from '../route/profile'
 import { useRouteSelection } from '../route/selection'
+import { DEFAULT_ENGINE_ID } from '../world/engines/registry'
 import { isWebGlAvailable } from '../world/webgl'
 import { createWorldCore, type WorldStatus } from '../world/worldCore'
 import { HUD_BG, HUD_BG_ALPHA, HUD_MUTED, HUD_TEXT } from './hudTheme'
@@ -174,7 +175,7 @@ describe('WorldStage', () => {
     await select(route)
     render(<WorldStage>{kids()}</WorldStage>)
     await flush()
-    expect(views[0].engine.id).toBe('retro90s')
+    expect(views[0].engine.id).toBe(DEFAULT_ENGINE_ID)
   })
 
   it('changing the setting calls setEngine on the same core and never recreates it', async () => {

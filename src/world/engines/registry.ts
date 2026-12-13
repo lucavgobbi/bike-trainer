@@ -1,11 +1,17 @@
 import type { EngineInfo } from '../engine'
 
-export const DEFAULT_ENGINE_ID = 'retro90s'
+export const DEFAULT_ENGINE_ID = 'modern'
 /** Used when the chosen engine cannot start. */
 export const FALLBACK_ENGINE_ID = 'retro90s'
 
 /** Static and cheap: each engine's code is its own lazy chunk, loaded only by `load()`. */
 export const ENGINES: readonly EngineInfo[] = [
+  {
+    id: 'modern',
+    name: 'Modern',
+    description: 'Clean stylised look with soft shadows, outlines and textures.',
+    load: () => import('./modern/index'),
+  },
   {
     id: 'retro90s',
     name: '90s games',

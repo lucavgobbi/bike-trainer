@@ -1,0 +1,277 @@
+import { Group, Mesh, Scene, type Object3D, type PerspectiveCamera, type Texture } from 'three'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+// Count every Vector3 that code importing 'three' constructs (three's own internals are not counted).
+const counter = vi.hoisted(() => ({ vector3: 0 }))
+vi.mock('three', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('three')>()
+  class CountingVector3 extends actual.Vector3 {
+    constructor(x?: number, y?: number, z?: number) {
+      super(x, y, z)
+      counter.vector3++
+    }
+  }
+  return { ...actual, Vector3: CountingVector3 }
+})
+
+import { IDLE_SNAPSHOT } from '../../../ride/rideStore'
+import type { RideSnapshot } from '../../../ride/rideSession'
+import { demoRoutePoints } from '../../../route/demo'
+import { buildRoute } from '../../../route/profile'
+import { createDisposalLedger } from '../../disposalLedger.test-util'
+import type { EngineInfo } from '../../engine'
+import { manualLoopEnv } from '../../testing/parityScenario'
+import { describeScene } from '../../testing/describeScene'
+import { createWorldCore, type WorldCoreHandle } from '../../worldCore'
+import type { WorldSource } from '../../worldSource'
+import { createEngine } from './index'
+import { SUN_OFFSET } from './lighting'
+import { makeRenderer, recordingCanvas, type FakeRenderer } from './testing'
+
+const demo = buildRoute('d', demoRoutePoints())
+const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+
+interface Harness {
+  core: WorldCoreHandle
+  env: ReturnType<typeof manualLoopEnv>
+  renderers: FakeRenderer[]
+  container: HTMLElement
+  push(s: Partial<RideSnapshot>): void
+  frame(ms: number): void
+  scene(): Scene
+  camera(): PerspectiveCamera
+}
+
+async function setup(): Promise<Harness> {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  const env = manualLoopEnv()
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  let snapshot: RideSnapshot = IDLE_SNAPSHOT
+  let listener: (() => void) | null = null as (() => void) | null
+  const source: WorldSource = {
+    getSnapshot: () => snapshot,
+    subscribe: (cb) => {
+      listener = cb
+      return () => {
+        listener = null
+      }
+    },
+    getCadenceRpm: () => 80,
+  }
+  let t = 0
+  const renderers: FakeRenderer[] = []
+  const info: EngineInfo = {
+    id: 'modern',
+    name: 'Modern',
+    description: 'test',
+    load: async () => ({
+      createEngine: (opts) =>
+        createEngine({
+          ...opts,
+          makeCanvas: recordingCanvas(),
+          createRenderer: () => {
+            const r = makeRenderer()
+            renderers.push(r)
+            return r
+          },
+        }),
+    }),
+  }
+  const core = createWorldCore({ container, source, loopEnv: env, now: () => t, engine: info, fallback: info })
+  await flush()
+  const last = () => renderers[renderers.length - 1].render.mock.calls.at(-1)!
+  return {
+    core, env, renderers, container,
+    scene: () => last()[0] as Scene,
+    camera: () => last()[1] as PerspectiveCamera,
+    push(s) {
+      snapshot = { ...snapshot, ...s }
+      listener?.()
+    },
+    frame(ms) {
+      t += ms
+      env.fire(t)
+    },
+  }
+}
+
+const chunkGroups = (o: Object3D) => o.children.filter((c): c is Group => c instanceof Group && c.name.startsWith('chunk-'))
+let live: Harness | null = null
+const make = async () => (live = await setup())
+afterEach(() => {
+  live?.core.dispose()
+  live = null
+  document.body.innerHTML = ''
+  vi.unstubAllGlobals()
+})
+
+describe('modern engine through the core', () => {
+  it('configures the renderer, the shadow light and draws chunks and a rider', async () => {
+    const h = await make()
+    h.push({ status: 'riding', speedMs: 8, distanceM: 0 })
+    h.core.setRoute(demo)
+    for (let i = 0; i < 3; i++) h.frame(16.667)
+    const r = h.renderers[0]
+    expect(r.shadowMap.enabled).toBe(true)
+    expect(r.shadowMap.type).toBe(2) // PCFSoftShadowMap
+    expect(r.toneMapping).toBe(0) // NoToneMapping
+    const scene = h.scene()
+    expect(chunkGroups(scene)).toHaveLength(4)
+    expect(scene.getObjectByName('rider')!.visible).toBe(true)
+    expect(scene.getObjectByName('sky')).toBeDefined()
+    expect(scene.fog).not.toBeNull()
+    let castingLights = 0
+    scene.traverse((o) => {
+      if ((o as { castShadow?: boolean; isLight?: boolean }).isLight && o.castShadow) castingLights++
+    })
+    expect(castingLights).toBe(1)
+    expect(h.container.contains(r.domElement)).toBe(true)
+  })
+
+  it('shadow camera follows the rider and the sky follows the camera', async () => {
+    const h = await make()
+    h.push({ status: 'riding', speedMs: 10, distanceM: 0 })
+    h.core.setRoute(demo)
+    for (const d of [0, 300, 900]) {
+      h.push({ distanceM: d })
+      for (let i = 0; i < 40; i++) h.frame(100)
+      const scene = h.scene()
+      const rider = scene.getObjectByName('rider')!.position
+      const sun = scene.children.find((c) => (c as { isDirectionalLight?: boolean }).isDirectionalLight) as import('three').DirectionalLight
+      expect(sun.target.position.x).toBeCloseTo(rider.x, 6)
+      expect(sun.target.position.y).toBeCloseTo(rider.y, 6)
+      expect(sun.target.position.z).toBeCloseTo(rider.z, 6)
+      expect(sun.position.x - rider.x).toBeCloseTo(SUN_OFFSET.x, 6)
+      expect(sun.position.z - rider.z).toBeCloseTo(SUN_OFFSET.z, 6)
+      expect(scene.getObjectByName('sky')!.position.distanceTo(h.camera().position)).toBeLessThan(1e-6)
+    }
+  })
+
+  it('at most 7 live chunks of at most 6 meshes on the demo route', async () => {
+    const h = await make()
+    h.push({ status: 'riding', speedMs: 10, distanceM: 0 })
+    h.core.setRoute(demo)
+    let maxLive = 0
+    for (let d = 0; d <= 4000; d += 10) {
+      h.push({ distanceM: d })
+      h.frame(100)
+      maxLive = Math.max(maxLive, h.core.stats.liveChunks)
+      for (const g of chunkGroups(h.scene())) expect(g.children.length).toBeLessThanOrEqual(6)
+    }
+    expect(maxLive).toBeLessThanOrEqual(7)
+    expect(chunkGroups(h.scene()).length).toBe(h.core.stats.liveChunks)
+  })
+
+  it('leaks nothing across a ride, a route change and dispose', async () => {
+    const h = await make()
+    const ledger = createDisposalLedger()
+    const textures = new Set<Texture>()
+    let textureEvents = 0
+    const observe = () => {
+      ledger.observe(h.scene())
+      h.scene().traverse((o) => {
+        const mat = (o as Mesh).material as { map?: Texture | null; gradientMap?: Texture | null } | undefined
+        for (const t of [mat?.map, mat?.gradientMap]) {
+          if (t && !textures.has(t)) {
+            textures.add(t)
+            t.addEventListener('dispose', () => textureEvents++)
+          }
+        }
+      })
+    }
+    h.push({ status: 'riding', speedMs: 10, distanceM: 0 })
+    h.core.setRoute(demo)
+    for (let d = 0; d <= 4000; d += 10) {
+      h.push({ distanceM: d })
+      h.frame(100)
+      observe()
+    }
+    expect(ledger.geometriesDisposed()).toBeGreaterThan(0)
+    expect(textures.size).toBe(5) // four maps and the toon gradient
+    h.core.setRoute(buildRoute('other', demoRoutePoints()))
+    expect(ledger.materialDisposeEvents()).toBe(0)
+    expect(textureEvents).toBe(0)
+    observe()
+    const r = h.renderers[0]
+    h.core.dispose()
+    expect(ledger.undisposedGeometries()).toBe(0)
+    expect(ledger.materialsDisposed()).toBe(ledger.materialsSeen)
+    expect(textureEvents).toBe(textures.size)
+    expect(r.forceContextLoss).toHaveBeenCalledTimes(1)
+    expect(r.dispose).toHaveBeenCalledTimes(1)
+    expect(h.container.contains(r.domElement)).toBe(false)
+  })
+
+  it('same layout gives the same scene description', async () => {
+    const run = async () => {
+      const h = await setup()
+      h.push({ status: 'riding', speedMs: 8, distanceM: 120 })
+      h.core.setRoute(demo)
+      for (let i = 0; i < 5; i++) h.frame(16.667)
+      const d = describeScene(h.scene(), h.camera())
+      h.core.dispose()
+      return d
+    }
+    const a = await run()
+    const b = await run()
+    expect(a.chunks.length).toBe(4)
+    expect(a).toEqual(b)
+  })
+
+  it('constructs no Vector3 per frame after warm-up', async () => {
+    const h = await make()
+    h.push({ status: 'riding', speedMs: 10, distanceM: 0 })
+    h.core.setRoute(demo)
+    for (let i = 0; i < 20; i++) h.frame(16.667)
+    const before = counter.vector3
+    for (let i = 0; i < 100; i++) h.frame(16.667)
+    expect(counter.vector3 - before).toBe(0)
+  })
+})
+
+describe('createEngine', () => {
+  const baseOpts = () => ({ container: document.createElement('div'), onStatus: () => {}, makeCanvas: recordingCanvas() })
+
+  it('throws when there is no renderer, leaving the container empty', () => {
+    const opts = baseOpts()
+    expect(() =>
+      createEngine({ ...opts, createRenderer: () => { throw new Error('no context') } }),
+    ).toThrow('no context')
+    expect(opts.container.children).toHaveLength(0)
+  })
+
+  it('releases the renderer when setup after it throws', () => {
+    const opts = baseOpts()
+    opts.container.appendChild = () => {
+      throw new Error('boom')
+    }
+    const r = makeRenderer()
+    expect(() => createEngine({ ...opts, createRenderer: () => r })).toThrow('boom')
+    expect(r.forceContextLoss).toHaveBeenCalledTimes(1)
+    expect(r.dispose).toHaveBeenCalledTimes(1)
+    expect(r.domElement.isConnected).toBe(false)
+  })
+
+  it('releases the renderer when texture generation throws', () => {
+    const r = makeRenderer()
+    const opts = { ...baseOpts(), makeCanvas: () => ({ width: 1, height: 1, getContext: () => null }) as unknown as HTMLCanvasElement }
+    expect(() => createEngine({ ...opts, createRenderer: () => r })).toThrow(/2D canvas/)
+    expect(r.forceContextLoss).toHaveBeenCalledTimes(1)
+    expect(r.dispose).toHaveBeenCalledTimes(1)
+  })
+
+  it('maps context events to onStatus and dispose is idempotent', () => {
+    const opts = baseOpts()
+    const statuses: string[] = []
+    const r = makeRenderer()
+    const engine = createEngine({ ...opts, onStatus: (s) => statuses.push(s), createRenderer: () => r })
+    r.domElement.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+    r.domElement.dispatchEvent(new Event('webglcontextrestored'))
+    expect(statuses).toEqual(['context-lost', 'context-restored'])
+    engine.dispose()
+    engine.dispose()
+    expect(r.dispose).toHaveBeenCalledTimes(1)
+    expect(opts.container.contains(r.domElement)).toBe(false)
+  })
+})

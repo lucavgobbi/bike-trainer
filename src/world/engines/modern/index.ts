@@ -1,0 +1,160 @@
+import {
+  Color, Fog, Group, NoToneMapping, PCFSoftShadowMap, PerspectiveCamera, Scene, WebGLRenderer,
+  type Camera, type ShadowMapType, type ToneMapping,
+} from 'three'
+import type { EngineCreateOptions, RenderEngine, WorldDescription } from '../../engine'
+import type { FrameState } from '../../frameState'
+import type { ChunkLayout } from '../../layout'
+import { buildChunkObject, disposeChunkObject } from './chunkObject'
+import { createLighting, type Lighting } from './lighting'
+import { ModernMaterials } from './materials'
+import { MODERN_COLORS } from './palette'
+import { createPlaceholderRider, type PlaceholderRider } from './rider'
+import { createSky, type Sky } from './sky'
+import { createTextures, defaultMakeCanvas, type MakeCanvas, type ModernTextures } from './textures'
+
+export interface RendererLike {
+  domElement: HTMLCanvasElement
+  shadowMap: { enabled: boolean; type: ShadowMapType }
+  toneMapping: ToneMapping
+  setPixelRatio(n: number): void
+  setSize(width: number, height: number, updateStyle?: boolean): void
+  render(scene: Scene, camera: Camera): void
+  dispose(): void
+  forceContextLoss?(): void
+}
+
+export interface ModernOptions extends EngineCreateOptions {
+  /** For tests; the default is a WebGLRenderer, which throws when there is no context. */
+  createRenderer?: () => RendererLike
+  /** For tests: jsdom has no 2D canvas context. */
+  makeCanvas?: MakeCanvas
+}
+
+/** The textures are generic surfaces, so one fixed seed keeps them identical across routes. */
+export const TEXTURE_SEED = 20261213
+
+const defaultRenderer = (): RendererLike => new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+
+interface Made {
+  textures?: ModernTextures
+  materials?: ModernMaterials
+  sky?: Sky
+  lighting?: Lighting
+  rider?: PlaceholderRider
+}
+
+/** "Modern": toon shading, a gradient sky, soft shadows and generated textures. */
+export function createEngine(opts: ModernOptions): RenderEngine {
+  const renderer = (opts.createRenderer ?? defaultRenderer)() // throws if there is no context
+  const canvas = renderer.domElement
+  const made: Made = {}
+  try {
+    return buildEngine(opts, renderer, made)
+  } catch (err) {
+    // A leaked context would count against the browser's cap while the core retries with the fallback.
+    made.rider?.dispose()
+    made.lighting?.dispose()
+    made.sky?.dispose()
+    made.materials?.dispose()
+    made.textures?.dispose()
+    renderer.forceContextLoss?.()
+    renderer.dispose()
+    canvas.remove()
+    throw err
+  }
+}
+
+function buildEngine(opts: ModernOptions, renderer: RendererLike, made: Made): RenderEngine {
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = PCFSoftShadowMap
+  renderer.toneMapping = NoToneMapping
+
+  const scene = new Scene()
+  scene.background = new Color(MODERN_COLORS.skyHorizon)
+  const camera = new PerspectiveCamera(60, 1, 0.5, 700)
+
+  const textures = (made.textures = createTextures(TEXTURE_SEED, opts.makeCanvas ?? defaultMakeCanvas))
+  const materials = (made.materials = new ModernMaterials(textures))
+  const sky = (made.sky = createSky())
+  scene.add(sky.mesh)
+  const lighting = (made.lighting = createLighting(scene))
+  const rider = (made.rider = createPlaceholderRider(materials))
+  scene.add(rider.object)
+
+  const canvas = renderer.domElement
+  opts.container.appendChild(canvas)
+  const onLost = (e: Event) => {
+    e.preventDefault()
+    opts.onStatus('context-lost')
+  }
+  const onRestored = () => opts.onStatus('context-restored')
+  canvas.addEventListener('webglcontextlost', onLost)
+  canvas.addEventListener('webglcontextrestored', onRestored)
+
+  let world: WorldDescription | null = null
+  const chunks = new Map<number, Group>()
+  let disposed = false
+
+  function removeChunk(index: number): void {
+    const group = chunks.get(index)
+    if (!group) return
+    disposeChunkObject(group)
+    chunks.delete(index)
+  }
+  function removeAllChunks(): void {
+    for (const index of [...chunks.keys()]) removeChunk(index)
+  }
+
+  return {
+    setWorld(next) {
+      removeAllChunks()
+      world = next
+      if (next) scene.fog = new Fog(MODERN_COLORS.skyHorizon, next.look.fogNear, next.look.fogFar)
+    },
+    addChunk(layout: ChunkLayout) {
+      if (!world || chunks.has(layout.index)) return
+      const group = buildChunkObject(world.path, layout, materials)
+      group.name = `chunk-${layout.index}`
+      scene.add(group)
+      chunks.set(layout.index, group)
+    },
+    removeChunk,
+    render(frame: Readonly<FrameState>) {
+      const r = frame.rider
+      rider.update(r)
+      const c = frame.camera
+      if (camera.fov !== c.fovDeg) {
+        camera.fov = c.fovDeg
+        camera.updateProjectionMatrix()
+      }
+      camera.position.set(c.x, c.y, c.z)
+      camera.lookAt(c.lookX, c.lookY, c.lookZ)
+      sky.follow(c.x, c.y, c.z)
+      if (r.visible) lighting.follow(r.x, r.y, r.z)
+      renderer.render(scene, camera)
+    },
+    resize(widthPx, heightPx, pixelRatio) {
+      renderer.setPixelRatio(pixelRatio)
+      renderer.setSize(widthPx, heightPx, false)
+      camera.aspect = widthPx / heightPx
+      camera.updateProjectionMatrix()
+    },
+    dispose() {
+      if (disposed) return
+      disposed = true
+      canvas.removeEventListener('webglcontextlost', onLost)
+      canvas.removeEventListener('webglcontextrestored', onRestored)
+      removeAllChunks()
+      rider.dispose()
+      lighting.dispose()
+      sky.dispose()
+      scene.remove(sky.mesh)
+      materials.dispose()
+      textures.dispose()
+      renderer.forceContextLoss?.()
+      renderer.dispose()
+      canvas.remove()
+    },
+  }
+}

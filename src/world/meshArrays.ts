@@ -5,6 +5,8 @@ export interface MeshArrays {
   positions: Float32Array
   normals: Float32Array
   colors?: Float32Array
+  /** Only when asked for (see buildStrip / boxMesh). */
+  uvs?: Float32Array
   indices: Uint32Array
 }
 
@@ -17,6 +19,8 @@ export const EMPTY_MESH: MeshArrays = {
 export const ROAD_HALF_WIDTH_M = 3.5
 export const MAX_INNER_FRACTION = 0.8
 export const SECTION_STEP_M = 10
+/** Strip UVs: one texture tile covers this many metres. */
+export const UV_TILE_M = 10
 
 export function sectionDistances(from: number, to: number, maxStepM: number = SECTION_STEP_M): number[] {
   if (!(to > from)) return []
@@ -46,12 +50,13 @@ interface Section {
 }
 
 /** Builds a quad strip through cross-sections (inner, outer per section), two triangles per quad facing up. */
-function stripThrough(path: RoadPath, sections: Section[], dyM: number): MeshArrays {
+function stripThrough(path: RoadPath, sections: Section[], dyM: number, withUvs = false): MeshArrays {
   const n = sections.length
   if (n < 2) return EMPTY_MESH
   const positions = new Float32Array(n * 6)
   const normals = new Float32Array(n * 6)
   const indices = new Uint32Array((n - 1) * 6)
+  const uvs = withUvs ? new Float32Array(n * 4) : undefined
   sections.forEach((s, k) => {
     const node = roadAt(path, s.distanceM)
     const rx = Math.cos(node.headingRad)
@@ -64,6 +69,10 @@ function stripThrough(path: RoadPath, sections: Section[], dyM: number): MeshArr
       positions[o + 1] = node.y + dyM
       positions[o + 2] = node.z + rz * lateral[side]
       normals.set(nrm, o)
+      if (uvs) {
+        uvs[(k * 2 + side) * 2] = s.distanceM / UV_TILE_M
+        uvs[(k * 2 + side) * 2 + 1] = lateral[side] / UV_TILE_M
+      }
     }
   })
   for (let k = 0; k < n - 1; k++) {
@@ -73,20 +82,20 @@ function stripThrough(path: RoadPath, sections: Section[], dyM: number): MeshArr
     const d = a + 3
     indices.set([a, b, c, b, d, c], k * 6)
   }
-  return { positions, normals, indices }
+  return uvs ? { positions, normals, indices, uvs } : { positions, normals, indices }
 }
 
 export function buildStrip(
   path: RoadPath,
   from: number,
   to: number,
-  o: { innerM: number; outerM: number; dyM: number },
+  o: { innerM: number; outerM: number; dyM: number; uvs?: boolean },
 ): MeshArrays {
   const sections = sectionDistances(from, to, SECTION_STEP_M).map((distanceM) => {
     const kappa = roadAt(path, distanceM).curvature
     return { distanceM, innerM: clampLateral(o.innerM, kappa), outerM: clampLateral(o.outerM, kappa) }
   })
-  return stripThrough(path, sections, o.dyM)
+  return stripThrough(path, sections, o.dyM, o.uvs ?? false)
 }
 
 /** One quad per dash whose start is in [from, to); the end is clamped to the path length. */
@@ -129,6 +138,8 @@ export function boxMesh(o: {
   sizeAcross: number
   headingRad: number
   color: [number, number, number]
+  /** u runs along the face's width and v up the face, both in metres (top and bottom faces: across, along). */
+  uvs?: boolean
 }): MeshArrays {
   const s = Math.sin(o.headingRad)
   const c = Math.cos(o.headingRad)
@@ -144,6 +155,7 @@ export function boxMesh(o: {
   const normals = new Float32Array(72)
   const colors = new Float32Array(72)
   const indices = new Uint32Array(36)
+  const uvs = o.uvs ? new Float32Array(48) : undefined
   let f = 0
   for (let axis = 0; axis < 3; axis++) {
     for (const sign of [1, -1]) {
@@ -156,6 +168,13 @@ export function boxMesh(o: {
       const hv = half[vAxis]
       const corners: [number, number][] = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
       corners.forEach(([cu, cv], i) => {
+        if (uvs) {
+          const mu = (cu + 1) * hu
+          const mv = (cv + 1) * hv
+          // a face whose first axis is 'up' would put v across: swap so v is up the face
+          uvs[(f * 4 + i) * 2] = uAxis === 1 ? mv : mu
+          uvs[(f * 4 + i) * 2 + 1] = uAxis === 1 ? mu : mv
+        }
         const o3 = (f * 4 + i) * 3
         for (let k = 0; k < 3; k++) {
           const centre = [o.cx, o.cy, o.cz][k]
@@ -169,18 +188,21 @@ export function boxMesh(o: {
       f++
     }
   }
-  return { positions, normals, colors, indices }
+  return uvs ? { positions, normals, colors, indices, uvs } : { positions, normals, colors, indices }
 }
 
 export function mergeMeshes(parts: MeshArrays[]): MeshArrays {
   if (parts.length === 0) return EMPTY_MESH
   const withColors = parts.filter((p) => p.colors).length
   if (withColors !== 0 && withColors !== parts.length) throw new Error('Cannot merge coloured and uncoloured meshes')
+  const withUvs = parts.filter((p) => p.uvs).length
+  if (withUvs !== 0 && withUvs !== parts.length) throw new Error('Cannot merge meshes with and without UVs')
   const vertexTotal = parts.reduce((n, p) => n + p.positions.length, 0)
   const indexTotal = parts.reduce((n, p) => n + p.indices.length, 0)
   const positions = new Float32Array(vertexTotal)
   const normals = new Float32Array(vertexTotal)
   const colors = withColors ? new Float32Array(vertexTotal) : undefined
+  const uvs = withUvs ? new Float32Array((vertexTotal / 3) * 2) : undefined
   const indices = new Uint32Array(indexTotal)
   let vo = 0
   let io = 0
@@ -188,12 +210,16 @@ export function mergeMeshes(parts: MeshArrays[]): MeshArrays {
     positions.set(p.positions, vo)
     normals.set(p.normals, vo)
     if (colors && p.colors) colors.set(p.colors, vo)
+    if (uvs && p.uvs) uvs.set(p.uvs, (vo / 3) * 2)
     const base = vo / 3
     for (let i = 0; i < p.indices.length; i++) indices[io + i] = p.indices[i] + base
     vo += p.positions.length
     io += p.indices.length
   }
-  return colors ? { positions, normals, colors, indices } : { positions, normals, indices }
+  const out: MeshArrays = { positions, normals, indices }
+  if (colors) out.colors = colors
+  if (uvs) out.uvs = uvs
+  return out
 }
 
 export function triangleCount(m: MeshArrays): number {
