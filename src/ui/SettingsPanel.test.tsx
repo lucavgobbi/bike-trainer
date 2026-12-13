@@ -133,10 +133,43 @@ test('an unknown remembered theme shows the engine default and is left untouched
   expect(useSettingsStore.getState().graphicsThemes).toEqual({ [ENGINES[0].id]: 'gone-theme' })
 })
 
-test('theme select is disabled without WebGL', () => {
+test('theme select is disabled without WebGL, and while the engine has fewer than two themes', () => {
+  const [many, single] = [ENGINES.find((e) => e.themes.length > 1)!, ENGINES.find((e) => e.themes.length < 2)!]
+  useSettingsStore.setState({ graphicsEngine: many.id })
   useWorldEngineStore.setState({ webgl: false })
   render(<SettingsPanel />)
   expect(screen.getByLabelText('Theme')).toBeDisabled()
+  cleanup()
+  useWorldEngineStore.setState({ webgl: true })
+  render(<SettingsPanel />)
+  expect(screen.getByLabelText('Theme')).toBeEnabled()
+  cleanup()
+  useSettingsStore.setState({ graphicsEngine: single.id })
+  render(<SettingsPanel />)
+  expect(screen.getByLabelText('Theme')).toBeDisabled()
+})
+
+test('during a fallback the theme description is the running engine\'s theme', () => {
+  const [chosen, running] = [ENGINES[0], ENGINES[1]]
+  useSettingsStore.setState({ graphicsEngine: chosen.id })
+  useWorldEngineStore.setState({ fellBack: true, runningId: running.id })
+  render(<SettingsPanel />)
+  expect(screen.getByText(running.themes[0].description)).toBeInTheDocument()
+  expect(screen.queryByText(chosen.themes[0].description)).not.toBeInTheDocument()
+  expect((screen.getByLabelText('Theme') as HTMLSelectElement).value).toBe(chosen.defaultThemeId) // the choice itself is unchanged
+})
+
+test('a theme change merges into the latest stored themes, not the render\'s copy', () => {
+  const restore = withExtraThemes()
+  try {
+    render(<SettingsPanel />)
+    act(() => useSettingsStore.setState({ graphicsThemes: { other: 'b' } }))
+    // the handler runs with whatever the store holds right now
+    fireEvent.change(screen.getByLabelText('Theme'), { target: { value: 'alt0' } })
+    expect(useSettingsStore.getState().graphicsThemes).toEqual({ other: 'b', [ENGINES[0].id]: 'alt0' })
+  } finally {
+    restore()
+  }
 })
 
 test('shows the fallback line when the chosen engine fell back', () => {

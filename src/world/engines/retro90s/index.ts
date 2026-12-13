@@ -8,7 +8,7 @@ import { layoutToLayers, RETRO_MATERIALS } from './chunkMeshes'
 import { buildChunkObject, disposeChunkObject } from './chunkObject'
 import { WorldMaterials } from './materials'
 import { RETRO_COLORS } from './palette'
-import { DEFAULT_RETRO_THEME, RETRO_THEMES } from './themes'
+import { retroThemeFor } from './themes'
 
 export interface RendererLike {
   domElement: HTMLCanvasElement
@@ -76,7 +76,7 @@ function buildEngine(
   canvas.addEventListener('webglcontextlost', onLost)
   canvas.addEventListener('webglcontextrestored', onRestored)
 
-  const theme = RETRO_THEMES[opts.themeId] ?? DEFAULT_RETRO_THEME
+  const theme = retroThemeFor(opts.themeId)
   let world: WorldDescription | null = null
   const chunks = new Map<number, Group>()
   const avatarPose: AvatarPose = { x: 0, y: 0, z: 0, headingRad: 0, pitchRad: 0, leanRad: 0, crankRad: 0, wheelRad: 0 }

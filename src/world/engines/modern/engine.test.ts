@@ -1,4 +1,4 @@
-import { Group, Mesh, Scene, type Object3D, type PerspectiveCamera, type Texture } from 'three'
+import { Color, Fog, Group, Mesh, Scene, type Object3D, type PerspectiveCamera, type Texture } from 'three'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // Count every Vector3 that code importing 'three' constructs (three's own internals are not counted).
@@ -24,7 +24,10 @@ import { manualLoopEnv } from '../../testing/parityScenario'
 import { describeScene } from '../../testing/describeScene'
 import { createWorldCore, type WorldCoreHandle } from '../../worldCore'
 import type { WorldSource } from '../../worldSource'
+import { buildRoadPath, roadSourceFromRoute } from '../../roadPath'
+import { createFrameState } from '../../frameState'
 import { createEngine } from './index'
+import { waterfront } from './themes/waterfront'
 import { SHADOW_TEXEL_M, SUN_OFFSET } from './lighting'
 import { makeRenderer, recordingCanvas, type FakeRenderer } from './testing'
 
@@ -375,11 +378,16 @@ describe('countryside theme through the engine', () => {
 describe('createEngine', () => {
   const baseOpts = () => ({ container: document.createElement('div'), onStatus: () => {}, themeId: 'waterfront', makeCanvas: recordingCanvas() })
 
-  it('an unknown theme id draws the default theme', () => {
+  it.each(['no-such-theme', 'constructor', 'toString', '__proto__'])('an unknown theme id %s draws the default theme: its sky and fog', (themeId) => {
     const opts = baseOpts()
     const renderer = makeRenderer()
-    const engine = createEngine({ ...opts, themeId: 'no-such-theme', createRenderer: () => renderer })
-    expect(opts.container.children).toHaveLength(1)
+    const engine = createEngine({ ...opts, themeId, createRenderer: () => renderer })
+    engine.setWorld({ path: buildRoadPath(roadSourceFromRoute(demo)), seed: 5 })
+    engine.render(createFrameState())
+    const scene = renderer.render.mock.calls[0][0] as Scene
+    expect((scene.background as Color).getHex()).toBe(waterfront.sky.horizon)
+    const fog = scene.fog as Fog
+    expect([fog.near, fog.far, fog.color.getHex()]).toEqual([waterfront.fogNear, waterfront.fogFar, waterfront.sky.horizon])
     engine.dispose()
   })
 

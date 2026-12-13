@@ -4,7 +4,24 @@ import { SUN_OFFSET } from './lighting'
 import { WATERFRONT_SKY } from './themes/waterfront'
 import { createSky, SKY_RADIUS_M, SUN_DISC_DIR } from './sky'
 
+/** FNV-1a over the float bits of a vertex array: pins the generated silhouette exactly. */
+function fingerprint(a: ArrayLike<number>): number {
+  const f = new Float32Array(a)
+  const bytes = new Uint8Array(f.buffer)
+  let h = 0x811c9dc5
+  for (const b of bytes) h = Math.imul(h ^ b, 0x01000193) >>> 0
+  return h
+}
+
 describe('sky', () => {
+  it('the Waterfront skyline silhouettes are unchanged', () => {
+    const sky = createSky(WATERFRONT_SKY)
+    const prints = sky.layers.map((l) => fingerprint(l.mesh.geometry.getAttribute('position').array))
+    // recorded from the sky as it was before themes moved under the engine
+    expect(prints).toEqual([1686323324, 1011352877, 480151945])
+    sky.dispose()
+  })
+
   it('has a dome and three layers inside it that follow the camera', () => {
     const sky = createSky(WATERFRONT_SKY)
     expect(sky.layers.length).toBeGreaterThanOrEqual(2)

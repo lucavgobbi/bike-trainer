@@ -78,6 +78,7 @@ export default function WorldStage({ children }: { children: ReactNode }) {
           source: createStoreSource(),
           engine: resolveEngine(engineIdRef.current),
           themeId: themeIdRef.current,
+          themeFor: (id) => useSettingsStore.getState().graphicsThemes[id],
           fallback: resolveEngine(FALLBACK_ENGINE_ID),
           onStatus,
           onEngine: (runningId, fellBack) => {

@@ -9,7 +9,7 @@ import { createLighting, type Lighting } from './lighting'
 import { ModernMaterials } from './materials'
 import { ModernRider } from './rider'
 import { createSky, type Sky } from './sky'
-import { DEFAULT_MODERN_THEME, MODERN_THEMES } from './themes'
+import { modernThemeFor } from './themes'
 import { createTextures, defaultMakeCanvas, type MakeCanvas, type ModernTextures } from './textures'
 
 export interface RendererLike {
@@ -71,7 +71,7 @@ function buildEngine(opts: ModernOptions, renderer: RendererLike, made: Made): R
   renderer.toneMapping = NoToneMapping
 
   const scene = new Scene()
-  const theme = MODERN_THEMES[opts.themeId] ?? DEFAULT_MODERN_THEME
+  const theme = modernThemeFor(opts.themeId)
   scene.background = new Color(theme.sky.horizon)
   const camera = new PerspectiveCamera(60, 1, 0.5, 700)
 

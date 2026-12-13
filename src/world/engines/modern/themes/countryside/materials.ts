@@ -1,12 +1,11 @@
 import type { CanvasTexture, Material, ShaderMaterial } from 'three'
-import { createOutlineMaterial } from '../../outline'
+import { createOutlineMaterial, OUTLINE_COLOR } from '../../outline'
 import type { ThemeMaterials, ThemeMaterialsContext } from '../../theme'
 import { createToonMaterial } from '../../toon'
 import { patchBobShader, patchSpinShader } from './animShader'
 import { createFieldTexture } from './fieldTexture'
 import { COUNTRYSIDE_COLORS } from './palette'
 
-export const FARM_OUTLINE_COLOR = 0x1c2230
 export const FARM_OUTLINE_THICKNESS_M = 0.09
 
 /** Road, verge and fields; vertex-coloured props; animals that nod and turbines that turn (both in the vertex shader). */
@@ -29,7 +28,7 @@ export function createCountrysideMaterials({ gradientMap: g, textures, makeCanva
     turbines.onBeforeCompile = patchSpinShader(time)
     turbines.customProgramCacheKey = () => 'countryside-spin'
     materials.turbines = turbines
-    materials.outlineFarm = createOutlineMaterial(FARM_OUTLINE_COLOR, FARM_OUTLINE_THICKNESS_M) as ShaderMaterial
+    materials.outlineFarm = createOutlineMaterial(OUTLINE_COLOR, FARM_OUTLINE_THICKNESS_M) as ShaderMaterial
   } catch (err) {
     for (const m of Object.values(materials)) m.dispose()
     fieldMap?.dispose()

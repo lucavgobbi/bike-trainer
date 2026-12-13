@@ -1,11 +1,10 @@
 import type { DataTexture, Material } from 'three'
-import { createOutlineMaterial } from './outline'
+import { createOutlineMaterial, OUTLINE_COLOR } from './outline'
 import { MODERN_COLORS } from './palette'
 import type { ModernTheme, ThemeMaterials } from './theme'
 import { defaultMakeCanvas, type MakeCanvas, type ModernTextures } from './textures'
 import { createGradientMap, createToonMaterial } from './toon'
 
-export const OUTLINE_COLOR = 0x1c2230
 export const OUTLINE_THICKNESS_M = { rider: 0.015, riderThin: 0.006 }
 
 /** The rider's shared toon materials plus the theme's own, behind one `get(key)`. They share one gradient map. */
@@ -26,7 +25,13 @@ export class ModernMaterials {
   }
 
   private build(g: DataTexture, textures: ModernTextures, theme: ModernTheme, canvas: { makeCanvas: MakeCanvas; anisotropy: number }): void {
-    const add = (key: string, material: Material) => this.materials.set(key, material)
+    const add = (key: string, material: Material) => {
+      if (this.materials.has(key)) {
+        material.dispose()
+        throw new Error(`Duplicate material key: ${key}`)
+      }
+      this.materials.set(key, material)
+    }
     this.themed = theme.createMaterials({ gradientMap: g, textures, ...canvas })
     for (const [key, material] of Object.entries(this.themed.materials)) add(key, material)
     add('vertex', createToonMaterial(g, { vertexColors: true }))

@@ -1,4 +1,4 @@
-import { Group, Mesh, Scene, type BufferGeometry, type Camera, type Object3D, type PerspectiveCamera } from 'three'
+import { Color, Fog, Group, Mesh, Scene, type BufferGeometry, type Camera, type Object3D, type PerspectiveCamera } from 'three'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { IDLE_SNAPSHOT } from '../../../ride/rideStore'
 import type { RideSnapshot } from '../../../ride/rideSession'
@@ -10,7 +10,10 @@ import { manualLoopEnv } from '../../testing/parityScenario'
 import { retroEngineInfo } from '../../testing/retroCore'
 import { createWorldCore, type WorldCoreHandle, type WorldStatus } from '../../worldCore'
 import type { WorldSource } from '../../worldSource'
+import { buildRoadPath, roadSourceFromRoute } from '../../roadPath'
+import { createFrameState } from '../../frameState'
 import { createEngine, type RendererLike } from './index'
+import { waterfront } from './themes/waterfront'
 
 const demo = buildRoute('d', demoRoutePoints())
 const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
@@ -391,11 +394,16 @@ describe('createEngine', () => {
     expect(r.domElement.isConnected).toBe(false)
   })
 
-  it('an unknown theme id draws the default theme', () => {
+  it.each(['no-such-theme', 'constructor', 'toString', '__proto__'])('an unknown theme id %s draws the default theme: its sky and fog', (themeId) => {
     const container = document.createElement('div')
     const r = makeRenderer()
-    const engine = createEngine({ container, themeId: 'no-such-theme', onStatus: () => {}, createRenderer: () => r })
-    expect(container.contains(r.domElement)).toBe(true)
+    const engine = createEngine({ container, themeId, onStatus: () => {}, createRenderer: () => r })
+    engine.setWorld({ path: buildRoadPath(roadSourceFromRoute(buildRoute('d', demoRoutePoints()))), seed: 5 })
+    engine.render(createFrameState())
+    const scene = (r.render as unknown as { mock: { calls: [Scene][] } }).mock.calls[0][0]
+    expect((scene.background as Color).getHex()).toBe(waterfront.palette.sky)
+    const fog = scene.fog as Fog
+    expect([fog.near, fog.far, fog.color.getHex()]).toEqual([waterfront.fogNear, waterfront.fogFar, waterfront.palette.fog])
     engine.dispose()
   })
 

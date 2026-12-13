@@ -1,5 +1,5 @@
 import type { Material, ShaderMaterial } from 'three'
-import { createOutlineMaterial } from '../../outline'
+import { createOutlineMaterial, OUTLINE_COLOR } from '../../outline'
 import { createToonMaterial } from '../../toon'
 import type { ThemeMaterials, ThemeMaterialsContext } from '../../theme'
 import { patchBobShader } from './bobShader'
@@ -7,7 +7,6 @@ import { patchFacadeShader } from './facadeShader'
 import { WATERFRONT_COLORS } from './palette'
 import { createWaterMaterial } from './water'
 
-export const OUTLINE_COLOR = 0x1c2230
 export const OUTLINE_THICKNESS_M = { building: 0.12, kerb: 0.03 }
 
 /** The Waterfront's materials: textured road, grass and paving, animated water, interior-mapped facades, bobbing boats. */

@@ -28,7 +28,7 @@ interface Harness {
   readonly t: number
 }
 
-function setup(engine: FakeEngineInfo, fallback: FakeEngineInfo = fakeEngineInfo('fallback'), initial: Partial<RideSnapshot> = {}, themeId?: string): Harness {
+function setup(engine: FakeEngineInfo, fallback: FakeEngineInfo = fakeEngineInfo('fallback'), initial: Partial<RideSnapshot> = {}, themeId?: string, themeFor?: (id: string) => string | undefined): Harness {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   const env = manualLoopEnv()
   const container = document.createElement('div')
@@ -49,7 +49,7 @@ function setup(engine: FakeEngineInfo, fallback: FakeEngineInfo = fakeEngineInfo
   const statuses: WorldStatus[] = []
   const engines: [string | null, boolean][] = []
   const core = createWorldCore({
-    container, source, engine, themeId, fallback, loopEnv: env, now: () => t,
+    container, source, engine, themeId, themeFor, fallback, loopEnv: env, now: () => t,
     onStatus: (s) => statuses.push(s),
     onEngine: (id, fellBack) => engines.push([id, fellBack]),
   })
@@ -768,7 +768,7 @@ describe('themes', () => {
     expect(swapped.timeS).toBeCloseTo(plain.timeS, 9)
   })
 
-  it('the fallback runs with its own default theme, not the chosen one', async () => {
+  it('the fallback runs with its own default theme when none is remembered, never the chosen engine\'s', async () => {
     const a = fakeEngineInfo('a', { failCreate: true })
     const fb = fakeEngineInfo('fallback', { themes: ['plain', 'alt'] })
     const h = setup(a, fb, {}, 'alt')
@@ -776,6 +776,29 @@ describe('themes', () => {
     await flush()
     expect(fb.themeIds).toEqual(['plain'])
     expect(h.engines[h.engines.length - 1]).toEqual(['fallback', true])
+  })
+
+  it('the fallback uses the theme remembered for it; an unknown remembered one gives its default', async () => {
+    const remembered = fakeEngineInfo('fallback', { themes: ['plain', 'alt'] })
+    const h = setup(fakeEngineInfo('a', { failCreate: true }), remembered, {}, undefined, (id) => (id === 'fallback' ? 'alt' : undefined))
+    h.core.setRoute(demo)
+    await flush()
+    expect(remembered.themeIds).toEqual(['alt'])
+    const unknown = fakeEngineInfo('fallback', { themes: ['plain', 'alt'] })
+    setup(fakeEngineInfo('a', { failCreate: true }), unknown, {}, undefined, () => 'gone')
+    await flush()
+    expect(unknown.themeIds).toEqual(['plain'])
+  })
+
+  it('choosing the fallback engine with the theme it already runs does not remount it', async () => {
+    const fb = fakeEngineInfo('fallback', { themes: ['plain', 'alt'] })
+    const h = setup(fakeEngineInfo('a', { failCreate: true }), fb, {}, undefined, () => 'alt')
+    h.core.setRoute(demo)
+    await flush()
+    h.core.setEngine(fb, 'alt')
+    await flush()
+    expect(fb.loads).toBe(1)
+    expect(h.engines[h.engines.length - 1]).toEqual(['fallback', false])
   })
 
   it('choosing the running fallback engine with another theme remounts it; with the same theme it does not', async () => {

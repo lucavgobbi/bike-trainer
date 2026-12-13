@@ -21,6 +21,8 @@ export interface WorldCoreOptions {
   engine: EngineInfo
   /** The engine's theme to start with; unknown or missing gives the engine's default. */
   themeId?: string
+  /** The user's remembered theme for an engine (undefined: none); used when the fallback has to start. */
+  themeFor?(engineId: string): string | undefined
   /** Used once if `engine` cannot load, start or draw. */
   fallback: EngineInfo
   loopEnv?: LoopEnv
@@ -103,7 +105,7 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
   /** The chosen engine failed to load, start or draw: use the fallback once, else give up. */
   function fail(info: EngineInfo): void {
     if (info.id !== fallback.id) {
-      void mount(fallback, fallback.defaultThemeId, true)
+      void mount(fallback, resolveThemeId(fallback, opts.themeFor?.(fallback.id)), true)
     } else {
       generation++ // anything still being created or loaded is now stale
       disposeInstance()

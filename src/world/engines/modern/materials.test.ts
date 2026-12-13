@@ -24,6 +24,18 @@ describe('ModernMaterials', () => {
     real.dispose()
   })
 
+  it('throws on a material key the theme shares with the engine, disposing what it had made', () => {
+    const textures = createTextures(1, recordingCanvas())
+    const clash = { ...waterfront, createMaterials: (ctx: Parameters<typeof waterfront.createMaterials>[0]) => {
+      const made = waterfront.createMaterials(ctx)
+      return { ...made, materials: { ...made.materials, skin: made.materials.road } }
+    } }
+    const materialDispose = vi.spyOn(Material.prototype, 'dispose')
+    expect(() => new ModernMaterials(textures, clash)).toThrow('Duplicate material key: skin')
+    expect(materialDispose).toHaveBeenCalled()
+    textures.dispose()
+  })
+
   it('exposes the water material and disposes everything once', () => {
     const textures = createTextures(1, recordingCanvas())
     const m = new ModernMaterials(textures, waterfront)

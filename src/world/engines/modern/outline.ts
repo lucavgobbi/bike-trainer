@@ -1,5 +1,8 @@
 import { BufferAttribute, Mesh, ShaderMaterial, UniformsLib, UniformsUtils, BackSide, Color, type Material } from 'three'
 
+/** The ink colour of every outline in the Modern engine, the rider's and every theme's. */
+export const OUTLINE_COLOR = 0x1c2230
+
 const vertexShader = /* glsl */ `
 #include <common>
 #include <fog_pars_vertex>

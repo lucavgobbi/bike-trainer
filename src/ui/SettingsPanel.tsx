@@ -31,9 +31,13 @@ function NumberField(props: { label: string; unit: string; value: number; decima
 export default function SettingsPanel() {
   const s = useSettingsStore()
   const sys = s.unitSystem
-  const { fellBack, webgl } = useWorldEngineStore()
+  const { fellBack, webgl, runningId } = useWorldEngineStore()
   const chosen = resolveEngine(s.graphicsEngine)
-  const chosenTheme = chosen.themes.find((t) => t.id === resolveThemeId(chosen, s.graphicsThemes[chosen.id]))!
+  const themeOf = (e: typeof chosen) => e.themes.find((t) => t.id === resolveThemeId(e, s.graphicsThemes[e.id])) ?? e.themes[0]
+  const chosenTheme = themeOf(chosen)
+  // during a fallback the description says what is actually drawing, not what was asked for
+  const running = webgl && fellBack && runningId ? resolveEngine(runningId) : chosen
+  const runningTheme = themeOf(running)
   return (
     <section aria-label="Settings" className="settings">
       <h2>Settings</h2>
@@ -84,15 +88,15 @@ export default function SettingsPanel() {
         <span>Theme</span>
         <select
           value={chosenTheme.id}
-          disabled={!webgl}
-          onChange={(e) => s.update({ graphicsThemes: { ...s.graphicsThemes, [chosen.id]: e.target.value } })}
+          disabled={!webgl || chosen.themes.length < 2}
+          onChange={(e) => s.update({ graphicsThemes: { ...useSettingsStore.getState().graphicsThemes, [chosen.id]: e.target.value } })}
         >
           {chosen.themes.map((t) => (
             <option key={t.id} value={t.id}>{t.name}</option>
           ))}
         </select>
       </label>
-      <p className="setting-note">{chosenTheme.description}</p>
+      <p className="setting-note">{runningTheme.description}</p>
       {!webgl && <p className="setting-note">3D view unavailable in this browser.</p>}
       {webgl && fellBack && <p role="status" className="setting-note">{chosen.name} graphics couldn't start; using 90s games.</p>}
       {s.storageError && <p role="alert" className="error">{s.storageError}</p>}
