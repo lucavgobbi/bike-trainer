@@ -37,6 +37,17 @@ describe('buildRoadPath', () => {
     expect(m.curvature).toBeCloseTo(-0.01, 6)
   })
 
+  it('end nodes take the full-window curvature and grade', () => {
+    const c = buildRoadPath(circle).nodes
+    for (const n of c) expect(n.curvature).toBeCloseTo(0.01, 6)
+    const m = buildRoadPath(mirror).nodes
+    for (const n of m) expect(n.curvature).toBeCloseTo(-0.01, 6)
+    // grade of a parabola-like profile: ends equal their neighbour, not the one-sided slope
+    const hill = buildRoadPath(src(range(11).map((i) => ({ x: 0, z: -10 * i, y: i * i }))))
+    expect(hill.nodes[0].gradePct).toBe(hill.nodes[1].gradePct)
+    expect(hill.nodes[10].gradePct).toBe(hill.nodes[9].gradePct)
+  })
+
   it('stationary and duplicate points stay finite and reuse the previous heading', () => {
     const dup = src(straight.points.flatMap((p) => [p, { ...p }]))
     const path = buildRoadPath(dup)

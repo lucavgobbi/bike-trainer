@@ -26,6 +26,7 @@ export interface RoadPath {
 
 const MIN_CHORD_M = 1e-6
 const SMOOTH_HALF_WINDOW = 2
+const FULL_WINDOW_NODES = 4
 
 function wrap(a: number): number {
   const twoPi = 2 * Math.PI
@@ -95,6 +96,21 @@ export function buildRoadPath(src: RoadSource): RoadPath {
       curvature: wrap(headings[j] - headings[i0]) / run,
       gradePct: ((ys[j] - ys[i0]) / run) * 100,
     })
+  }
+  // Near the ends the curvature window is one-sided (the smoothing window shrinks there too, and
+  // curvature needs headings from positions i−2…i+2), which under-estimates it by up to 33%. Nodes closer
+  // than FULL_WINDOW_NODES to an end take the value of the nearest node with a full window. Grade only has
+  // a one-sided window at the two end nodes (y is not smoothed), so those take their neighbour's grade.
+  // Paths too short to have a full-window node keep the one-sided values.
+  if (n >= 2 * FULL_WINDOW_NODES + 1) {
+    for (let i = 0; i < FULL_WINDOW_NODES; i++) {
+      nodes[i].curvature = nodes[FULL_WINDOW_NODES].curvature
+      nodes[n - 1 - i].curvature = nodes[n - 1 - FULL_WINDOW_NODES].curvature
+    }
+  }
+  if (n >= 3) {
+    nodes[0].gradePct = nodes[1].gradePct
+    nodes[n - 1].gradePct = nodes[n - 2].gradePct
   }
   return { lengthM: src.lengthM, spacingM, nodes }
 }
