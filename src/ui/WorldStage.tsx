@@ -9,6 +9,9 @@ import { FALLBACK_ENGINE_ID, resolveEngine } from '../world/engines/registry'
 import type { WorldCoreHandle, WorldStatus } from '../world/worldCore'
 import './WorldStage.css'
 
+/** How long to wait for the saved settings before drawing with the defaults (storage can be blocked by another tab). */
+export const SETTINGS_WAIT_MS = 1500
+
 const UNAVAILABLE =
   "3D view unavailable: this browser has WebGL turned off or doesn't support it. Everything else works, including the route profile."
 
@@ -44,7 +47,13 @@ export default function WorldStage({ children }: { children: ReactNode }) {
 
   // Wait for the saved Graphics choice: creating the core first would start the default and then switch.
   const hydrated = useSettingsStore((s) => s.hydrated)
-  const wantView = webgl && hydrated && shown && hasRoute && !failed
+  const [waited, setWaited] = useState(false)
+  useEffect(() => {
+    if (hydrated) return
+    const timer = setTimeout(() => setWaited(true), SETTINGS_WAIT_MS)
+    return () => clearTimeout(timer)
+  }, [hydrated])
+  const wantView = webgl && (hydrated || waited) && shown && hasRoute && !failed
 
   useEffect(() => {
     if (!wantView) return

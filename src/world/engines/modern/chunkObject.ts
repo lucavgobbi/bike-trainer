@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh } from 'three'
 import type { ChunkLayout, StripKind } from '../../layout'
-import { boxMesh, buildDashes, buildStrip, EMPTY_MESH, mergeMeshes, type MeshArrays } from '../../meshArrays'
+import { boxMesh, buildDashes, buildStrip, EMPTY_MESH, mergeMeshes, UV_TILE_M, type MeshArrays } from '../../meshArrays'
 import { roadAt, type RoadPath } from '../../roadPath'
 import { buildingDetailMesh } from './buildingDetail'
 import { extrasForChunk, type ExtraKind } from './extras'
@@ -32,9 +32,20 @@ function buildingsMesh(path: RoadPath, layout: ChunkLayout): MeshArrays {
         headingRad: node.headingRad,
         color: hexToLinearRgb(colors[p.colorIndex % colors.length]),
         uvs: true,
+        uvOriginY: node.y, // a window row starts at street level, not at the foundation
       })
     }),
   )
+}
+
+/** Water UVs: v becomes the distance from the shore (the strip's nearest edge to the road), which the foam reads. */
+function shoreUvs(mesh: MeshArrays, layout: ChunkLayout): MeshArrays {
+  const water = layout.strips.filter((s) => s.kind === 'water')
+  if (!mesh.uvs || water.length === 0) return mesh
+  const edgeM = Math.min(...water.map((s) => Math.min(Math.abs(s.innerM), Math.abs(s.outerM))))
+  const uvs = mesh.uvs.slice()
+  for (let i = 1; i < uvs.length; i += 2) uvs[i] = (Math.abs(uvs[i]) * UV_TILE_M - edgeM) / UV_TILE_M
+  return { ...mesh, uvs }
 }
 
 /** One mesh per strip kind present, one merged buildings mesh and one for the dashes; empty ones are skipped. */
@@ -48,6 +59,8 @@ export function layoutToLayers(path: RoadPath, layout: ChunkLayout, seed = 0): {
         .map((s) => buildStrip(path, fromM, toM, { innerM: s.innerM, outerM: s.outerM, dyM: s.dyM, uvs: true })),
     ),
   }))
+  const water = layers.find((l) => l.key === 'water')!
+  water.mesh = shoreUvs(water.mesh, layout)
   layers.push({ key: 'buildings', mesh: layout.buildings.length ? mergeMeshes([buildingsMesh(path, layout), buildingDetailMesh(path, layout.buildings, seed)]) : EMPTY_MESH })
   layers.push({ key: 'markings', mesh: layout.dashes ? buildDashes(path, fromM, toM) : EMPTY_MESH })
   const extras = extrasForChunk(path, layout, seed)

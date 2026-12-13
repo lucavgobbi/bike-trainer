@@ -13,11 +13,20 @@ export class ModernMaterials {
   private readonly materials = new Map<string, Material>()
   private readonly gradientMap: DataTexture
   /** Its `uniforms.timeS.value` is written every frame. */
-  readonly water: ShaderMaterial
+  water!: ShaderMaterial
   private disposed = false
 
   constructor(textures: ModernTextures) {
     const g = (this.gradientMap = createGradientMap())
+    try {
+      this.build(g, textures)
+    } catch (err) {
+      this.dispose() // a half-built set must not leak
+      throw err
+    }
+  }
+
+  private build(g: DataTexture, textures: ModernTextures): void {
     const add = (key: string, material: Material) => this.materials.set(key, material)
     add('road', createToonMaterial(g, { map: textures.asphalt }))
     add('ground', createToonMaterial(g, { map: textures.grass, polygonOffset: { factor: 1, units: 1 } }))

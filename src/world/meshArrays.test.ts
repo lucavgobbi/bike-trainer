@@ -71,6 +71,28 @@ describe('UVs', () => {
     expect([...pairs].sort()).toEqual(['2x4', '2x6', '4x6'])
   })
 
+  it.each([0, 0.7, -2.2])('side faces are upright: v rises with world height on every side (heading %f)', (headingRad) => {
+    const m = boxMesh({ cx: 3, cy: 10, cz: -4, sizeAlong: 4, sizeUp: 6, sizeAcross: 2, headingRad, color: [1, 1, 1], uvs: true })
+    let sideVerts = 0
+    for (let i = 0; i < 24; i++) {
+      if (Math.abs(m.normals[i * 3 + 1]) > 0.5) continue // top and bottom
+      sideVerts++
+      expect(m.uvs![i * 2 + 1] - (m.positions[i * 3 + 1] - 7)).toBeCloseTo(0, 5) // v = height above the base (y = 7)
+    }
+    expect(sideVerts).toBe(16)
+  })
+
+  it('uvOriginY puts v = 0 at street level, so the window grid keeps its phase', () => {
+    const o = { cx: 0, cy: 10, cz: 0, sizeAlong: 4, sizeUp: 6, sizeAcross: 2, headingRad: 0.3, color: [1, 1, 1] as [number, number, number], uvs: true }
+    const base = boxMesh(o)
+    const street = boxMesh({ ...o, uvOriginY: 9.5 })
+    for (let i = 0; i < 24; i++) {
+      if (Math.abs(base.normals[i * 3 + 1]) > 0.5) continue
+      expect(street.uvs![i * 2 + 1] - base.uvs![i * 2 + 1]).toBeCloseTo(7 - 9.5, 5)
+      expect(street.uvs![i * 2 + 1]).toBeCloseTo(street.positions[i * 3 + 1] - 9.5, 5)
+    }
+  })
+
   it('merging keeps UVs aligned and rejects mixed parts', () => {
     const o = { cx: 0, cy: 0, cz: 0, sizeAlong: 1, sizeUp: 1, sizeAcross: 1, headingRad: 0, color: [1, 1, 1] as [number, number, number] }
     const a = boxMesh({ ...o, uvs: true })

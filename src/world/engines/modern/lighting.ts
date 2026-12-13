@@ -1,7 +1,9 @@
 import { DirectionalLight, HemisphereLight, type Scene } from 'three'
 
-export const SHADOW_HALF_EXTENT_M = 40
+export const SHADOW_HALF_EXTENT_M = 60
 export const SHADOW_MAP_SIZE = 1024
+/** Texel size is 120 m / 1024 = 0.117 m, so this is a ~0.25 m soft edge. */
+export const SHADOW_SOFTNESS_TEXELS = 2
 /** Sun position relative to what it lights. */
 export const SUN_OFFSET = { x: -40, y: 70, z: 25 }
 
@@ -23,7 +25,7 @@ export interface Lighting {
 }
 
 export function createLighting(scene: Scene): Lighting {
-  const hemisphere = new HemisphereLight(0xdcefff, 0x7fae6a, 1.2)
+  const hemisphere = new HemisphereLight(0xdcefff, 0x7fae6a, 0.9) // sun 2.2 + sky 0.9 (each over π): the brightest lit step is about 1.0
   const sun = new DirectionalLight(0xfff4e0, 2.2)
   sun.position.set(SUN_OFFSET.x, SUN_OFFSET.y, SUN_OFFSET.z)
   sun.castShadow = true
@@ -34,10 +36,11 @@ export function createLighting(scene: Scene): Lighting {
   cam.top = SHADOW_HALF_EXTENT_M
   cam.bottom = -SHADOW_HALF_EXTENT_M
   cam.near = 1
-  cam.far = 200
+  cam.far = 250
   cam.updateProjectionMatrix()
-  sun.shadow.bias = -0.0004
-  sun.shadow.normalBias = 0.05
+  sun.shadow.radius = SHADOW_SOFTNESS_TEXELS // PCFShadowMap blurs by this many texels; there is no PCFSoftShadowMap any more
+  sun.shadow.bias = -0.0005
+  sun.shadow.normalBias = 0.08
   scene.add(hemisphere, sun, sun.target)
   return {
     sun,

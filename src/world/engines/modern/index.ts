@@ -1,5 +1,5 @@
 import {
-  Color, Fog, Group, NoToneMapping, PCFSoftShadowMap, PerspectiveCamera, Scene, WebGLRenderer,
+  Color, Fog, Group, NoToneMapping, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer,
   type Camera, type ShadowMapType, type ToneMapping,
 } from 'three'
 import type { EngineCreateOptions, RenderEngine, WorldDescription } from '../../engine'
@@ -17,6 +17,7 @@ export interface RendererLike {
   domElement: HTMLCanvasElement
   shadowMap: { enabled: boolean; type: ShadowMapType }
   toneMapping: ToneMapping
+  capabilities: { getMaxAnisotropy(): number }
   setPixelRatio(n: number): void
   setSize(width: number, height: number, updateStyle?: boolean): void
   render(scene: Scene, camera: Camera): void
@@ -67,14 +68,18 @@ export function createEngine(opts: ModernOptions): RenderEngine {
 
 function buildEngine(opts: ModernOptions, renderer: RendererLike, made: Made): RenderEngine {
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = PCFSoftShadowMap
+  renderer.shadowMap.type = PCFShadowMap
   renderer.toneMapping = NoToneMapping
 
   const scene = new Scene()
   scene.background = new Color(MODERN_COLORS.skyHorizon)
   const camera = new PerspectiveCamera(60, 1, 0.5, 700)
 
-  const textures = (made.textures = createTextures(TEXTURE_SEED, opts.makeCanvas ?? defaultMakeCanvas))
+  const textures = (made.textures = createTextures(
+    TEXTURE_SEED,
+    opts.makeCanvas ?? defaultMakeCanvas,
+    Math.min(8, renderer.capabilities.getMaxAnisotropy()),
+  ))
   const materials = (made.materials = new ModernMaterials(textures))
   const sky = (made.sky = createSky())
   scene.add(sky.mesh)
@@ -110,7 +115,7 @@ function buildEngine(opts: ModernOptions, renderer: RendererLike, made: Made): R
     setWorld(next) {
       removeAllChunks()
       world = next
-      if (next) scene.fog = new Fog(MODERN_COLORS.skyHorizon, next.look.fogNear, next.look.fogFar)
+      scene.fog = next ? new Fog(MODERN_COLORS.skyHorizon, next.look.fogNear, next.look.fogFar) : null
     },
     addChunk(layout: ChunkLayout) {
       if (!world || chunks.has(layout.index)) return
@@ -133,7 +138,9 @@ function buildEngine(opts: ModernOptions, renderer: RendererLike, made: Made): R
       camera.position.set(c.x, c.y, c.z)
       camera.lookAt(c.lookX, c.lookY, c.lookZ)
       sky.follow(c.x, c.y, c.z)
+      // with no rider yet (or none at all) the shadow box follows what the camera looks at
       if (r.visible) lighting.follow(r.x, r.y, r.z)
+      else lighting.follow(c.lookX, c.lookY, c.lookZ)
       renderer.render(scene, camera)
     },
     resize(widthPx, heightPx, pixelRatio) {

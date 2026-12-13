@@ -14,6 +14,7 @@ export const makeRenderer = (): FakeRenderer =>
     domElement: document.createElement('canvas'),
     shadowMap: { enabled: false, type: 0 },
     toneMapping: 99,
+    capabilities: { getMaxAnisotropy: () => 16 },
     setPixelRatio: vi.fn(),
     setSize: vi.fn(),
     render: vi.fn<(scene: Scene, camera: Camera) => void>(),

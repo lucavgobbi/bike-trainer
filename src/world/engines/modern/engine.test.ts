@@ -114,7 +114,7 @@ describe('modern engine through the core', () => {
     for (let i = 0; i < 3; i++) h.frame(16.667)
     const r = h.renderers[0]
     expect(r.shadowMap.enabled).toBe(true)
-    expect(r.shadowMap.type).toBe(2) // PCFSoftShadowMap
+    expect(r.shadowMap.type).toBe(1) // PCFShadowMap: PCFSoftShadowMap no longer exists in three 0.187
     expect(r.toneMapping).toBe(0) // NoToneMapping
     const scene = h.scene()
     expect(chunkGroups(scene)).toHaveLength(4)
@@ -221,6 +221,35 @@ describe('modern engine through the core', () => {
     const after = (h.scene().getObjectByName('water') as Mesh).material as import('three').ShaderMaterial
     expect(after.uniforms.timeS).toBe(uniform)
     expect(uniform.value).toBeGreaterThan(t0)
+  })
+
+  it('anisotropy is set on the ground textures, capped at 8', async () => {
+    const h = await make()
+    h.push({ status: 'riding', speedMs: 8, distanceM: 0 })
+    h.core.setRoute(demo)
+    h.frame(100)
+    const mapOf = (name: string) => ((h.scene().getObjectByName(name) as Mesh).material as unknown as { map: Texture }).map
+    for (const name of ['road', 'ground', 'promenade']) expect(mapOf(name).anisotropy).toBe(8) // the fake renderer allows 16
+  })
+
+  it('clears the fog with the world', async () => {
+    const h = await make()
+    h.core.setRoute(demo)
+    h.frame(100)
+    expect(h.scene().fog).not.toBeNull()
+    h.core.setRoute(null)
+    h.frame(100)
+    expect(h.scene().fog).toBeNull()
+  })
+
+  it('the shadow box follows the camera target while there is no rider', async () => {
+    const h = await make()
+    h.core.setRoute(null)
+    h.frame(100)
+    const scene = h.scene()
+    const sun = scene.children.find((c) => (c as { isDirectionalLight?: boolean }).isDirectionalLight) as import('three').DirectionalLight
+    const cam = h.camera().position
+    expect(Math.hypot(sun.target.position.x - cam.x, sun.target.position.z - cam.z)).toBeLessThan(20)
   })
 
   it('same layout gives the same scene description', async () => {

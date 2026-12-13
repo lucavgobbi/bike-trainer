@@ -3,11 +3,15 @@ import { demoRoutePoints } from '../../../route/demo'
 import { buildRoute } from '../../../route/profile'
 import { ROAD_HALF_WIDTH_M } from '../../meshArrays'
 import { buildRoadPath, roadAt, roadSourceFromRoute } from '../../roadPath'
-import { PROMENADE_END_M, waterfront } from '../../waterfront'
+import { waterfront } from '../../waterfront'
 import { extrasForChunk, KERB_HEIGHT_M, TREE_CLEARANCE_M } from './extras'
 
 const path = buildRoadPath(roadSourceFromRoute(buildRoute('d', demoRoutePoints())))
 const seed = 5
+const promenadeEdge = (layout: ReturnType<typeof waterfront.buildLayout>) => {
+  const s = layout.strips.find((x) => x.kind === 'promenade')!
+  return Math.max(Math.abs(s.innerM), Math.abs(s.outerM))
+}
 const chunks = [0, 1, 2, 3].map((i) => ({ layout: waterfront.buildLayout(path, i, seed), extras: null as ReturnType<typeof extrasForChunk> | null }))
 for (const c of chunks) c.extras = extrasForChunk(path, c.layout, seed)
 
@@ -59,11 +63,11 @@ describe('extrasForChunk', () => {
       for (const lat of x.trees.lateralM) expect(Math.sign(lat)).toBe(-water)
       for (const lat of x.lamps.lateralM) {
         expect(Math.sign(lat)).toBe(water)
-        expect(Math.abs(lat)).toBeLessThanOrEqual(PROMENADE_END_M)
+        expect(Math.abs(lat)).toBeLessThanOrEqual(promenadeEdge(c.layout))
       }
       for (const lat of x.railing.lateralM) {
         expect(Math.sign(lat)).toBe(water)
-        expect(Math.abs(lat)).toBeLessThanOrEqual(PROMENADE_END_M + 1e-4)
+        expect(Math.abs(lat)).toBeLessThanOrEqual(promenadeEdge(c.layout) + 1e-4)
       }
       for (const lat of x.kerbs.lateralM) expect(Math.abs(lat)).toBeLessThanOrEqual(ROAD_HALF_WIDTH_M + 0.31)
     }

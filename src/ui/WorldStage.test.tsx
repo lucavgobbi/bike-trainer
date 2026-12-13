@@ -176,6 +176,45 @@ describe('WorldStage', () => {
     expect(views[0].setEngine).not.toHaveBeenCalled()
   })
 
+  it('does not wait forever for storage: after 1.5 s it starts with the defaults, then switches without remounting', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      useSettingsStore.setState({ hydrated: false })
+      await select(route)
+      render(<WorldStage>{kids()}</WorldStage>)
+      await act(async () => vi.advanceTimersByTime(1499))
+      expect(createWorldCore).not.toHaveBeenCalled()
+      await act(async () => vi.advanceTimersByTime(1))
+      await flush()
+      expect(createWorldCore).toHaveBeenCalledTimes(1)
+      expect(views[0].engine.id).toBe(DEFAULT_ENGINE_ID)
+      act(() => useSettingsStore.setState({ hydrated: true, graphicsEngine: 'retro90s' }))
+      expect(createWorldCore).toHaveBeenCalledTimes(1)
+      expect(views[0].setEngine).toHaveBeenCalledTimes(1)
+      expect(views[0].setEngine).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'retro90s' }))
+      expect(views[0].dispose).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('hydrating in time cancels the wait', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      useSettingsStore.setState({ hydrated: false })
+      await select(route)
+      render(<WorldStage>{kids()}</WorldStage>)
+      act(() => useSettingsStore.setState({ hydrated: true, graphicsEngine: 'retro90s' }))
+      await flush()
+      await act(async () => vi.advanceTimersByTime(5000))
+      expect(createWorldCore).toHaveBeenCalledTimes(1)
+      expect(views[0].engine.id).toBe('retro90s')
+      expect(views[0].setEngine).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('creates the core with the chosen engine', async () => {
     useSettingsStore.setState({ graphicsEngine: 'retro90s' })
     await select(route)

@@ -52,6 +52,31 @@ describe('modern chunk objects', () => {
     textures.dispose()
   })
 
+  it('water v is the distance from the shore: 0 at the strip edge, rising outward', () => {
+    const water = layoutToLayers(path, layout, 5).find((l) => l.key === 'water')!.mesh
+    const strip = layout.strips.find((s) => s.kind === 'water')!
+    const edge = Math.min(Math.abs(strip.innerM), Math.abs(strip.outerM))
+    const vs = Array.from({ length: water.positions.length / 3 }, (_, i) => water.uvs![i * 2 + 1])
+    expect(Math.min(...vs)).toBeCloseTo(0, 5)
+    expect(Math.max(...vs) * 10).toBeCloseTo(Math.max(Math.abs(strip.innerM), Math.abs(strip.outerM)) - edge, 3)
+    expect(vs.every((v) => v >= -1e-6)).toBe(true)
+  })
+
+  it('facade v is measured from street level, not from the foundation', () => {
+    const buildings = layoutToLayers(path, layout, 5).find((l) => l.key === 'buildings')!.mesh
+    // the main boxes reach 3 m below the street; their v there is -3 and at street level it is 0
+    let streetRows = 0
+    let belowStreet = 0
+    for (let i = 0; i < buildings.positions.length / 3; i++) {
+      if (Math.abs(buildings.normals[i * 3 + 1]) > 0.5) continue
+      const v = buildings.uvs![i * 2 + 1]
+      if (Math.abs(v) < 1e-4) streetRows++
+      if (v < -2.99) belowStreet++
+    }
+    expect(streetRows).toBeGreaterThan(0)
+    expect(belowStreet).toBeGreaterThan(0)
+  })
+
   it('disposeChunkObject frees every geometry and leaves the shared materials alone', () => {
     const textures = createTextures(1, recordingCanvas())
     const materials = new ModernMaterials(textures)

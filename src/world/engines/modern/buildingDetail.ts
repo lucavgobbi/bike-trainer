@@ -34,7 +34,7 @@ export function buildingDetailMesh(path: RoadPath, placements: readonly Building
     const at = (a: number, cc: number): [number, number] => [cx + s * a + c * cc, cz - c * a + s * cc]
     const box = (a: number, cc: number, y0: number, sizeAlong: number, sizeUp: number, sizeAcross: number, color: V3) => {
       const [x, z] = at(a, cc)
-      return boxMesh({ cx: x, cy: y0 + sizeUp / 2, cz: z, sizeAlong, sizeUp, sizeAcross, headingRad: h, color, uvs: true })
+      return boxMesh({ cx: x, cy: y0 + sizeUp / 2, cz: z, sizeAlong, sizeUp, sizeAcross, headingRad: h, color, uvs: true, uvOriginY: node.y })
     }
 
     // darker ground floor, a hair proud of the wall

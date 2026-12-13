@@ -140,6 +140,8 @@ export function boxMesh(o: {
   color: [number, number, number]
   /** u runs along the face's width and v up the face, both in metres (top and bottom faces: across, along). */
   uvs?: boolean
+  /** World height that v = 0 sits at on side faces (default: the box's base). */
+  uvOriginY?: number
 }): MeshArrays {
   const s = Math.sin(o.headingRad)
   const c = Math.cos(o.headingRad)
@@ -168,19 +170,26 @@ export function boxMesh(o: {
       const hv = half[vAxis]
       const corners: [number, number][] = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
       corners.forEach(([cu, cv], i) => {
-        if (uvs) {
-          const mu = (cu + 1) * hu
-          const mv = (cv + 1) * hv
-          // a face whose first axis is 'up' would put v across: swap so v is up the face
-          uvs[(f * 4 + i) * 2] = uAxis === 1 ? mv : mu
-          uvs[(f * 4 + i) * 2 + 1] = uAxis === 1 ? mu : mv
-        }
         const o3 = (f * 4 + i) * 3
         for (let k = 0; k < 3; k++) {
           const centre = [o.cx, o.cy, o.cz][k]
           positions[o3 + k] = centre + n[k] * half[axis] + u[k] * cu * hu + v[k] * cv * hv
           normals[o3 + k] = n[k]
           colors[o3 + k] = o.color[k]
+        }
+        if (uvs) {
+          const uv = (f * 4 + i) * 2
+          if (axis === 1) {
+            // top and bottom: u across, v along
+            uvs[uv] = (cu + 1) * hu
+            uvs[uv + 1] = (cv + 1) * hv
+          } else {
+            // side faces: u runs along the horizontal axis of the face, v is the real height above uvOriginY,
+            // so the texture is upright on every side
+            const h = axis === 0 ? 2 : 0
+            uvs[uv] = (positions[o3] - o.cx) * axes[h][0] + (positions[o3 + 2] - o.cz) * axes[h][2] + half[h]
+            uvs[uv + 1] = positions[o3 + 1] - (o.uvOriginY ?? o.cy - half[1])
+          }
         }
       })
       const base = f * 4

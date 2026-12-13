@@ -45,7 +45,7 @@ function speckle(ctx: Ctx, rand: () => number, size: number, count: number, shad
 }
 
 /** Four small procedural maps, all drawn from one seeded stream so the same seed draws the same pixels. */
-export function createTextures(seed: number, makeCanvas: MakeCanvas = defaultMakeCanvas): ModernTextures {
+export function createTextures(seed: number, makeCanvas: MakeCanvas = defaultMakeCanvas, anisotropy = 1): ModernTextures {
   const rand = mulberry32(seed)
   const made: CanvasTexture[] = []
   const track = (t: CanvasTexture) => (made.push(t), t)
@@ -88,6 +88,7 @@ export function createTextures(seed: number, makeCanvas: MakeCanvas = defaultMak
         ctx.fillRect(14, 10, 36, 6)
       }),
     )
+    for (const t of [asphalt, paving, grass]) t.anisotropy = anisotropy // the road and ground are seen at a grazing angle
     windows.repeat.set(1 / WINDOW_CELL_M.u, 1 / WINDOW_CELL_M.v)
     let disposed = false
     return {

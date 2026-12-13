@@ -18,7 +18,7 @@ describe('water material', () => {
     expect(m.uniforms.deep.value.getHex()).toBe(0x2aa6d8)
     expect(m.fog).toBe(true)
     expect(m.fragmentShader).toContain('timeS')
-    expect(m.fragmentShader).toContain('11.50') // foam reaches 1.5 m past the promenade edge
+    expect(m.fragmentShader).toContain('1.50') // foam reaches 1.5 m from the shore
     m.dispose()
   })
 })
