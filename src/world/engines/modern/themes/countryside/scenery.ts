@@ -1,0 +1,54 @@
+import type { ChunkLayout } from '../../../../layout'
+import { buildDashes, buildStrip, EMPTY_MESH, mergeMeshes } from '../../../../meshArrays'
+import type { RoadPath } from '../../../../roadPath'
+import type { SceneryLayer } from '../../theme'
+import { animalsMesh, fencesMesh } from './pastures'
+import { farmMeshes, farmsIn } from './farm'
+import { fieldMapFor, fieldsMesh, hedgesMesh } from './fields'
+import { roadsideMesh, treesMesh } from './roadside'
+import { turbinesMesh } from './turbines'
+
+const RECEIVE_ONLY = new Set(['road', 'ground', 'fields', 'markings'])
+
+function layer(key: string, mesh: SceneryLayer['mesh'], extra: Partial<SceneryLayer> = {}): SceneryLayer {
+  return {
+    key, mesh, material: key, castShadow: !RECEIVE_ONLY.has(key), receiveShadow: true, vertexAttribute: 'aFacade', ...extra,
+  }
+}
+
+/**
+ * The chunk's meshes, at most eleven (twelve counting the farm outline): road, grass, fields, paint, hedges, props
+ * (fences, poles, wires, signs, yard, tractor, bales), farm buildings (outlined), trees, animals and turbines.
+ */
+export function countrysideScenery(path: RoadPath, layout: ChunkLayout, seed: number): SceneryLayer[] {
+  const { fromM, toM } = layout
+  const map = fieldMapFor(path, seed)
+  const farms = farmsIn(path, layout, map)
+  const farm = farmMeshes(path, farms)
+  const strips = (kind: string) =>
+    mergeMeshes(layout.strips.filter((s) => s.kind === kind).map((s) => buildStrip(path, fromM, toM, { innerM: s.innerM, outerM: s.outerM, dyM: s.dyM, uvs: true })))
+  const propParts = [fencesMesh(path, layout, map), roadsideMesh(path, layout, seed, farms), farm.props].filter((m) => m.indices.length > 0)
+  const turbines = turbinesMesh(path, layout, seed)
+  const layers: SceneryLayer[] = [
+    layer('road', strips('road')),
+    layer('ground', strips('ground')),
+    layer('fields', fieldsMesh(path, layout, map)),
+    layer('markings', layout.dashes ? buildDashes(path, fromM, toM, { uvs: true }) : EMPTY_MESH),
+    layer('hedges', hedgesMesh(path, layout, map, farms), { material: 'props' }),
+    layer('props', propParts.length ? mergeMeshes(propParts) : EMPTY_MESH),
+    layer('farm', farm.buildings, { material: 'props', outline: 'outlineFarm' }),
+    layer('trees', treesMesh(path, layout, map, farms), { material: 'props' }),
+    layer('animals', animalsMesh(path, layout, map), { vertexAttribute: 'aBob' }),
+  ]
+  if (turbines) {
+    layers.push(
+      layer('turbines', turbines.mesh, {
+        castShadow: false,
+        receiveShadow: false,
+        frustumCulled: false, // the rotor turns in the shader, outside the bounds of the geometry as it was built
+        extraAttributes: { aHub: { itemSize: 3, array: turbines.hub }, aSpin: { itemSize: 3, array: turbines.spin } },
+      }),
+    )
+  }
+  return layers
+}

@@ -37,7 +37,7 @@ export const defaultMakeCanvas: MakeCanvas = (w, h) => {
 type Ctx = CanvasRenderingContext2D
 type Rand = () => number
 
-function draw(makeCanvas: MakeCanvas, width: number, height: number, paint: (ctx: Ctx) => void): CanvasTexture {
+export function draw(makeCanvas: MakeCanvas, width: number, height: number, paint: (ctx: Ctx) => void): CanvasTexture {
   const canvas = makeCanvas(width, height)
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('2D canvas unavailable')

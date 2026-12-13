@@ -42,7 +42,7 @@ interface Harness {
   camera(): PerspectiveCamera
 }
 
-async function setup(): Promise<Harness> {
+async function setup(themeId = 'waterfront'): Promise<Harness> {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   const env = manualLoopEnv()
   const container = document.createElement('div')
@@ -65,7 +65,10 @@ async function setup(): Promise<Harness> {
     id: 'modern',
     name: 'Modern',
     description: 'test',
-    themes: [{ id: 'waterfront', name: 'Waterfront', description: 'test' }],
+    themes: [
+      { id: 'waterfront', name: 'Waterfront', description: 'test' },
+      { id: 'countryside', name: 'Countryside', description: 'test' },
+    ],
     defaultThemeId: 'waterfront',
     load: async () => ({
       createEngine: (opts) =>
@@ -80,7 +83,7 @@ async function setup(): Promise<Harness> {
         }),
     }),
   }
-  const core = createWorldCore({ container, source, loopEnv: env, now: () => t, engine: info, fallback: info })
+  const core = createWorldCore({ container, source, loopEnv: env, now: () => t, engine: info, themeId, fallback: info })
   await flush()
   const last = () => renderers[renderers.length - 1].render.mock.calls.at(-1)!
   return {
@@ -100,7 +103,7 @@ async function setup(): Promise<Harness> {
 
 const chunkGroups = (o: Object3D) => o.children.filter((c): c is Group => c instanceof Group && c.name.startsWith('chunk-'))
 let live: Harness | null = null
-const make = async () => (live = await setup())
+const make = async (themeId?: string) => (live = await setup(themeId))
 afterEach(() => {
   live?.core.dispose()
   live = null
@@ -278,6 +281,94 @@ describe('modern engine through the core', () => {
     const before = counter.vector3
     for (let i = 0; i < 100; i++) h.frame(16.667)
     expect(counter.vector3 - before).toBe(0)
+  })
+})
+
+describe('countryside theme through the engine', () => {
+  const ride = async () => {
+    const h = await make('countryside')
+    h.push({ status: 'riding', speedMs: 10, distanceM: 0 })
+    h.core.setRoute(demo)
+    return h
+  }
+
+  it('draws its own scenery: fields, no water, at most 16 meshes per chunk (outlines included)', async () => {
+    const h = await ride()
+    const names = new Set<string>()
+    for (let d = 0; d <= 4000; d += 10) {
+      h.push({ distanceM: d })
+      h.frame(100)
+      for (const g of chunkGroups(h.scene())) {
+        let meshes = 0
+        g.traverse((o) => {
+          if (o instanceof Mesh) {
+            meshes++
+            names.add(o.name)
+          }
+        })
+        expect(meshes).toBeLessThanOrEqual(16)
+      }
+    }
+    expect(names.has('fields')).toBe(true)
+    expect(names.has('animals')).toBe(true)
+    expect(names.has('turbines')).toBe(true)
+    expect(names.has('water')).toBe(false)
+    expect(names.has('buildings')).toBe(false)
+    expect(h.core.stats.liveChunks).toBeLessThanOrEqual(7)
+  })
+
+  it('leaks nothing across a ride, a route change and dispose', async () => {
+    const h = await ride()
+    const ledger = createDisposalLedger()
+    const textures = new Set<Texture>()
+    let textureEvents = 0
+    const observe = () => {
+      ledger.observe(h.scene())
+      h.scene().traverse((o) => {
+        const mat = (o as Mesh).material as { map?: Texture | null; gradientMap?: Texture | null } | undefined
+        for (const t of [mat?.map, mat?.gradientMap]) {
+          if (t && !textures.has(t)) {
+            textures.add(t)
+            t.addEventListener('dispose', () => textureEvents++)
+          }
+        }
+      })
+    }
+    for (let d = 0; d <= 4000; d += 10) {
+      h.push({ distanceM: d })
+      h.frame(100)
+      observe()
+    }
+    expect(ledger.geometriesDisposed()).toBeGreaterThan(0)
+    expect(textures.size).toBe(5) // road, grass, field rows, paint and the toon gradient
+    h.core.setRoute(buildRoute('other', demoRoutePoints()))
+    expect(ledger.materialDisposeEvents()).toBe(0)
+    expect(textureEvents).toBe(0)
+    observe()
+    h.core.dispose()
+    expect(ledger.undisposedGeometries()).toBe(0)
+    expect(ledger.materialsDisposed()).toBe(ledger.materialsSeen)
+    expect(textureEvents).toBe(textures.size)
+  })
+
+  it('constructs no Vector3 per frame after warm-up (animals and turbines move in the shader)', async () => {
+    const h = await ride()
+    for (let i = 0; i < 20; i++) h.frame(16.667)
+    const before = counter.vector3
+    for (let i = 0; i < 100; i++) h.frame(16.667)
+    expect(counter.vector3 - before).toBe(0)
+  })
+
+  it('the same route draws the same scene twice', async () => {
+    const a = await ride()
+    a.push({ distanceM: 900 })
+    for (let i = 0; i < 30; i++) a.frame(100)
+    const first = describeScene(a.scene(), a.camera())
+    a.core.dispose()
+    const b = await ride()
+    b.push({ distanceM: 900 })
+    for (let i = 0; i < 30; i++) b.frame(100)
+    expect(describeScene(b.scene(), b.camera())).toEqual(first)
   })
 })
 

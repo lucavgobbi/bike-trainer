@@ -1,0 +1,134 @@
+import { boxMesh, type MeshArrays } from '../../../../meshArrays'
+import { roadAt, type RoadNode, type RoadPath } from '../../../../roadPath'
+import { mixSeed, mulberry32 } from '../../../../rng'
+import { FaceBuilder, toWorld, type Frame, type V3 } from '../../shapes'
+
+/** The same chain of ids always gives the same stream: no placement depends on build order. */
+export function rngFor(seed: number, ...ids: number[]): () => number {
+  let s = seed >>> 0
+  for (const id of ids) s = mixSeed(s, id)
+  return mulberry32(s)
+}
+
+/** Fields lie this far below the road surface (a hair above the far ground layer). */
+export const FIELD_DY_M = -0.04
+
+export interface Spot {
+  node: RoadNode
+  x: number
+  y: number
+  z: number
+  headingRad: number
+}
+
+/** The ground point `lateralM` across from the road at `distanceM` (positive = right of travel). */
+export function spotAt(path: RoadPath, distanceM: number, lateralM: number): Spot {
+  const node = roadAt(path, distanceM)
+  return {
+    node,
+    x: node.x + Math.cos(node.headingRad) * lateralM,
+    y: node.y + FIELD_DY_M,
+    z: node.z + Math.sin(node.headingRad) * lateralM,
+    headingRad: node.headingRad,
+  }
+}
+
+export const frameOf = (s: Spot, turnRad = 0): Frame => ({ cx: s.x, cy: s.y, cz: s.z, headingRad: s.headingRad + turnRad })
+
+export function colored(mesh: MeshArrays, color: V3): MeshArrays {
+  const colors = new Float32Array(mesh.positions.length)
+  for (let i = 0; i < colors.length; i += 3) colors.set(color, i)
+  return { ...mesh, colors }
+}
+
+/** Marks every vertex for the bob shader: (phase, amplitude in metres). Phases stay below the gull threshold. */
+export function withBob(mesh: MeshArrays, phase: number, amplitudeM: number): MeshArrays {
+  const facade = new Float32Array((mesh.positions.length / 3) * 2)
+  for (let i = 0; i < facade.length; i += 2) {
+    facade[i] = phase
+    facade[i + 1] = amplitudeM
+  }
+  return { ...mesh, facade }
+}
+
+/** A box placed in a frame's own axes: `a` along, `u` up (to the box centre), `c` across. */
+export function lbox(f: Frame, a: number, u: number, c: number, sizeA: number, sizeU: number, sizeC: number, color: V3, turnRad = 0): MeshArrays {
+  const [cx, cy, cz] = toWorld(f, a, u, c)
+  return boxMesh({ cx, cy, cz, sizeAlong: sizeA, sizeUp: sizeU, sizeAcross: sizeC, headingRad: f.headingRad + turnRad, color })
+}
+
+/** Flat-shaded cylinder or cone frustum between two points, with caps. */
+export function frustum(a: V3, b: V3, r0: number, r1: number, sides: number, color: V3, capColor: V3 = color): MeshArrays {
+  const dx = b[0] - a[0]
+  const dy = b[1] - a[1]
+  const dz = b[2] - a[2]
+  const len = Math.hypot(dx, dy, dz) || 1
+  const ax: V3 = [dx / len, dy / len, dz / len]
+  const t: V3 = Math.abs(ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]
+  const cross = (p: V3, q: V3): V3 => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]
+  const norm = (v: V3): V3 => {
+    const l = Math.hypot(...v) || 1
+    return [v[0] / l, v[1] / l, v[2] / l]
+  }
+  const u = norm(cross(ax, t))
+  const v = cross(ax, u)
+  const ring = (p: V3, r: number, k: number): V3 => {
+    const ang = (k / sides) * Math.PI * 2
+    const c = Math.cos(ang) * r
+    const s = Math.sin(ang) * r
+    return [p[0] + u[0] * c + v[0] * s, p[1] + u[1] * c + v[1] * s, p[2] + u[2] * c + v[2] * s]
+  }
+  const inside: V3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
+  const f = new FaceBuilder()
+  for (let k = 0; k < sides; k++) f.face([ring(a, r0, k), ring(a, r0, k + 1), ring(b, r1, k + 1), ring(b, r1, k)], inside, color)
+  const cap = (p: V3, r: number) => {
+    if (r <= 0) return
+    const pts: V3[] = []
+    for (let k = 0; k < sides; k++) pts.push(ring(p, r, k))
+    f.face(pts, inside, capColor)
+  }
+  cap(a, r0)
+  cap(b, r1)
+  return f.toMesh()
+}
+
+/** A tapered bar between two centres: `w` is the chord along `chordDir`, `t` the thickness across it. */
+export function taperedBar(p0: V3, p1: V3, chordDir: V3, w0: number, t0: number, w1: number, t1: number, color: V3): MeshArrays {
+  const dir: V3 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]]
+  const thick: V3 = [
+    chordDir[1] * dir[2] - chordDir[2] * dir[1],
+    chordDir[2] * dir[0] - chordDir[0] * dir[2],
+    chordDir[0] * dir[1] - chordDir[1] * dir[0],
+  ]
+  const tl = Math.hypot(...thick) || 1
+  const n: V3 = [thick[0] / tl, thick[1] / tl, thick[2] / tl]
+  const corner = (p: V3, w: number, t: number, sc: number, st: number): V3 => [
+    p[0] + chordDir[0] * w * sc + n[0] * t * st,
+    p[1] + chordDir[1] * w * sc + n[1] * t * st,
+    p[2] + chordDir[2] * w * sc + n[2] * t * st,
+  ]
+  const c0 = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => corner(p0, w0 / 2, t0 / 2, a, b))
+  const c1 = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => corner(p1, w1 / 2, t1 / 2, a, b))
+  const inside: V3 = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2]
+  const f = new FaceBuilder()
+  f.face(c0, inside, color)
+  f.face(c1, inside, color)
+  for (let k = 0; k < 4; k++) f.face([c0[k], c0[(k + 1) % 4], c1[(k + 1) % 4], c1[k]], inside, color)
+  return f.toMesh()
+}
+
+/** A prism along the heading with an arbitrary (across, up) profile, closed by flat ends. Used for gambrel roofs. */
+export function profilePrism(f: Frame, lengthM: number, profile: [number, number][], color: V3): MeshArrays {
+  const A = lengthM / 2
+  const w = (a: number, p: [number, number]) => toWorld(f, a, p[1], p[0])
+  const inside = w(0, [0, Math.max(...profile.map((p) => p[1])) / 3])
+  const fb = new FaceBuilder()
+  fb.face(profile.map((p) => w(A, p)), inside, color)
+  fb.face(profile.map((p) => w(-A, p)), inside, color)
+  for (let i = 0; i < profile.length - 1; i++) {
+    const p = profile[i]
+    const q = profile[i + 1]
+    fb.face([w(-A, p), w(A, p), w(A, q), w(-A, q)], inside, color)
+  }
+  return fb.toMesh()
+}

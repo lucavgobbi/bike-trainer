@@ -10,7 +10,10 @@ export const ENGINES: readonly EngineInfo[] = [
     id: 'modern',
     name: 'Modern',
     description: 'Clean stylised look with soft shadows, outlines and textures.',
-    themes: [{ id: 'waterfront', name: 'Waterfront', description: 'A sunny quay with boats, palms and a city skyline.' }],
+    themes: [
+      { id: 'waterfront', name: 'Waterfront', description: 'A sunny quay with boats, palms and a city skyline.' },
+      { id: 'countryside', name: 'Countryside', description: 'Rolling farmland with barns, grazing animals and wind turbines.' },
+    ],
     defaultThemeId: 'waterfront',
     load: () => import('./modern/index'),
   },

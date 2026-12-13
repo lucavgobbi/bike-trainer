@@ -2,7 +2,7 @@ import type { DataTexture, Material } from 'three'
 import { createOutlineMaterial } from './outline'
 import { MODERN_COLORS } from './palette'
 import type { ModernTheme, ThemeMaterials } from './theme'
-import type { ModernTextures } from './textures'
+import { defaultMakeCanvas, type MakeCanvas, type ModernTextures } from './textures'
 import { createGradientMap, createToonMaterial } from './toon'
 
 export const OUTLINE_COLOR = 0x1c2230
@@ -15,19 +15,19 @@ export class ModernMaterials {
   private themed: ThemeMaterials | null = null
   private disposed = false
 
-  constructor(textures: ModernTextures, theme: ModernTheme) {
+  constructor(textures: ModernTextures, theme: ModernTheme, canvas: { makeCanvas: MakeCanvas; anisotropy: number } = { makeCanvas: defaultMakeCanvas, anisotropy: 1 }) {
     const g = (this.gradientMap = createGradientMap())
     try {
-      this.build(g, textures, theme)
+      this.build(g, textures, theme, canvas)
     } catch (err) {
       this.dispose() // a half-built set must not leak
       throw err
     }
   }
 
-  private build(g: DataTexture, textures: ModernTextures, theme: ModernTheme): void {
+  private build(g: DataTexture, textures: ModernTextures, theme: ModernTheme, canvas: { makeCanvas: MakeCanvas; anisotropy: number }): void {
     const add = (key: string, material: Material) => this.materials.set(key, material)
-    this.themed = theme.createMaterials({ gradientMap: g, textures })
+    this.themed = theme.createMaterials({ gradientMap: g, textures, ...canvas })
     for (const [key, material] of Object.entries(this.themed.materials)) add(key, material)
     add('vertex', createToonMaterial(g, { vertexColors: true }))
     add('skin', createToonMaterial(g, { color: MODERN_COLORS.skin }))
@@ -52,6 +52,7 @@ export class ModernMaterials {
     if (this.disposed) return
     this.disposed = true
     for (const m of this.materials.values()) m.dispose()
+    this.themed?.dispose?.()
     this.gradientMap.dispose()
   }
 }

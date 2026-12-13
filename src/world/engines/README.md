@@ -64,6 +64,12 @@ What a theme module supplies:
   `fogNear`/`fogFar`; and `createMaterials(ctx)`, the theme's materials plus an allocation-free `update(timeS)` that
   animates them each frame (water time, boat bob). The engine disposes those materials.
 
+Modern's themes: `waterfront` (the default: quay, boats, palms, city skyline) and `countryside` (patchwork fields, hedges
+and fences, farmsteads, animals that nod in the vertex shader, wind turbines turning in the vertex shader, hill
+layers). A theme that animates something feeds `update(timeS)` one shared time uniform and sets per-vertex attributes
+through `SceneryLayer.extraAttributes`; a theme with its own textures makes them from `ctx.makeCanvas` and frees them in
+`ThemeMaterials.dispose`. Keep a chunk to 16 meshes (outlines included) by merging per kind.
+
 The usual rules still apply inside a theme: deterministic from the seed, nothing decorative on the road, no per-frame
 allocation, no asset files.
 

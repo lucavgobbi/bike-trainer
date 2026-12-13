@@ -80,7 +80,7 @@ function buildEngine(opts: ModernOptions, renderer: RendererLike, made: Made): R
     opts.makeCanvas ?? defaultMakeCanvas,
     Math.min(8, renderer.capabilities.getMaxAnisotropy()),
   ))
-  const materials = (made.materials = new ModernMaterials(textures, theme))
+  const materials = (made.materials = new ModernMaterials(textures, theme, { makeCanvas: opts.makeCanvas ?? defaultMakeCanvas, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) }))
   const sky = (made.sky = createSky(theme.sky))
   scene.add(sky.mesh)
   const lighting = (made.lighting = createLighting(scene))
