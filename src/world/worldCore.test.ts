@@ -638,3 +638,53 @@ describe('dispose', () => {
     expect(h.container.querySelectorAll('canvas')).toHaveLength(0)
   })
 })
+
+describe('frame stats', () => {
+  function statsSetup() {
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+    const env = manualLoopEnv()
+    const source: WorldSource = {
+      getSnapshot: () => ({ ...IDLE_SNAPSHOT, status: 'riding', speedMs: 10 }),
+      subscribe: () => () => {},
+      getCadenceRpm: () => 90,
+    }
+    let t = 0
+    const calls: { fps: number; worstMs: number; engineId: string | null }[] = []
+    const a = fakeEngineInfo('a')
+    const core = createWorldCore({
+      container: document.createElement('div'), source, engine: a, fallback: a, loopEnv: env, now: () => t,
+      onStats: (s) => calls.push({ ...s }),
+    })
+    const frames = (n: number) => {
+      for (let i = 0; i < n; i++) {
+        t += FRAME_MS
+        env.fire(t)
+      }
+    }
+    return { core, calls, frames }
+  }
+
+  it('onStats is called once per simulated second, with the frame rate and the engine', async () => {
+    const h = statsSetup()
+    await new Promise<void>((resolve) => setTimeout(resolve, 0))
+    h.core.setRoute(demo)
+    h.frames(30)
+    expect(h.calls).toHaveLength(0)
+    h.frames(180) // 3.5 s in total
+    expect(h.calls).toHaveLength(3)
+    for (const c of h.calls) {
+      expect(c.engineId).toBe('a')
+      expect(c.fps).toBeGreaterThan(59)
+      expect(c.fps).toBeLessThan(61)
+      expect(c.worstMs).toBeLessThan(18)
+    }
+    h.core.dispose()
+  })
+
+  it('reports nothing before an engine is drawing', () => {
+    const h = statsSetup()
+    h.frames(200) // the engine is still loading: no render, no numbers
+    expect(h.calls).toHaveLength(0)
+    h.core.dispose()
+  })
+})

@@ -4,6 +4,7 @@ import './App.css'
 import BrowserNotice from './BrowserNotice'
 import ByteInspector from './ByteInspector'
 import DevicePanel from './DevicePanel'
+import FrameStatsPanel from './FrameStatsPanel'
 import LiveDashboard from './LiveDashboard'
 import RideControls from './RideControls'
 import RideHud from './RideHud'
@@ -33,6 +34,7 @@ export default function App() {
       <SettingsPanel />
       <TrainerControls />
       <SimControls />
+      <FrameStatsPanel />
       <ByteInspector />
     </main>
   )

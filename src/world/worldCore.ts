@@ -5,6 +5,7 @@ import { ChunkWindow } from './chunkWindow'
 import type { EngineInfo, EngineStatus, RenderEngine, WorldDescription } from './engine'
 import { createFrameState, type FrameState } from './frameState'
 import { browserLoopEnv, FrameLoop, type LoopEnv } from './frameLoop'
+import { FrameStatsMeter, type FrameStats } from './frameStats'
 import { RiderMotion, type Pace } from './motion'
 import { RiderPose, type RiderPoseInput } from './riderPose'
 import { routeSeed } from './rng'
@@ -28,6 +29,8 @@ export interface WorldCoreOptions {
   onStatus?(s: WorldStatus): void
   /** The engine that is now drawing (null: none), and whether it is the fallback. */
   onEngine?(runningId: string | null, fellBack: boolean): void
+  /** Frame rate and worst frame over the last 3 s, at most once per second while an engine is drawing. */
+  onStats?(s: FrameStats): void
 }
 
 export interface WorldCoreHandle {
@@ -44,7 +47,7 @@ const MAX_PIXEL_RATIO = 2
 const finiteOr = (v: number, fallback: number) => (Number.isFinite(v) ? v : fallback)
 
 export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
-  const { container, source, fallback, onStatus, onEngine } = opts
+  const { container, source, fallback, onStatus, onEngine, onStats } = opts
   const theme = opts.theme ?? waterfront
   const now = opts.now ?? (() => performance.now())
   const look: ThemeLook = { id: theme.id, palette: theme.palette, fogNear: theme.fogNear, fogFar: theme.fogFar }
@@ -68,6 +71,8 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
   let resync = true
   let frames = 0
   let disposed = false
+  const meter = new FrameStatsMeter()
+  let sinceStatsS = 0
 
   // --- engine state ---
   /** The engine the app asked for (what setEngine compares against). */
@@ -120,6 +125,8 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
     disposeInstance()
     mountedInfo = null
     onEngine?.(null, false) // whatever was reported before no longer holds while this one loads
+    meter.reset() // the numbers belong to one engine
+    sinceStatsS = 0
     setStatus('loading')
     let created: RenderEngine
     let lostDuringCreate = false
@@ -281,6 +288,14 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
         engine.render(f)
       } catch {
         engineFailed()
+      }
+      if (engine && onStats) {
+        meter.add(dtS)
+        sinceStatsS += dtS
+        if (sinceStatsS >= 1) {
+          sinceStatsS = 0
+          onStats(meter.read(mountedInfo?.id ?? null))
+        }
       }
     }
   }

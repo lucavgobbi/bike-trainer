@@ -222,3 +222,50 @@ Anything that looked wrong, ugly or too repetitive (scenery density, colours, ro
 ____
 
 Tuning changes (chunk sizes, fog, camera constants, scenery density) go in as small follow-ups before the milestone 4 plan.
+
+## Render engines — visual check
+
+Setup: `npm run dev`, Chrome, load a route (the demo route is fine) and start a ride (the sim trainer is enough). Settings → Graphics lists "Modern" and "90s games". The dev panel at the bottom of the page shows `Graphics: <engine> · <fps> fps · worst <ms> ms (last 3 s)`. Fill in each result; "pass / fail" plus a line on anything odd.
+
+### A. Modern look
+- Toon shading with three flat tone bands, a dark outline on buildings, the rider and the kerbs, a sky gradient, textured road / promenade / grass / building windows.
+- Trees, lamp posts and the railing never stand on the road; kerbs run along both road edges and meet the road on bends.
+- Animated water with a foam band against the quay wall; the promenade sits just above the water.
+- Result: ____  Notes: ____
+
+Only checkable in real WebGL (the automated tests use a fake renderer, so none of these has been seen yet):
+- **Soft shadow edges.** Shadows near the rider are soft, not jagged or banded (`shadow.radius` PCF, 2 texels), with no acne on the road or buildings and no shimmer while the rider moves; the shadow box edge (±60 m) is not visible under the fog.
+  - Result: ____
+- **Outline thickness.** Building outlines (0.12 m) read as a clean line, not a thick border; the rider's body outline (0.015 m) and the thinner outline on the frame, tyres and shins (0.006 m) keep the bike readable, not black; no gaps or spikes at building corners, roof edges, parapets or gable roofs.
+  - Result: ____
+- **Foam at the quay wall.** The foam band is visible along the water edge beside the promenade (look ahead along the quay, and from a crest), the wall looks like paving, and the water shows no gap against it.
+  - Result: ____
+- **Water shimmer in the distance.** The wave bands fade to a flat colour with distance and do not sparkle or crawl when the camera moves.
+  - Result: ____
+- **Sky gradient vs fog colour.** The horizon colour of the sky matches the fog colour, so distant buildings fade into the sky with no visible seam or band.
+  - Result: ____
+- **Window grid alignment.** Window rows start at street level and line up on the ground-floor band; windows are upright on every side of a building (look at both sides of the street); roofs, parapets and gables show no windows.
+  - Result: ____
+- **Brightness and clipping.** Lit white-ish facades, the road markings and the sunlit side of buildings are bright but not blown out to flat white (there is no tone mapping).
+  - Result: ____
+
+### B. 90s games
+- Looks exactly as before this feature: flat colours, blocky buildings, the low-poly rider, no outlines, no shadows.
+- Result: ____
+
+### C. Switching
+- Switch engines in Settings mid-ride: the rider does not jump or reset, the ride, distance, and trainer resistance are unaffected, and the camera does not snap.
+  - Result: ____
+- Click the Graphics dropdown several times quickly: only the last choice ends up drawn, there is never a second canvas, and there are no console errors.
+  - Result: ____
+- Reload the page: the saved choice is kept and the first frame already uses it (no flash of the other engine).
+  - Result: ____
+- With a saved engine and storage slow to open (hard to force; just reload a few times): the 3D view still appears within about 1.5 s.
+  - Result: ____
+
+### D. Frame rate
+Read the fps line while riding at 1080p, for each engine, and note the worst frame.
+- Modern: ____ fps, worst ____ ms
+- 90s games: ____ fps, worst ____ ms
+- Target: 60 fps or better at 1080p; note the GPU and whether the worst frames come when chunks stream in.
+- Result: ____

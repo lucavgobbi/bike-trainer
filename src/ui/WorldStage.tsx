@@ -77,7 +77,10 @@ export default function WorldStage({ children }: { children: ReactNode }) {
           fallback: resolveEngine(FALLBACK_ENGINE_ID),
           onStatus,
           onEngine: (runningId, fellBack) => {
-            if (!cancelled) useWorldEngineStore.setState({ runningId, fellBack })
+            if (!cancelled) useWorldEngineStore.setState({ runningId, fellBack, stats: null }) // new engine, new numbers
+          },
+          onStats: (s) => {
+            if (!cancelled) useWorldEngineStore.setState({ stats: { ...s } }) // the core reuses its object
           },
         })
         viewRef.current = view
@@ -90,7 +93,7 @@ export default function WorldStage({ children }: { children: ReactNode }) {
       cancelled = true
       view?.dispose()
       viewRef.current = null
-      useWorldEngineStore.setState({ runningId: null, fellBack: false })
+      useWorldEngineStore.setState({ runningId: null, fellBack: false, stats: null })
     }
   }, [wantView])
 

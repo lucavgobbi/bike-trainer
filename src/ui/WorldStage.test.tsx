@@ -21,6 +21,7 @@ vi.mock('../world/webgl', () => ({ isWebGlAvailable: vi.fn() }))
 vi.mock('../world/worldCore', () => ({ createWorldCore: vi.fn() }))
 
 interface FakeView {
+  onStats: (s: { fps: number; worstMs: number; engineId: string | null }) => void
   setRoute: ReturnType<typeof vi.fn>
   setEngine: ReturnType<typeof vi.fn>
   onEngine: (id: string | null, fellBack: boolean) => void
@@ -43,7 +44,7 @@ beforeEach(() => {
   useSettingsStore.setState({ hydrated: true })
   vi.mocked(isWebGlAvailable).mockReturnValue(true)
   vi.mocked(createWorldCore).mockImplementation((opts) => {
-    const v: FakeView = { setRoute: vi.fn(), setEngine: vi.fn(), onEngine: (id, fb) => opts.onEngine?.(id, fb), engine: opts.engine, dispose: vi.fn(), onStatus: (s) => opts.onStatus?.(s), container: opts.container }
+    const v: FakeView = { onStats: (s) => opts.onStats?.(s), setRoute: vi.fn(), setEngine: vi.fn(), onEngine: (id, fb) => opts.onEngine?.(id, fb), engine: opts.engine, dispose: vi.fn(), onStatus: (s) => opts.onStatus?.(s), container: opts.container }
     views.push(v)
     return v as never
   })
@@ -252,6 +253,21 @@ describe('WorldStage', () => {
     expect(useWorldEngineStore.getState()).toMatchObject({ runningId: 'retro90s', fellBack: true, webgl: true })
     unmount()
     expect(useWorldEngineStore.getState()).toMatchObject({ runningId: null, fellBack: false })
+  })
+
+  it('copies frame stats into the store, drops them when the engine changes or the view goes', async () => {
+    await select(route)
+    const { unmount } = render(<WorldStage>{kids()}</WorldStage>)
+    await flush()
+    const shared = { fps: 60, worstMs: 17, engineId: 'modern' }
+    act(() => views[0].onStats(shared))
+    shared.fps = 1 // the core reuses its object: the store must hold a copy
+    expect(useWorldEngineStore.getState().stats).toEqual({ fps: 60, worstMs: 17, engineId: 'modern' })
+    act(() => views[0].onEngine('retro90s', false))
+    expect(useWorldEngineStore.getState().stats).toBeNull()
+    act(() => views[0].onStats({ fps: 30, worstMs: 40, engineId: 'retro90s' }))
+    unmount()
+    expect(useWorldEngineStore.getState().stats).toBeNull()
   })
 
   it('publishes that WebGL is unavailable', async () => {
