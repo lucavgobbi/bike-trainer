@@ -14,6 +14,12 @@ export interface ModernTextures {
 /** Building facade repeat, in metres (box UVs are metres). */
 export const WINDOW_CELL_M = { u: 3, v: 3.5 }
 
+/** The facade map: a pale wall with one window; everything outside the rectangle is blank wall. */
+export const FACADE_PX = 64
+export const WINDOW_RECT_PX = { x: 14, y: 10, w: 36, h: 34 }
+/** A UV (in metres, before the repeat) that samples blank wall: roofs use it so they get no windows. */
+export const BLANK_FACADE_UV: [number, number] = [0.07 * WINDOW_CELL_M.u, 0.1 * WINDOW_CELL_M.v]
+
 export const defaultMakeCanvas: MakeCanvas = (w, h) => {
   const canvas = document.createElement('canvas')
   canvas.width = w
@@ -78,14 +84,15 @@ export function createTextures(seed: number, makeCanvas: MakeCanvas = defaultMak
       }),
     )
     const windows = track(
-      draw(makeCanvas, 64, (ctx) => {
+      draw(makeCanvas, FACADE_PX, (ctx) => {
         ctx.fillStyle = 'rgb(246,244,240)' // wall, tinted by the vertex colour
-        ctx.fillRect(0, 0, 64, 64)
+        ctx.fillRect(0, 0, FACADE_PX, FACADE_PX)
         const lit = rand() // one of two window glass tones per seed, kept deterministic
         ctx.fillStyle = lit > 0.5 ? 'rgb(120,160,205)' : 'rgb(104,146,196)'
-        ctx.fillRect(14, 10, 36, 34)
+        const r = WINDOW_RECT_PX
+        ctx.fillRect(r.x, r.y, r.w, r.h)
         ctx.fillStyle = 'rgb(214,226,240)'
-        ctx.fillRect(14, 10, 36, 6)
+        ctx.fillRect(r.x, r.y, r.w, 6)
       }),
     )
     for (const t of [asphalt, paving, grass]) t.anisotropy = anisotropy // the road and ground are seen at a grazing angle

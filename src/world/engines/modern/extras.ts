@@ -1,9 +1,9 @@
 import type { ChunkLayout } from '../../layout'
-import { boxMesh, EMPTY_MESH, mergeMeshes, ROAD_HALF_WIDTH_M, sectionDistances, type MeshArrays } from '../../meshArrays'
+import { boxMesh, clampLateral, EMPTY_MESH, mergeMeshes, ROAD_HALF_WIDTH_M, sectionDistances, type MeshArrays } from '../../meshArrays'
 import { mixSeed, mulberry32 } from '../../rng'
 import { roadAt, type RoadNode, type RoadPath } from '../../roadPath'
 import { hexToLinearRgb } from './palette'
-import { coneMesh, FaceBuilder, type V3 } from './shapes'
+import { coneMesh, FaceBuilder, tubeMesh, type V3 } from './shapes'
 
 export type ExtraKind = 'kerbs' | 'lamps' | 'trees' | 'railing'
 
@@ -23,6 +23,7 @@ export const TREE_CLEARANCE_M = 2
 const TREE_RADIUS_M = 1.3
 const DEFAULT_SETBACK_M = 10
 const KERB_STEP_M = 5
+export const RAIL_RADIUS_M = 0.03
 
 const C = {
   kerb: hexToLinearRgb(0xdfe4ec),
@@ -67,15 +68,16 @@ function kerbs(path: RoadPath, layout: ChunkLayout): ExtraPart {
   for (const side of [1, -1] as const) {
     const inner = ROAD_HALF_WIDTH_M
     const outer = ROAD_HALF_WIDTH_M + KERB_WIDTH_M
+    // clamped on the inside of a bend exactly like the road strips, so the kerb meets the road edge
     const point = (d: number, lateral: number, dy: number): { p: V3; lat: number } => {
       const n = roadAt(path, d)
-      return { p: [n.x + Math.cos(n.headingRad) * lateral * side, n.y + dy, n.z + Math.sin(n.headingRad) * lateral * side], lat: lateral * side }
+      const lat = clampLateral(lateral * side, n.curvature)
+      return { p: [n.x + Math.cos(n.headingRad) * lat, n.y + dy, n.z + Math.sin(n.headingRad) * lat], lat }
     }
     for (let k = 0; k < dists.length - 1; k++) {
       const [d0, d1] = [dists[k], dists[k + 1]]
       const f = new FaceBuilder()
       const lats: number[] = []
-      const mid = roadAt(path, (d0 + d1) / 2)
       const pts = (corners: [number, number, number][]) => corners.map(([d, l, dy]) => point(d, l, dy))
       const inside = point((d0 + d1) / 2, (inner + outer) / 2, KERB_HEIGHT_M / 2).p
       const quads: [number, number, number][][] = [
@@ -88,7 +90,6 @@ function kerbs(path: RoadPath, layout: ChunkLayout): ExtraPart {
         f.face(ps.map((x) => x.p), inside, C.kerb)
         lats.push(...ps.map((x) => x.lat))
       }
-      void mid
       b.addWith(f.toMesh(), lats)
     }
   }
@@ -151,18 +152,13 @@ function railing(path: RoadPath, layout: ChunkLayout): ExtraPart {
     const z = node.z + Math.sin(node.headingRad) * lateral
     b.add(boxMesh({ cx: x, cy: y(node) + RAILING_HEIGHT_M / 2, cz: z, sizeAlong: 0.08, sizeUp: RAILING_HEIGHT_M, sizeAcross: 0.08, headingRad: node.headingRad, color: C.rail }), node)
     if (k === dists.length - 1) continue
+    // the top rail runs from one post top to the next, so it follows slopes and bends
     const next = roadAt(path, dists[k + 1])
-    const nx = next.x + Math.cos(next.headingRad) * lateral
-    const nz = next.z + Math.sin(next.headingRad) * lateral
+    const top = (n: RoadNode): V3 => [
+      n.x + Math.cos(n.headingRad) * lateral, y(n) + RAILING_HEIGHT_M, n.z + Math.sin(n.headingRad) * lateral,
+    ]
     const mid = roadAt(path, (dists[k] + dists[k + 1]) / 2)
-    const len = Math.hypot(nx - x, nz - z)
-    b.add(
-      boxMesh({
-        cx: (x + nx) / 2, cy: (y(node) + y(next)) / 2 + RAILING_HEIGHT_M, cz: (z + nz) / 2,
-        sizeAlong: len + 0.05, sizeUp: 0.06, sizeAcross: 0.06, headingRad: mid.headingRad, color: C.rail,
-      }),
-      mid,
-    )
+    b.add(tubeMesh(top(node), top(next), RAIL_RADIUS_M, 4, C.rail), mid)
   }
   return b.build()
 }

@@ -4,7 +4,10 @@ import { buildRoute } from '../../../route/profile'
 import { ROAD_HALF_WIDTH_M } from '../../meshArrays'
 import { buildRoadPath, roadAt, roadSourceFromRoute } from '../../roadPath'
 import { waterfront } from '../../waterfront'
-import { extrasForChunk, KERB_HEIGHT_M, TREE_CLEARANCE_M } from './extras'
+import { extrasForChunk, KERB_HEIGHT_M, RAIL_RADIUS_M, RAILING_HEIGHT_M, TREE_CLEARANCE_M } from './extras'
+import { buildStrip, sectionDistances } from '../../meshArrays'
+import { buildRoadPath as buildPath } from '../../roadPath'
+import type { ChunkLayout } from '../../layout'
 
 const path = buildRoadPath(roadSourceFromRoute(buildRoute('d', demoRoutePoints())))
 const seed = 5
@@ -93,5 +96,76 @@ describe('extrasForChunk', () => {
       if (Math.hypot(x - n.x, z - n.z) < 4) ys.add((kerb.positions[i * 3 + 1] - n.y).toFixed(3))
     }
     expect([...ys].sort()).toEqual(['0.000', KERB_HEIGHT_M.toFixed(3)])
+  })
+})
+
+const range = (n: number) => Array.from({ length: n }, (_, i) => i)
+const bareLayout = (to: number, extra: Partial<ChunkLayout> = {}): ChunkLayout => ({
+  index: 0, fromM: 0, toM: to, dashes: false, buildings: [], waterSide: 1,
+  strips: [
+    { kind: 'road', innerM: -ROAD_HALF_WIDTH_M, outerM: ROAD_HALF_WIDTH_M, dyM: 0 },
+    { kind: 'promenade', innerM: ROAD_HALF_WIDTH_M, outerM: 10, dyM: -0.05 },
+    { kind: 'water', innerM: 10, outerM: 400, dyM: -2 },
+  ],
+  ...extra,
+})
+
+describe('railing follows the ground', () => {
+  it('rails run between post tops: on a 10 % slope they climb with the road', () => {
+    const spacing = 10
+    const sloped = buildPath({ lengthM: 100, spacingM: spacing, points: range(11).map((i) => ({ x: 0, y: 1 * i, z: -spacing * i })) })
+    const rail = extrasForChunk(sloped, bareLayout(60), 1).railing.mesh
+    let found = 0
+    for (const d of sectionDistances(0, 60, 3)) {
+      const topY = 0.1 * d - 0.05 + RAILING_HEIGHT_M
+      let hit = false
+      for (let i = 0; i < rail.positions.length / 3; i++) {
+        if (Math.abs(rail.positions[i * 3 + 2] + d) < 1e-3 && Math.abs(rail.positions[i * 3 + 1] - topY) <= RAIL_RADIUS_M + 1e-3 && rail.positions.length > 0) {
+          // a rail vertex (not a post: posts stop at their top) within a radius of the post top
+          hit = true
+          break
+        }
+      }
+      if (hit) found++
+    }
+    expect(found).toBe(sectionDistances(0, 60, 3).length)
+    // no rail vertex floats off the line between the post tops: the lowest and highest rail points span the slope
+    const ys = Array.from({ length: rail.positions.length / 3 }, (_, i) => rail.positions[i * 3 + 1])
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(6 - 0.5) // 60 m at 10 % climbs 6 m
+  })
+
+  it('on a bend the rail follows the curve instead of the mid heading', () => {
+    const circle = buildPath({ lengthM: 400, spacingM: 10, points: range(41).map((i) => ({ x: 100 - 100 * Math.cos(0.1 * i), z: -100 * Math.sin(0.1 * i), y: 0 })) })
+    const rail = extrasForChunk(circle, bareLayout(100), 1).railing.mesh
+    const n = roadAt(circle, 50)
+    // the rail passes through the post-top point at distance 50 (within its radius)
+    const lateral = 10 - 0.15
+    const top = [n.x + Math.cos(n.headingRad) * lateral, RAILING_HEIGHT_M - 0.05, n.z + Math.sin(n.headingRad) * lateral]
+    let best = Infinity
+    for (let i = 0; i < rail.positions.length / 3; i++) {
+      best = Math.min(best, Math.hypot(rail.positions[i * 3] - top[0], rail.positions[i * 3 + 1] - top[1], rail.positions[i * 3 + 2] - top[2]))
+    }
+    expect(best).toBeLessThanOrEqual(RAIL_RADIUS_M + 1e-3)
+  })
+})
+
+describe('kerbs on tight bends', () => {
+  it('meet the road edge: the clamped road strip and the kerb inner edge share their vertices', () => {
+    const r = 4 // κ = 0.25: the inside offset clamps to 0.8 / 0.25 = 3.2 m, well under the road half-width
+    const tight = buildPath({ lengthM: 24, spacingM: 2, points: range(13).map((i) => ({ x: r - r * Math.cos(i / 2 / r), z: -r * Math.sin(i / 2 / r), y: 0 })) })
+    const layout = bareLayout(20, { waterSide: -1 })
+    const kerb = extrasForChunk(tight, layout, 1).kerbs.mesh
+    const road = buildStrip(tight, 0, 20, { innerM: -ROAD_HALF_WIDTH_M, outerM: ROAD_HALF_WIDTH_M, dyM: 0 })
+    let inside = 0
+    for (let v = 0; v < road.positions.length / 3; v++) {
+      const [x, z] = [road.positions[v * 3], road.positions[v * 3 + 2]]
+      let found = false
+      for (let i = 0; i < kerb.positions.length / 3 && !found; i++) {
+        found = Math.hypot(kerb.positions[i * 3] - x, kerb.positions[i * 3 + 2] - z) < 1e-3
+      }
+      expect(found, `road vertex ${v}`).toBe(true)
+      inside++
+    }
+    expect(inside).toBeGreaterThanOrEqual(6)
   })
 })

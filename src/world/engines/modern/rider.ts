@@ -89,13 +89,14 @@ export class ModernRider {
   private readonly legs: Leg[]
 
   constructor(materials: ModernMaterials) {
-    const outline = materials.get('outlineRider')
-    const make = (parent: Group, geometry: BufferGeometry, material: Material, withOutline = true) => {
+    // parts thinner than ~0.05 m would read black under the body outline, so they get a thinner one
+    const outlines = { body: materials.get('outlineRider'), thin: materials.get('outlineRiderThin') }
+    const make = (parent: Group, geometry: BufferGeometry, material: Material, withOutline: 'body' | 'thin' | false = 'body') => {
       this.geometries.push(geometry)
       const mesh = new Mesh(geometry, material)
       mesh.castShadow = true
       mesh.receiveShadow = true
-      if (withOutline) addOutline(mesh, outline)
+      if (withOutline) addOutline(mesh, outlines[withOutline])
       parent.add(mesh)
       return mesh
     }
@@ -114,7 +115,7 @@ export class ModernRider {
       g.name = name
       g.position.set(...loc(axle))
       const r = WHEEL_RADIUS_M - 0.03
-      make(g, name === 'wheelFront' ? tyre : tyre.clone(), materials.get('bike'))
+      make(g, name === 'wheelFront' ? tyre : tyre.clone(), materials.get('bike'), 'thin')
       const spokes = mergeMeshes([
         tubeMesh([0, -r, 0], [0, r, 0], 0.012, 4, red),
         tubeMesh([0, 0, -r], [0, 0, r], 0.012, 4, red),
@@ -136,7 +137,7 @@ export class ModernRider {
       tube(HEAD_TUBE_TOP, BARS),
       tubeMesh(loc(BARS, -0.2), loc(BARS, 0.2), 0.018, 5, dark),
     ])
-    const frameMesh = make(this.object, toGeometry(frame), vertex)
+    const frameMesh = make(this.object, toGeometry(frame), vertex, 'thin')
     frameMesh.name = 'frame'
 
     // crank arms and pedals, spun about the bottom bracket
@@ -177,7 +178,7 @@ export class ModernRider {
     const makeLeg = (hip: Vector3, knee: Vector3, foot: Vector3, lateralM: number, phase: number): Leg => ({
       hip, knee, foot, lateralM, phase,
       thigh: make(riderGroup, capsule(0.06, THIGH_M), materials.get('bike')),
-      shin: make(riderGroup, capsule(0.045, SHIN_M), materials.get('skin')),
+      shin: make(riderGroup, capsule(0.045, SHIN_M), materials.get('skin'), 'thin'),
     })
     this.legs = [
       makeLeg(this.joints.hipR, this.joints.kneeR, this.joints.footR, LEG_OFFSET_M, 0),

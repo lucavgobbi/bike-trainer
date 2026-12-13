@@ -1,4 +1,4 @@
-import { Mesh } from 'three'
+import { Mesh, type ShaderMaterial } from 'three'
 import { describe, expect, it, vi } from 'vitest'
 
 // Count every Vector3 that code importing 'three' constructs (three's own internals are not counted).
@@ -92,20 +92,39 @@ describe('ModernRider', () => {
     textures.dispose()
   })
 
-  it('every body mesh casts a shadow and is outlined with the rider outline; outlines cast none', () => {
+  it('every body mesh casts a shadow; outlines cast none; thin parts get a thinner outline than the body', () => {
     const { rider, materials, textures } = make()
+    const body = materials.get('outlineRider') as ShaderMaterial
+    const thin = materials.get('outlineRiderThin') as ShaderMaterial
     let bodies = 0
+    const thinParents = new Set<string>()
     rider.object.traverse((o) => {
       if (!(o instanceof Mesh)) return
       if (o.name === 'outline') {
         expect(o.castShadow).toBe(false)
-        expect(o.material).toBe(materials.get('outlineRider'))
+        expect([body, thin]).toContain(o.material)
+        if (o.material === thin) thinParents.add(o.parent!.name || o.parent!.parent!.name)
       } else {
         bodies++
         expect(o.castShadow).toBe(true)
       }
     })
     expect(bodies).toBeGreaterThanOrEqual(10)
+    // the frame (tubes of 0.018 m) and the tyres are thin-outlined; torso, head, helmet and thigh keep the body outline
+    expect(thin.uniforms.thickness.value).toBeLessThanOrEqual(0.018 * 0.4)
+    expect(body.uniforms.thickness.value).toBeGreaterThan(thin.uniforms.thickness.value)
+    const frame = rider.object.getObjectByName('frame') as Mesh
+    expect(frame.children[0].name).toBe('outline')
+    expect((frame.children[0] as Mesh).material).toBe(thin)
+    for (const wheel of ['wheelFront', 'wheelRear']) {
+      const tyre = rider.object.getObjectByName(wheel)!.children[0] as Mesh
+      expect((tyre.children[0] as Mesh).material).toBe(thin)
+    }
+    let bodyOutlined = 0
+    rider.object.traverse((o) => {
+      if (o.name === 'outline' && (o as Mesh).material === body) bodyOutlined++
+    })
+    expect(bodyOutlined).toBeGreaterThanOrEqual(4) // upper body, head, helmet, two thighs
     rider.dispose()
     materials.dispose()
     textures.dispose()

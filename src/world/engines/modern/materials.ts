@@ -6,7 +6,7 @@ import { createGradientMap, createToonMaterial } from './toon'
 import { createWaterMaterial } from './water'
 
 export const OUTLINE_COLOR = 0x1c2230
-export const OUTLINE_THICKNESS_M = { building: 0.12, kerb: 0.03, rider: 0.015 }
+export const OUTLINE_THICKNESS_M = { building: 0.12, kerb: 0.03, rider: 0.015, riderThin: 0.006 }
 
 /** One shared toon material per layer key (and the rider's), plus the gradient map they share. */
 export class ModernMaterials {
@@ -42,6 +42,7 @@ export class ModernMaterials {
     add('helmet', createToonMaterial(g, { color: MODERN_COLORS.helmet }))
     add('outlineBuilding', createOutlineMaterial(OUTLINE_COLOR, OUTLINE_THICKNESS_M.building))
     add('outlineKerb', createOutlineMaterial(OUTLINE_COLOR, OUTLINE_THICKNESS_M.kerb))
+    add('outlineRiderThin', createOutlineMaterial(OUTLINE_COLOR, OUTLINE_THICKNESS_M.riderThin))
     add('outlineRider', createOutlineMaterial(OUTLINE_COLOR, OUTLINE_THICKNESS_M.rider))
     add('bike', createToonMaterial(g, { color: MODERN_COLORS.bike }))
   }

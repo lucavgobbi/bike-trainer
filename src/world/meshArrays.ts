@@ -7,6 +7,8 @@ export interface MeshArrays {
   colors?: Float32Array
   /** Only when asked for (see buildStrip / boxMesh). */
   uvs?: Float32Array
+  /** Per-vertex id of the primitive (box, tube, strip...) a vertex came from; only when mergeMeshes is asked for it. */
+  primitives?: Uint32Array
   indices: Uint32Array
 }
 
@@ -142,6 +144,8 @@ export function boxMesh(o: {
   uvs?: boolean
   /** World height that v = 0 sits at on side faces (default: the box's base). */
   uvOriginY?: number
+  /** With uvs: the top face gets this one UV on every vertex (a blank part of a texture, e.g. no windows on roofs). */
+  uvTop?: [number, number]
 }): MeshArrays {
   const s = Math.sin(o.headingRad)
   const c = Math.cos(o.headingRad)
@@ -179,7 +183,10 @@ export function boxMesh(o: {
         }
         if (uvs) {
           const uv = (f * 4 + i) * 2
-          if (axis === 1) {
+          if (axis === 1 && sign === 1 && o.uvTop) {
+            uvs[uv] = o.uvTop[0]
+            uvs[uv + 1] = o.uvTop[1]
+          } else if (axis === 1) {
             // top and bottom: u across, v along
             uvs[uv] = (cu + 1) * hu
             uvs[uv + 1] = (cv + 1) * hv
@@ -200,7 +207,7 @@ export function boxMesh(o: {
   return uvs ? { positions, normals, colors, indices, uvs } : { positions, normals, colors, indices }
 }
 
-export function mergeMeshes(parts: MeshArrays[]): MeshArrays {
+export function mergeMeshes(parts: MeshArrays[], opts: { primitives?: boolean } = {}): MeshArrays {
   if (parts.length === 0) return EMPTY_MESH
   const withColors = parts.filter((p) => p.colors).length
   if (withColors !== 0 && withColors !== parts.length) throw new Error('Cannot merge coloured and uncoloured meshes')
@@ -212,6 +219,8 @@ export function mergeMeshes(parts: MeshArrays[]): MeshArrays {
   const normals = new Float32Array(vertexTotal)
   const colors = withColors ? new Float32Array(vertexTotal) : undefined
   const uvs = withUvs ? new Float32Array((vertexTotal / 3) * 2) : undefined
+  const primitives = opts.primitives ? new Uint32Array(vertexTotal / 3) : undefined
+  let nextPrimitive = 0
   const indices = new Uint32Array(indexTotal)
   let vo = 0
   let io = 0
@@ -220,6 +229,17 @@ export function mergeMeshes(parts: MeshArrays[]): MeshArrays {
     normals.set(p.normals, vo)
     if (colors && p.colors) colors.set(p.colors, vo)
     if (uvs && p.uvs) uvs.set(p.uvs, (vo / 3) * 2)
+    if (primitives) {
+      // parts that are already merged keep their own primitives, shifted so ids never collide
+      const first = vo / 3
+      let top = 0
+      for (let i = 0; i < p.positions.length / 3; i++) {
+        const id = p.primitives ? p.primitives[i] : 0
+        primitives[first + i] = nextPrimitive + id
+        if (id > top) top = id
+      }
+      nextPrimitive += top + 1
+    }
     const base = vo / 3
     for (let i = 0; i < p.indices.length; i++) indices[io + i] = p.indices[i] + base
     vo += p.positions.length
@@ -228,6 +248,7 @@ export function mergeMeshes(parts: MeshArrays[]): MeshArrays {
   const out: MeshArrays = { positions, normals, indices }
   if (colors) out.colors = colors
   if (uvs) out.uvs = uvs
+  if (primitives) out.primitives = primitives
   return out
 }
 
