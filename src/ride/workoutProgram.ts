@@ -101,8 +101,9 @@ export class WorkoutProgram implements RideProgram {
   resume(t: ProgramTick): void {
     this.paused = false
     this.lastNowMs = t.nowMs
-    // Ramp from what the trainer was last told (the easy spin), not from the stale pre-pause power.
-    this.erg?.rebase(this.erg.lastSentW)
+    // Ramp from the easy spin pause() sent, not from lastSentW (stale while that write is still in flight)
+    // nor from the pre-pause power.
+    this.erg?.rebase(ERG_EASY_W)
   }
 
   finished(): boolean {

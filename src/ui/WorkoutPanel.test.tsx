@@ -36,7 +36,8 @@ test('lists the built-ins with charts and selects one', async () => {
   render(<WorkoutPanel library={makeLib()} />)
   const list = screen.getByRole('list', { name: 'Workout list' })
   expect(within(list).getAllByRole('listitem')).toHaveLength(BUILT_IN_WORKOUTS.length)
-  expect(within(list).getAllByRole('img', { name: 'Workout chart' })).toHaveLength(BUILT_IN_WORKOUTS.length)
+  expect(within(list).getAllByRole('img', { name: /^Chart of / })).toHaveLength(BUILT_IN_WORKOUTS.length)
+  expect(within(list).getByRole('img', { name: 'Chart of Ramp Test' })).toBeInTheDocument()
   expect(screen.getByText('Endurance 45 · 45:00')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Select Endurance 45' }))
   expect(useRouteSelection.getState().workout?.id).toBe('builtin-endurance-45')
@@ -96,6 +97,23 @@ test('New workout opens the editor and saving lists it', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByText('Fresh · 10:00')).toBeInTheDocument()
   expect((await library.list())[0].id).toMatch(/.+/)
+})
+
+test('saving an edit of the selected workout re-selects the edited version; import is gated while editing', async () => {
+  const library = makeLib()
+  await library.save({ id: 'mine', name: 'Mine', blocks: [{ kind: 'steady', durationS: 60, targetPct: 50 }] })
+  render(<WorkoutPanel library={library} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Select Mine' }))
+  const before = useRouteSelection.getState().workout
+  fireEvent.click(screen.getByRole('button', { name: 'Edit Mine' }))
+  expect(document.querySelector('input[type="file"]')).toBeDisabled()
+  fireEvent.change(screen.getByLabelText('step 1 target % FTP'), { target: { value: '90' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(useRouteSelection.getState().workout).not.toBe(before))
+  const now = useRouteSelection.getState().workout!
+  expect(now.id).toBe('mine')
+  expect(now.blocks).toEqual([{ kind: 'steady', durationS: 60, targetPct: 90 }])
+  expect(document.querySelector('input[type="file"]')).toBeEnabled()
 })
 
 test('deleting the selected workout clears the selection', async () => {

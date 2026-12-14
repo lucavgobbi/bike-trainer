@@ -16,6 +16,8 @@ interface Props {
   /** "Now" marker, in workout seconds. */
   nowS?: number
   className?: string
+  /** Accessible name; defaults to "Workout chart". */
+  label?: string
 }
 
 const r = (n: number) => Math.round(n * 100) / 100
@@ -30,7 +32,7 @@ function maxTargetPct(timeline: TimelineStep[]): number {
 }
 
 /** Target blocks (ramps as trapezoids, free steps hatched), with optional actual power and a "now" line. */
-export function WorkoutChart({ timeline, totalS, ftpW, trace, traceLen = 0, nowS, className }: Props) {
+export function WorkoutChart({ timeline, totalS, ftpW, trace, traceLen = 0, nowS, className, label }: Props) {
   const hatchId = useId()
   if (!(totalS > 0) || timeline.length === 0) return null
   const maxPct = Math.max(MIN_MAX_PCT, maxTargetPct(timeline))
@@ -68,7 +70,7 @@ export function WorkoutChart({ timeline, totalS, ftpW, trace, traceLen = 0, nowS
   }
 
   return (
-    <svg className={`workout-chart ${className ?? ''}`.trim()} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Workout chart">
+    <svg className={`workout-chart ${className ?? ''}`.trim()} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={label ?? 'Workout chart'}>
       <defs>
         <pattern id={hatchId} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="8" height="8" className="wc-hatch-bg" />

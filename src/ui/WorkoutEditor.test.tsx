@@ -83,7 +83,7 @@ test('validation messages block saving', () => {
   type('step 1 duration', '0:00')
   expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   expect(screen.getByRole('list', { name: 'Problems' })).toHaveTextContent(/duration/)
-  expect(screen.queryByRole('img', { name: 'Workout chart' })).not.toBeInTheDocument()
+  expect(screen.getByRole('img', { name: 'Workout chart' })).toBeInTheDocument() // last valid chart stays
   type('step 1 duration', '1:00')
   type('step 1 target % FTP', '400')
   expect(screen.getByRole('list', { name: 'Problems' })).toHaveTextContent(/target/)
@@ -108,6 +108,33 @@ test('drag and drop reorders top-level steps', () => {
   fireEvent.drop(rows[1])
   click('Save')
   expect((onSave.mock.calls[0][0] as Workout).blocks.map((b) => b.kind)).toEqual(['free', 'steady'])
+})
+
+test('a drag from another scope is not accepted, and drag end clears the drag', () => {
+  const { onSave } = setup({
+    ...base,
+    blocks: [
+      { kind: 'free', durationS: 60 },
+      { kind: 'repeat', count: 2, steps: [{ kind: 'steady', durationS: 30, targetPct: 50 }, { kind: 'free', durationS: 30 }] },
+    ],
+  })
+  const top = document.querySelector('.editor-rows > .editor-row') as HTMLElement
+  const inner = document.querySelectorAll('.editor-repeat .editor-rows > .editor-row')
+  // top-level step over a repeat's inner row: dragover is not cancelled (so the drop is refused)
+  fireEvent.dragStart(top)
+  expect(fireEvent.dragOver(inner[1])).toBe(true) // true = default not prevented
+  fireEvent.drop(inner[1])
+  // a stale drag does nothing after dragend
+  fireEvent.dragEnd(top)
+  fireEvent.drop(document.querySelectorAll('.editor-rows > .editor-row')[0])
+  // same-scope dragover is accepted
+  fireEvent.dragStart(inner[0])
+  expect(fireEvent.dragOver(inner[1])).toBe(false)
+  fireEvent.dragEnd(inner[0])
+  click('Save')
+  const saved = onSave.mock.calls[0][0] as Workout
+  expect(saved.blocks.map((b) => b.kind)).toEqual(['free', 'repeat'])
+  expect(saved.blocks[1].kind === 'repeat' && saved.blocks[1].steps.map((s) => s.kind)).toEqual(['steady', 'free'])
 })
 
 test('cancel reports back', () => {

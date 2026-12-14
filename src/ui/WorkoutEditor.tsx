@@ -98,12 +98,19 @@ function StepRow({ step, label, ftpW, index, count, scope, drag, onChange, onMov
       className="editor-row"
       draggable
       onDragStart={() => (drag.current = { scope, index })}
-      onDragOver={(e) => drag.current?.scope === scope && e.preventDefault()}
+      onDragOver={(e) => {
+        // A row handles its own scope only; a different scope is not a drop target (and must not bubble to one).
+        e.stopPropagation()
+        if (drag.current?.scope === scope) e.preventDefault()
+      }}
       onDrop={(e) => {
+        e.stopPropagation()
+        if (drag.current?.scope !== scope) return
         e.preventDefault()
-        if (drag.current?.scope === scope) onMove(drag.current.index, index)
+        onMove(drag.current.index, index)
         drag.current = null
       }}
+      onDragEnd={() => (drag.current = null)}
     >
       <span className="editor-kind">{step.kind === 'steady' ? 'Steady' : step.kind === 'ramp' ? 'Ramp' : 'Free'}</span>
       <Field label={`${label} duration`} placeholder="m:ss" value={step.durationS} format={formatMmSs} parse={parseMmSs} onChange={(n) => onChange({ ...step, durationS: n })} />
@@ -153,8 +160,12 @@ export default function WorkoutEditor({ initial, ftpW, onSave, onCancel }: Props
     return workout.name === '' ? ['Give the workout a name', ...p] : p
   }, [workout])
   const valid = problems.length === 0
-  const timeline = useMemo(() => (valid ? flatten(workout) : []), [valid, workout])
   const total = totalDurationS(workout)
+  // While an edit is invalid the chart keeps showing the last valid workout.
+  const lastValid = useRef<{ timeline: ReturnType<typeof flatten>; totalS: number } | null>(null)
+  const chart = useMemo(() => (valid ? { timeline: flatten(workout), totalS: total } : null), [valid, workout, total])
+  if (chart) lastValid.current = chart
+  const shown = chart ?? lastValid.current
 
   const setBlock = (i: number, b: KBlock) => setBlocks((bs) => bs.map((x, j) => (j === i ? b : x)))
   const setInner = (i: number, j: number, s: KStep) =>
@@ -192,6 +203,7 @@ export default function WorkoutEditor({ initial, ftpW, onSave, onCancel }: Props
                 setBlocks((bs) => move(bs, drag.current!.index, i))
                 drag.current = null
               }}
+              onDragEnd={() => (drag.current = null)}
             >
               <div className="editor-row">
                 <span className="editor-kind">Repeat</span>
@@ -253,7 +265,7 @@ export default function WorkoutEditor({ initial, ftpW, onSave, onCancel }: Props
         </button>
       </div>
 
-      {valid ? <WorkoutChart timeline={timeline} totalS={total} ftpW={ftpW} /> : null}
+      {shown && <WorkoutChart timeline={shown.timeline} totalS={shown.totalS} ftpW={ftpW} />}
       <p className="editor-total">{`Total ${Number.isFinite(total) ? formatDuration(total) : '—'}`}</p>
       {!valid && (
         <ul className="editor-problems" aria-label="Problems">

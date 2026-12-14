@@ -24,7 +24,7 @@ const BLANK: Workout = { id: '', name: 'New workout', blocks: [{ kind: 'steady',
 
 function MiniChart({ workout, ftpW }: { workout: Workout; ftpW: number }) {
   const timeline = useMemo(() => flatten(workout), [workout])
-  return <WorkoutChart timeline={timeline} totalS={totalDurationS(workout)} ftpW={ftpW} />
+  return <WorkoutChart timeline={timeline} totalS={totalDurationS(workout)} ftpW={ftpW} label={`Chart of ${workout.name}`} />
 }
 
 export default function WorkoutPanel({ library }: { library?: WorkoutLibrary }) {
@@ -108,7 +108,10 @@ export default function WorkoutPanel({ library }: { library?: WorkoutLibrary }) 
     setError(null)
     setNotice(null)
     try {
-      await lib.save({ ...w, id: w.id || crypto.randomUUID() })
+      const stored: Workout = { ...w, id: w.id || crypto.randomUUID() }
+      await lib.save(stored)
+      // The selection holds its own copy: re-select so Start rides the edited version.
+      if (stored.id === selectedId) selectWorkout(stored)
       setEditing(null)
       await refresh()
     } catch (err) {
@@ -143,7 +146,7 @@ export default function WorkoutPanel({ library }: { library?: WorkoutLibrary }) 
       <h2>Workouts</h2>
       <div className="route-actions">
         <label>
-          Import .zwo <input type="file" accept=".zwo" onChange={onFile} disabled={rideActive || !storageOk} />
+          Import .zwo <input type="file" accept=".zwo" onChange={onFile} disabled={rideActive || !storageOk || editing !== null} />
         </label>
         <button type="button" disabled={rideActive || !storageOk || editing !== null} onClick={() => setEditing(structuredClone(BLANK))}>New workout</button>
       </div>

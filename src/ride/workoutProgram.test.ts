@@ -178,6 +178,27 @@ describe('WorkoutProgram', () => {
     expect(prev).toBe(320)
   })
 
+  it('resuming before the pause write has landed still ramps up from 50 W', async () => {
+    const h = harness(wk([{ kind: 'steady', durationS: 600, targetPct: 160 }]))
+    await h.program.start(h.tick())
+    await h.run(6) // ramps 100…320 W
+    expect(h.writes[h.writes.length - 1].w).toBe(320)
+    const before = h.writes.length
+    void h.program.pause() // write not flushed yet: lastSentW is still 320
+    h.now += 100
+    h.program.resume(h.tick())
+    await flush()
+    await h.run(3)
+    const after = h.writes.slice(before).map((x) => x.w)
+    expect(after[0]).toBe(50)
+    let prev = 50
+    for (const w of after.slice(1)) {
+      expect(w - prev).toBeLessThanOrEqual(50)
+      prev = w
+    }
+    expect(after.length).toBeGreaterThan(1)
+  })
+
   it('a free step releases to SIM 0 % once, then ramps back up from the trainer power', async () => {
     const h = harness(wk([
       { kind: 'steady', durationS: 3, targetPct: 100 },
