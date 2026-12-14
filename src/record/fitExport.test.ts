@@ -105,8 +105,11 @@ describe('encodeRideFit', () => {
     const meta = makeMeta({ events, endT: START + 70_000 })
     const { messages } = await decode(await encodeRideFit(meta, samples))
     const timer = messages.eventMesgs.filter((e) => e.event === 'timer')
-    expect(timer.filter((e) => e.eventType === 'stopAll')).toHaveLength(2)
+    expect(timer.filter((e) => e.eventType === 'stopAll')).toHaveLength(3)
     expect(timer.filter((e) => e.eventType === 'start')).toHaveLength(3)
+    // The last timer event closes the timer at the last record.
+    expect(timer.at(-1)?.eventType).toBe('stopAll')
+    expect((timer[timer.length - 1].timestamp as Date).getTime()).toBe(START + 70_000)
     const session = messages.sessionMesgs[0]
     expect(session.totalElapsedTime).toBe(70)
     expect(session.totalTimerTime).toBe(50)
@@ -116,6 +119,26 @@ describe('encodeRideFit', () => {
       const s = (r.timestamp as Date).getTime() - START
       expect(s <= 20_000 || (s > 30_000 && s <= 50_000) || s > 60_000).toBe(true)
     }
+  })
+
+  it('does not add a second stop when the ride ended while stopped', async () => {
+    const events: TimerEvent[] = [
+      { t: START, kind: 'start' },
+      { t: START + 20_500, kind: 'stop' },
+    ]
+    const { messages } = await decode(await encodeRideFit(makeMeta({ events, endT: START + 30_000 }), makeSamples(20)))
+    const timer = messages.eventMesgs.filter((e) => e.event === 'timer')
+    expect(timer.map((e) => e.eventType)).toEqual(['start', 'stopAll'])
+  })
+
+  it('writes the activity local timestamp as local wall-clock time encoded as UTC', async () => {
+    const { messages } = await decode(await encodeRideFit(makeMeta(), makeSamples(60)))
+    const end = new Date(START + 60_000)
+    const expected = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes(), end.getSeconds())
+    const activity = messages.activityMesgs[0]
+    const local = activity.localTimestamp as number
+    expect(Date.UTC(1989, 11, 31) + local * 1000).toBe(expected)
+    expect((activity.timestamp as Date).getTime() - (Date.UTC(1989, 11, 31) + local * 1000)).toBe(end.getTimezoneOffset() * 60_000)
   })
 
   it('leaves out power, heart rate and cadence for sensor gaps instead of writing zeros', async () => {

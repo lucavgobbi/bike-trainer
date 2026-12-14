@@ -8,6 +8,14 @@ const semicircles = (deg: number) => Math.round(deg * SEMICIRCLES_PER_DEGREE)
 const p = (n: number) => String(n).padStart(2, '0')
 const round = (v: number | null) => (v === null ? undefined : Math.round(v))
 
+const FIT_EPOCH_MS = Date.UTC(1989, 11, 31)
+
+/** Local wall-clock time of `d`, encoded as if it were UTC, in FIT seconds (the SDK only converts Dates for UTC fields). */
+function fitLocalSeconds(d: Date): number {
+  const asUtc = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds())
+  return Math.round((asUtc - FIT_EPOCH_MS) / 1000)
+}
+
 /** Fields set to undefined are skipped by the encoder, so gaps never turn into zeros. */
 function recordMesg(s: RideSample): RecordMesg {
   return {
@@ -63,6 +71,11 @@ export async function encodeRideFit(meta: RideMeta, samples: readonly RideSample
     encoder.onMesg(num.RECORD, recordMesg(s))
   }
   flushEvents(Infinity)
+  // Close the timer unless the ride already ended while stopped.
+  if (events.at(-1)?.kind !== 'stop') {
+    const closing: EventMesg = { timestamp: new Date(samples.at(-1)?.t ?? endT), event: 'timer', eventType: 'stopAll' }
+    encoder.onMesg(num.EVENT, closing)
+  }
 
   const sport = 'cycling'
   const subSport = route ? 'virtualActivity' : 'indoorCycling'
@@ -102,8 +115,10 @@ export async function encodeRideFit(meta: RideMeta, samples: readonly RideSample
   }
   encoder.onMesg(num.SESSION, session)
 
+  const end = new Date(endT)
   const activity: ActivityMesg = {
-    timestamp: new Date(endT),
+    timestamp: end,
+    localTimestamp: fitLocalSeconds(end),
     totalTimerTime: totals.movingS,
     numSessions: 1,
     type: 'manual',
