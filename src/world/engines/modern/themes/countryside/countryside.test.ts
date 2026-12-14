@@ -303,6 +303,35 @@ describe('placement review fixes', () => {
     expect(seen).toBeGreaterThan(3)
   })
 
+  it('groundAtWorld finds the section a point lies on, also deep inside a 60 m bend (a yard on the inside)', () => {
+    const radius = 60
+    const lengthM = 2 * Math.PI * radius * 0.8
+    const n = Math.ceil(lengthM / 10)
+    // steep (30%), so a section found a few centimetres off along the road would show in the height
+    const steep = buildRoadPath({
+      lengthM, spacingM: lengthM / n,
+      points: Array.from({ length: n + 1 }, (_, i) => {
+        const a = (i / n) * Math.PI * 2 * 0.8
+        return { x: Math.sin(a) * radius, y: (i * lengthM * 0.3) / n, z: -Math.cos(a) * radius + radius }
+      }),
+    })
+    let checked = 0
+    for (let d = 30; d < steep.lengthM - 30; d += 7) {
+      const node = roadAt(steep, d)
+      for (const lat of [-40, -20, 20, 40]) {
+        if (clampLateral(lat, node.curvature) !== lat) continue // beyond the strip's reach: no ground there
+        const x = node.x + Math.cos(node.headingRad) * lat
+        const z = node.z + Math.sin(node.headingRad) * lat
+        for (const guess of [-20, 0, 20]) {
+          const y = groundAtWorld(steep, x, z, Math.min(steep.lengthM, Math.max(0, d + guess)))
+          expect(Math.abs(y - (node.y + FIELD_DY_M)), `d ${d}, lateral ${lat}, guess ${guess}`).toBeLessThan(0.01)
+          checked++
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(100)
+  })
+
   it('fences and poles stay off the farm track and yard', () => {
     let farmsSeen = 0
     for (const path of [demo, hill]) {
@@ -383,7 +412,7 @@ describe('placement review fixes', () => {
     expect(shared).toBeGreaterThan(0) // the case does occur
   })
 
-  it('the fence mesh has no duplicated post or rail (corners and run joints included)', () => {
+  it('the fence mesh has no duplicated post or rail (corners and run joints included)', { timeout: HEAVY_MS }, () => {
     let boxes = 0
     for (const path of [demo, loop]) {
       for (const seed of SEEDS) {
@@ -391,18 +420,31 @@ describe('placement review fixes', () => {
         for (const i of chunks(path)) {
           const m = fencesMesh(path, layoutOf(path, i), map, [])
           expect(m.positions.length % 72).toBe(0) // posts and rails are 24-vertex boxes
-          const seen = new Set<string>()
+          const centres: number[][] = []
           for (let v = 0; v < m.positions.length; v += 72) {
-            const centre = [0, 1, 2].map((k) => {
+            centres.push([0, 1, 2].map((k) => {
               let sum = 0
               for (let j = 0; j < 24; j++) sum += m.positions[v + j * 3 + k]
-              return Math.round((sum / 24) * 50) // 2 cm
-            })
-            const key = centre.join(',')
-            expect(seen.has(key), `duplicate at ${key}: chunk ${i}, seed ${seed}`).toBe(false)
-            seen.add(key)
-            boxes++
+              return sum / 24
+            }))
           }
+          // a 2 cm grid: two centres closer than 1 cm are in the same or a neighbouring cell
+          const grid = new Map<string, number[][]>()
+          let close = 0
+          for (const a of centres) {
+            const [gx, gy, gz] = a.map((v) => Math.floor(v / 0.02))
+            for (let x = -1; x <= 1; x++) {
+              for (let y = -1; y <= 1; y++) {
+                for (let z = -1; z <= 1; z++) {
+                  for (const b of grid.get(`${gx + x},${gy + y},${gz + z}`) ?? []) if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.01) close++
+                }
+              }
+            }
+            const key = `${gx},${gy},${gz}`
+            grid.set(key, [...(grid.get(key) ?? []), a])
+          }
+          expect(close, `duplicated boxes in chunk ${i}, seed ${seed}`).toBe(0)
+          boxes += centres.length
         }
       }
     }

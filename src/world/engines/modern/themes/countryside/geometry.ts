@@ -40,11 +40,15 @@ export function spotAt(path: RoadPath, distanceM: number, lateralM: number): Spo
  */
 export function groundAtWorld(path: RoadPath, x: number, z: number, guessM: number): number {
   let d = guessM
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 16; i++) {
     const n = roadAt(path, d)
-    const step = (x - n.x) * Math.sin(n.headingRad) - (z - n.z) * Math.cos(n.headingRad)
+    const along = (x - n.x) * Math.sin(n.headingRad) - (z - n.z) * Math.cos(n.headingRad)
+    const lateral = (x - n.x) * Math.cos(n.headingRad) + (z - n.z) * Math.sin(n.headingRad)
+    // Newton on f(d) = along(d): f' = -(1 - curvature x lateral). On the inside of a bend that factor shrinks towards
+    // 0.2 (the strips stop there), so a plain step would crawl; the guard keeps a bad guess from blowing up.
+    const step = along / Math.max(0.2, 1 - n.curvature * lateral)
     d += step
-    if (Math.abs(step) < 0.002) break // converges by a factor of |curvature x offset| per step
+    if (Math.abs(step) < 0.001) break
   }
   return roadAt(path, d).y + FIELD_DY_M
 }

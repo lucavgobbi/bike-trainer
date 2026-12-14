@@ -27,7 +27,18 @@ const c = (hex: number): V3 => hexToLinearRgb(hex)
  * its neighbour's farm). Three candidate spots are drawn in a fixed order; the first that is not on the inside of a
  * bend and does not sit on a fenced pasture or an orchard is used.
  */
-export function farmsIn(path: RoadPath, layout: ChunkLayout, map: FieldMap): Farm[] {
+export function farmsIn(path: RoadPath, layout: ChunkLayout, map: FieldMap): readonly Farm[] {
+  let cache = farmCache.get(map)
+  if (!cache || cache.path !== path) farmCache.set(map, (cache = { path, byChunk: new Map() }))
+  let farms = cache.byChunk.get(layout.index)
+  if (!farms) cache.byChunk.set(layout.index, (farms = pickFarms(path, layout, map)))
+  return farms
+}
+
+/** A chunk's farm is asked for by its neighbours too (the poles), so each is worked out once per route. */
+const farmCache = new WeakMap<FieldMap, { path: RoadPath; byChunk: Map<number, Farm[]> }>()
+
+function pickFarms(path: RoadPath, layout: ChunkLayout, map: FieldMap): Farm[] {
   const len = Math.min(layout.toM, path.lengthM) - layout.fromM
   const rand = rngFor(map.seed, 9600, layout.index)
   const present = rand() < 0.65
