@@ -47,16 +47,13 @@ describe('extrasForChunk', () => {
     // chunk 0 starts on the route start; check kerb vertices against the road node at the same distance
     const kerb = chunks[0].extras!.kerbs
     const node = roadAt(path, 0)
-    let checked = 0
-    for (let i = 0; i < kerb.mesh.positions.length / 3 && checked < 4; i++) {
-      const x = kerb.mesh.positions[i * 3]
-      const z = kerb.mesh.positions[i * 3 + 2]
-      if (Math.hypot(x - node.x, z - node.z) < 5) {
-        expect(Math.abs((x - node.x) * Math.cos(node.headingRad) + (z - node.z) * Math.sin(node.headingRad))).toBeGreaterThan(3)
-        checked++
-      }
+    const near = Array.from({ length: kerb.mesh.positions.length / 3 }, (_, i) => ({ x: kerb.mesh.positions[i * 3], z: kerb.mesh.positions[i * 3 + 2] }))
+      .filter((p) => Math.hypot(p.x - node.x, p.z - node.z) < 5)
+      .slice(0, 4)
+    for (const { x, z } of near) {
+      expect(Math.abs((x - node.x) * Math.cos(node.headingRad) + (z - node.z) * Math.sin(node.headingRad))).toBeGreaterThan(3)
     }
-    expect(checked).toBeGreaterThan(0)
+    expect(near.length).toBeGreaterThan(0)
   })
 
   it('keeps everything except the railing on its own side and inside the promenade', () => {
@@ -95,7 +92,7 @@ describe('extrasForChunk', () => {
       const z = kerb.positions[i * 3 + 2]
       if (Math.hypot(x - n.x, z - n.z) < 4) ys.add((kerb.positions[i * 3 + 1] - n.y).toFixed(3))
     }
-    expect([...ys].sort()).toEqual(['0.000', KERB_HEIGHT_M.toFixed(3)])
+    expect([...ys].toSorted()).toEqual(['0.000', KERB_HEIGHT_M.toFixed(3)])
   })
 })
 

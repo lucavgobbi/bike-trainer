@@ -6,6 +6,8 @@ import { NOT_PERMITTED } from './controlErrors'
 
 const VALUE_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'])
 
+const swallow = () => {}
+
 export default function TrainerControls() {
   const trainer = useLiveStore((s) => s.devices.trainer)
   const status = useLiveStore((s) => s.status.trainer)
@@ -26,7 +28,6 @@ export default function TrainerControls() {
   const enabled = canControl && !rideActive
 
   // Failures reject AND reach the store via onControlError; the store drives the alert.
-  const swallow = () => {}
   const sendGrade = (value: number) => {
     if (!enabled) return
     const t = trainer as TrainerDevice

@@ -31,6 +31,7 @@ describe('buildRoute', () => {
   })
 
   const flatOut = (name: string, pts: GpxPoint[]) =>
+    // oxlint-disable-next-line vitest/valid-title -- table helper: the title is its parameter
     it(name, () => {
       const r = buildRoute('t', pts)
       expect(maxAbsGrade(r)).toBeLessThan(0.1)

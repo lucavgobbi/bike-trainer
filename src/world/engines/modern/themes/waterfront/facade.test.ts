@@ -15,7 +15,7 @@ describe('facadeVariant', () => {
   it('is deterministic, independent of list order, and uses every style over a few chunks', () => {
     const a = placements.map((p) => facadeVariant(11, p))
     expect(placements.map((p) => facadeVariant(11, p))).toEqual(a)
-    expect([...placements].reverse().map((p) => facadeVariant(11, p))).toEqual([...a].reverse())
+    expect(placements.toReversed().map((p) => facadeVariant(11, p))).toEqual(a.toReversed())
     expect(new Set(a.map((v) => v.style))).toEqual(new Set(Array.from({ length: FACADE_STYLES }, (_, i) => i)))
     for (const v of a) expect(v.seed).toBeGreaterThanOrEqual(0)
     expect(placements.map((p) => facadeVariant(12, p))).not.toEqual(a)

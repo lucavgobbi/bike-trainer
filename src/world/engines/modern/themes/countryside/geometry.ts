@@ -77,6 +77,12 @@ export function lbox(f: Frame, a: number, u: number, c: number, sizeA: number, s
   return boxMesh({ cx, cy, cz, sizeAlong: sizeA, sizeUp: sizeU, sizeAcross: sizeC, headingRad: f.headingRad + turnRad, color })
 }
 
+const cross = (p: V3, q: V3): V3 => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]
+const norm = (v: V3): V3 => {
+  const l = Math.hypot(...v) || 1
+  return [v[0] / l, v[1] / l, v[2] / l]
+}
+
 /** Flat-shaded cylinder or cone frustum between two points, with caps. */
 export function frustum(a: V3, b: V3, r0: number, r1: number, sides: number, color: V3, capColor: V3 = color): MeshArrays {
   const dx = b[0] - a[0]
@@ -85,11 +91,6 @@ export function frustum(a: V3, b: V3, r0: number, r1: number, sides: number, col
   const len = Math.hypot(dx, dy, dz) || 1
   const ax: V3 = [dx / len, dy / len, dz / len]
   const t: V3 = Math.abs(ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]
-  const cross = (p: V3, q: V3): V3 => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]
-  const norm = (v: V3): V3 => {
-    const l = Math.hypot(...v) || 1
-    return [v[0] / l, v[1] / l, v[2] / l]
-  }
   const u = norm(cross(ax, t))
   const v = cross(ax, u)
   const ring = (p: V3, r: number, k: number): V3 => {

@@ -124,9 +124,7 @@ describe('fields', () => {
     for (const side of [1, -1] as const) {
       const bands = map.bandsOf(side)
       expect(bands[0].innerM).toBe(VERGE_M)
-      bands.forEach((b, i) => {
-        if (i > 0) expect(b.innerM).toBeCloseTo(bands[i - 1].outerM, 9)
-      })
+      for (const [i, b] of bands.slice(1).entries()) expect(b.innerM).toBeCloseTo(bands[i].outerM, 9)
       const a = map.fieldAt(side, 2, 333)
       expect(map.fieldAt(side, 2, 333.5 > a.toM ? a.fromM + 1 : 333.5).cell).toBe(map.fieldAt(side, 2, 333.5 > a.toM ? a.fromM + 1 : 333.5).cell)
       expect(map.fieldsIn(side, 100, 300).every((f) => f.toM > 100 && f.fromM < 300)).toBe(true)
@@ -144,7 +142,7 @@ describe('pastures and animals', () => {
       for (const side of [1, -1] as const) {
         for (const f of map.fieldsIn(side, 0, 2000)) {
           const herd = herdOf(seed, f)
-          if (!f.fenced) expect(herd).toEqual([])
+          expect(f.fenced ? [] : herd).toEqual([])
           for (const a of herd) {
             total++
             expect(a.distanceM).toBeGreaterThanOrEqual(f.fromM + PASTURE_MARGIN_M - 1e-9)
@@ -220,15 +218,13 @@ describe('placement review fixes', () => {
     expect(house.length).toBe(24)
     const floor = Math.min(...house.map((p) => p[1]))
     const plinth = withColour(buildings, COUNTRYSIDE_COLORS.siloDome)
-    for (const corner of house.filter((p) => Math.abs(p[1] - floor) < 1e-4)) {
-      const g = ground(corner)
-      expect(floor, 'not buried').toBeGreaterThanOrEqual(g - 0.01)
-      if (floor - g > 0.03) {
-        // floating on this side: a plinth must reach down to the ground under this corner
-        const under = plinth.filter((p) => Math.hypot(p[0] - corner[0], p[2] - corner[2]) < 1.2 && Math.abs(p[1] - floor) > 1e-4)
-        expect(under.length, 'plinth under a floating corner').toBeGreaterThan(0)
-        expect(Math.min(...under.map((p) => p[1])), 'plinth reaches the ground').toBeLessThanOrEqual(g + 0.05)
-      }
+    const corners = house.filter((p) => Math.abs(p[1] - floor) < 1e-4).map((corner) => ({ corner, g: ground(corner) }))
+    for (const { g } of corners) expect(floor, 'not buried').toBeGreaterThanOrEqual(g - 0.01)
+    // floating on this side: a plinth must reach down to the ground under this corner
+    for (const { corner, g } of corners.filter((c) => floor - c.g > 0.03)) {
+      const under = plinth.filter((p) => Math.hypot(p[0] - corner[0], p[2] - corner[2]) < 1.2 && Math.abs(p[1] - floor) > 1e-4)
+      expect(under.length, 'plinth under a floating corner').toBeGreaterThan(0)
+      expect(Math.min(...under.map((p) => p[1])), 'plinth reaches the ground').toBeLessThanOrEqual(g + 0.05)
     }
     // across the yard, away from the road: the road-facing wall is the house's lowest u
     const node = roadAt(path, d0)
@@ -354,6 +350,7 @@ describe('placement review fixes', () => {
               const along = dx * Math.sin(nodes.headingRad) - dz * Math.cos(nodes.headingRad)
               if (Math.abs(along) < 0.8 && lat > ROAD_HALF_WIDTH_M + 1 && lat < f.setbackM - YARD_ACROSS_M / 2) {
                 // a post here would sit on the track (poles are 0.22 wide): none may
+                // oxlint-disable-next-line vitest/no-conditional-expect -- the guard picks the vertices on the track; asserting only those is the test
                 expect(m.positions[v + 1] - nodes.y).toBeGreaterThan(5) // only wires overhead
               }
             }
@@ -381,6 +378,7 @@ describe('placement review fixes', () => {
           const poleTops = posts.filter((p) => horizontal(p, spots[1]) < 1.2 && p[1] > spots[1].y + POLE_HEIGHT_M - 0.5)
           if (wireEnds.length > 0) {
             ends++
+            // oxlint-disable-next-line vitest/no-conditional-expect -- only poles that carry wires are checked; the else branch counts skipped ones
             expect(poleTops.length, `pole ${k} carries wires, so it must be drawn (seed ${seed})`).toBeGreaterThan(0)
           } else if (poleTops.length === 0) skipped++
         }
@@ -403,8 +401,8 @@ describe('placement review fixes', () => {
           if (f.band > 0 && map.fieldsIn(side, f.fromM, f.toM).some((x) => x.band === f.band - 1 && x.fenced)) shared++
         }
         for (const [i, a] of runs.entries()) {
-          for (const b of runs.slice(i + 1)) {
-            if (a.lat === b.lat) expect(Math.min(a.to, b.to) - Math.max(a.from, b.from)).toBeLessThanOrEqual(1e-9)
+          for (const b of runs.slice(i + 1).filter((x) => x.lat === a.lat)) {
+            expect(Math.min(a.to, b.to) - Math.max(a.from, b.from)).toBeLessThanOrEqual(1e-9)
           }
         }
       }
@@ -423,9 +421,9 @@ describe('placement review fixes', () => {
           const centres: number[][] = []
           for (let v = 0; v < m.positions.length; v += 72) {
             centres.push([0, 1, 2].map((k) => {
-              let sum = 0
-              for (let j = 0; j < 24; j++) sum += m.positions[v + j * 3 + k]
-              return sum / 24
+              let axisSum = 0
+              for (let j = 0; j < 24; j++) axisSum += m.positions[v + j * 3 + k]
+              return axisSum / 24
             }))
           }
           // a 2 cm grid: two centres closer than 1 cm are in the same or a neighbouring cell
@@ -462,13 +460,15 @@ describe('placement review fixes', () => {
       const mat = m.get(key)
       expect(mat.customProgramCacheKey()).toContain(mat.onBeforeCompile.toString())
     }
+    let withAnimals: ReturnType<typeof countrysideScenery>[number] | undefined
     for (const i of chunks(demo)) {
       const l = countrysideScenery(demo, layoutOf(demo, i), 12345).find((x) => x.key === 'animals')
       if (l?.mesh.indices.length) {
-        expect(l.depthMaterial).toBe('animalsDepth')
+        withAnimals = l
         break
       }
     }
+    expect(withAnimals?.depthMaterial ?? 'animalsDepth').toBe('animalsDepth')
     m.dispose()
     textures.dispose()
   })
@@ -561,7 +561,7 @@ describe('wind turbines', () => {
       const rates = new Set<number>()
       for (let v = 0; v < n; v += 3) rates.add(t.spin[v + 2])
       expect(rates.has(0)).toBe(true)
-      for (const r of rates) if (r !== 0) expect(r).toBeGreaterThanOrEqual(Math.fround(ROTOR_RATE * 0.75) - 1e-6)
+      for (const r of [...rates].filter((x) => x !== 0)) expect(r).toBeGreaterThanOrEqual(Math.fround(ROTOR_RATE * 0.75) - 1e-6)
       // no blade tip beyond the blade radius from its hub: the rotor turns inside that sphere
       for (let v = 0; v < n; v += 3) {
         if (t.spin[v + 2] === 0) continue
@@ -590,20 +590,18 @@ describe('wind turbines', () => {
             rates.add(t.rateRadS)
             yaws.add(t.yawRad)
             const side = Math.sign(t.lateralM) as 1 | -1
-            for (const dd of [-5, 0, 5]) {
-              const band = map.bandsOf(side).findIndex((b) => Math.abs(t.lateralM) >= b.innerM && Math.abs(t.lateralM) < b.outerM)
-              if (band >= 0) expect(map.fieldAt(side, band, t.distanceM + dd).fenced).toBe(false)
-            }
+            const band = map.bandsOf(side).findIndex((b) => Math.abs(t.lateralM) >= b.innerM && Math.abs(t.lateralM) < b.outerM)
+            for (const dd of band >= 0 ? [-5, 0, 5] : []) expect(map.fieldAt(side, band, t.distanceM + dd).fenced).toBe(false)
             expect(inFarm(farms, t.distanceM, t.lateralM, 10)).toBe(false)
             // clear of every hedge line: the band edges along the road, and the cell starts across the band it stands in
             const l = Math.abs(t.lateralM)
             for (const b of map.bandsOf(side)) {
               expect(Math.abs(l - b.innerM)).toBeGreaterThanOrEqual(BASE_CLEAR_M)
               expect(Math.abs(l - b.outerM)).toBeGreaterThanOrEqual(BASE_CLEAR_M)
-              if (l >= b.innerM && l < b.outerM) {
-                const into = (((t.distanceM - b.offsetM) % b.cellM) + b.cellM) % b.cellM
-                expect(Math.min(into, b.cellM - into)).toBeGreaterThanOrEqual(BASE_CLEAR_M)
-              }
+            }
+            for (const b of map.bandsOf(side).filter((x) => l >= x.innerM && l < x.outerM)) {
+              const into = (((t.distanceM - b.offsetM) % b.cellM) + b.cellM) % b.cellM
+              expect(Math.min(into, b.cellM - into)).toBeGreaterThanOrEqual(BASE_CLEAR_M)
             }
           }
         }

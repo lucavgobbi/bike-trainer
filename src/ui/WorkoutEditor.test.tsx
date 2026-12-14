@@ -9,8 +9,8 @@ afterEach(cleanup)
 const base: Workout = { id: 'id1', name: 'Mine', blocks: [{ kind: 'steady', durationS: 600, targetPct: 75 }] }
 
 function setup(initial: Workout = base) {
-  const onSave = vi.fn()
-  const onCancel = vi.fn()
+  const onSave = vi.fn<(w: Workout) => void>()
+  const onCancel = vi.fn<() => void>()
   render(<WorkoutEditor initial={initial} ftpW={200} onSave={onSave} onCancel={onCancel} />)
   return { onSave, onCancel }
 }

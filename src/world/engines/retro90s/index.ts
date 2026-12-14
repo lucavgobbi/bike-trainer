@@ -90,7 +90,7 @@ function buildEngine(
   }
 
   function removeAllChunks(): void {
-    for (const index of [...chunks.keys()]) removeChunk(index)
+    for (const index of chunks.keys()) removeChunk(index)
   }
 
   return {

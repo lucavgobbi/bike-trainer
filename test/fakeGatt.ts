@@ -59,6 +59,7 @@ export class FakeCharacteristic {
   notify(bytes: number[]): void {
     if (!this.notifying) return
     this.value = toDataView(bytes)
+    // oxlint-disable-next-line unicorn/no-useless-spread -- snapshot: a listener may unsubscribe while we iterate
     for (const cb of [...this.listeners]) cb({ target: this } as unknown as Event)
   }
 
@@ -153,6 +154,7 @@ class FakeDeviceImpl {
 
   private fireDisconnected(): void {
     for (const c of this.services.values()) for (const ch of c.values()) ch.notifying = false
+    // oxlint-disable-next-line unicorn/no-useless-spread -- snapshot: a listener may unsubscribe while we iterate
     for (const cb of [...this.listeners]) cb({ target: this } as unknown as Event)
   }
 }

@@ -25,7 +25,7 @@ export class WorkoutLibrary {
   list(): Promise<Workout[]> {
     return this.withDb(async (db) => {
       const rows = await reqToPromise(db.transaction('workouts').objectStore('workouts').getAll() as IDBRequest<Workout[]>)
-      return rows.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+      return rows.toSorted((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
     })
   }
 

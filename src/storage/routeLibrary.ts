@@ -63,7 +63,7 @@ export class RouteLibrary {
   list(): Promise<RouteSummary[]> {
     return this.withDb(async (db) => {
       const rows = await reqToPromise(db.transaction('routes').objectStore('routes').getAll() as IDBRequest<RouteSummary[]>)
-      return rows.sort((a, b) => b.addedAt - a.addedAt)
+      return rows.toSorted((a, b) => b.addedAt - a.addedAt)
     })
   }
 

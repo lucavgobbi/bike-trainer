@@ -7,7 +7,7 @@ function step(w: ChunkWindow, d: number, max = Infinity) {
   const r = w.step(d, max)
   return { add: [...r.add], remove: [...r.remove] }
 }
-const live = (w: ChunkWindow) => [...w.live].sort((a, b) => a - b)
+const live = (w: ChunkWindow) => [...w.live].toSorted((a, b) => a - b)
 
 describe('ChunkWindow', () => {
   it('fills the first window nearest first', () => {
@@ -102,7 +102,7 @@ describe('ChunkWindow', () => {
       const s = step(w, d)
       expect(s.remove).toEqual(diff.dispose)
       expect(s.add).toEqual(diff.build)
-      expect(live(w)).toEqual([...reference].sort((a, b) => a - b))
+      expect(live(w)).toEqual([...reference].toSorted((a, b) => a - b))
     }
   })
 })

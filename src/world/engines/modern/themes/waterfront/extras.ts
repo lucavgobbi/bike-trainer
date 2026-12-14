@@ -186,27 +186,34 @@ function trees(path: RoadPath, sites: readonly TreeSite[], extra: { mesh: MeshAr
   return b.build()
 }
 
+const railY = (n: RoadNode) => n.y - 0.05
+
 function railing(path: RoadPath, layout: ChunkLayout): ExtraPart {
   const b = new PartBuilder()
   const edge = layout.strips.find((s) => s.kind === 'promenade')
   if (!edge) return emptyPart()
   const lateral = layout.waterSide * (Math.max(Math.abs(edge.innerM), Math.abs(edge.outerM)) - 0.15)
   const dists = sectionDistances(layout.fromM, layout.toM, 3)
-  const y = (n: RoadNode) => n.y - 0.05
   for (let k = 0; k < dists.length; k++) {
     const node = roadAt(path, dists[k])
     const x = node.x + Math.cos(node.headingRad) * lateral
     const z = node.z + Math.sin(node.headingRad) * lateral
-    b.add(boxMesh({ cx: x, cy: y(node) + RAILING_HEIGHT_M / 2, cz: z, sizeAlong: 0.08, sizeUp: RAILING_HEIGHT_M, sizeAcross: 0.08, headingRad: node.headingRad, color: C.rail }), node)
+    b.add(boxMesh({ cx: x, cy: railY(node) + RAILING_HEIGHT_M / 2, cz: z, sizeAlong: 0.08, sizeUp: RAILING_HEIGHT_M, sizeAcross: 0.08, headingRad: node.headingRad, color: C.rail }), node)
     if (k === dists.length - 1) continue
     // the top rail runs from one post top to the next, so it follows slopes and bends
     const next = roadAt(path, dists[k + 1])
     const top = (n: RoadNode): V3 => [
-      n.x + Math.cos(n.headingRad) * lateral, y(n) + RAILING_HEIGHT_M, n.z + Math.sin(n.headingRad) * lateral,
+      n.x + Math.cos(n.headingRad) * lateral, railY(n) + RAILING_HEIGHT_M, n.z + Math.sin(n.headingRad) * lateral,
     ]
     const mid = roadAt(path, (dists[k] + dists[k + 1]) / 2)
     b.add(tubeMesh(top(node), top(next), RAIL_RADIUS_M, 4, C.rail), mid)
   }
+  return b.build()
+}
+
+function part(items: { mesh: MeshArrays; node: RoadNode }[]): ExtraPart {
+  const b = new PartBuilder()
+  for (const i of items) b.add(i.mesh, i.node)
   return b.build()
 }
 
@@ -217,11 +224,6 @@ export function extrasForChunk(path: RoadPath, layout: ChunkLayout, seed: number
   const reserved = { trees: sites.map((t) => ({ d: t.d, halfM: t.species === 2 ? 1.8 : 2.2 })) }
   const street = furnitureMeshes(path, layout, seed, crossings, reserved, LAMP_SPACING_M)
   const life = waterLife(path, layout, seed)
-  const part = (items: { mesh: MeshArrays; node: RoadNode }[]) => {
-    const b = new PartBuilder()
-    for (const i of items) b.add(i.mesh, i.node)
-    return b.build()
-  }
   return {
     kerbs: kerbs(path, layout),
     lamps: lamps(path, layout),

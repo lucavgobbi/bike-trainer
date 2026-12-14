@@ -16,7 +16,7 @@ function fakeTrainer() {
   const grades: number[] = []
   const fake = {
     status: 'connected',
-    setSimulation: vi.fn((g: number) => {
+    setSimulation: vi.fn<(g: number) => Promise<void>>((g) => {
       grades.push(g)
       return Promise.resolve()
     }),

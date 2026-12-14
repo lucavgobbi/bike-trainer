@@ -24,8 +24,8 @@ function haversine(a: GpxPoint, b: GpxPoint): number {
 function fillElevation(dist: number[], ele: (number | null)[]): number[] {
   const n = ele.length
   // Nearest known index before / after each point, in one pass each.
-  const prevKnown: number[] = new Array(n)
-  const nextKnown: number[] = new Array(n)
+  const prevKnown = Array.from<number>({ length: n })
+  const nextKnown = Array.from<number>({ length: n })
   let last = -1
   for (let i = 0; i < n; i++) {
     if (ele[i] !== null) last = i
@@ -36,7 +36,7 @@ function fillElevation(dist: number[], ele: (number | null)[]): number[] {
     if (ele[i] !== null) last = i
     nextKnown[i] = last
   }
-  const out: number[] = new Array(n)
+  const out = Array.from<number>({ length: n })
   for (let i = 0; i < n; i++) {
     const e = ele[i]
     if (e !== null) {
@@ -94,10 +94,10 @@ function despike(d: number[], e: number[]): void {
   // Ends: a run of 1…MAX_SPIKE_RUN bad points, then a steep step onto a gentle stretch.
   fixHead(d, e)
   const total = d[n - 1]
-  const rd = d.map((x) => total - x).reverse()
-  const re = [...e].reverse()
+  const rd = d.map((x) => total - x).toReversed()
+  const re = e.toReversed()
   fixHead(rd, re)
-  re.reverse().forEach((v, k) => (e[k] = v))
+  re.toReversed().forEach((v, k) => (e[k] = v))
 }
 
 /**
@@ -126,7 +126,7 @@ function windowed(values: number[], width: number, reduce: (w: number[]) => numb
   })
 }
 
-const median = (w: number[]) => [...w].sort((x, y) => x - y)[(w.length - 1) >> 1]
+const median = (w: number[]) => w.toSorted((x, y) => x - y)[(w.length - 1) >> 1]
 const mean = (w: number[]) => w.reduce((s, x) => s + x, 0) / w.length
 
 export function buildRoute(name: string, points: GpxPoint[]): Route {

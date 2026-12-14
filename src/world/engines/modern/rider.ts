@@ -53,6 +53,12 @@ function placeLimb(mesh: Mesh, a: Vector3, b: Vector3): void {
   mesh.quaternion.setFromUnitVectors(Z_AXIS, dir.divideScalar(length))
 }
 
+function capsule(radius: number, length: number): CapsuleGeometry {
+  const g = new CapsuleGeometry(radius, length - 2 * radius, 3, 8)
+  g.rotateX(Math.PI / 2) // along z, like the limbs are placed
+  return g
+}
+
 function toGeometry(m: MeshArrays): BufferGeometry {
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(m.positions, 3))
@@ -170,11 +176,6 @@ export class ModernRider {
     helmet.position.set(headAt[0], headAt[1] + 0.07, headAt[2] + 0.01)
 
     // legs: capsules between hip, knee and foot
-    const capsule = (radius: number, length: number) => {
-      const g = new CapsuleGeometry(radius, length - 2 * radius, 3, 8)
-      g.rotateX(Math.PI / 2) // along z, like the limbs are placed
-      return g
-    }
     const makeLeg = (hip: Vector3, knee: Vector3, foot: Vector3, lateralM: number, phase: number): Leg => ({
       hip, knee, foot, lateralM, phase,
       thigh: make(riderGroup, capsule(0.06, THIGH_M), materials.get('bike')),

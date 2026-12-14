@@ -15,6 +15,7 @@ export default function RideControls() {
   const intensityPct = useRideStore((s) => s.snapshot.workout?.intensityPct ?? 100)
   const mode = useRideMode()
   const isWorkout = mode === 'workout'
+  // oxlint-disable-next-line react/hooks -- zustand store: getState() is a plain read, not a hook call
   const { startRide, pauseRide, resumeRide, stopRide, reset, skipStep, nudgeIntensity } = useRideStore.getState()
   const trainer = useLiveStore((s) => s.devices.trainer)
   const error = useLiveStore((s) => s.lastControlError)

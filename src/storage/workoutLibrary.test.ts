@@ -57,15 +57,15 @@ describe('WorkoutLibrary', () => {
         req.result.createObjectStore('routePoints')
         req.result.createObjectStore('kv')
       }
-      req.onsuccess = () => resolve(req.result)
-      req.onerror = () => reject(req.error)
+      req.addEventListener('success', () => resolve(req.result))
+      req.addEventListener('error', () => reject(req.error))
     })
     await new Promise<void>((resolve, reject) => {
       const tx = v1.transaction(['routes', 'routePoints'], 'readwrite')
       tx.objectStore('routes').put({ id: 'r1', name: 'Old', addedAt: 1, lengthM: 100, ascentM: 0 })
       tx.objectStore('routePoints').put([{ lat: 1, lon: 2, eleM: 3 }], 'r1')
-      tx.oncomplete = () => resolve()
-      tx.onerror = () => reject(tx.error)
+      tx.addEventListener('complete', () => resolve())
+      tx.addEventListener('error', () => reject(tx.error))
     })
     v1.close()
 

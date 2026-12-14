@@ -74,13 +74,14 @@ describe('parseZwo', () => {
 
   it('rejects non-XML, non-workout, absolute watts, empty and over-long files', () => {
     const msg = (xml: string) => {
+      let err: unknown
       try {
         parseZwo(xml, 'x')
       } catch (e) {
-        expect(e).toBeInstanceOf(ZwoError)
-        return (e as ZwoError).message
+        err = e
       }
-      throw new Error('did not throw')
+      expect(err).toBeInstanceOf(ZwoError)
+      return (err as ZwoError).message
     }
     expect(msg('this is not xml <<')).toMatch(/valid XML/)
     expect(msg('<foo/>')).toMatch(/no <workout>/)

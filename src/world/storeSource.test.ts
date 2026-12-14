@@ -24,7 +24,7 @@ describe('createStoreSource', () => {
 
   it('notifies only for snapshot changes and stops after unsubscribe', () => {
     const source = createStoreSource()
-    const cb = vi.fn()
+    const cb = vi.fn<() => void>()
     const off = source.subscribe(cb)
     useRideStore.setState({ snapshot: { ...IDLE_SNAPSHOT, distanceM: 1 } })
     expect(cb).toHaveBeenCalledTimes(1)

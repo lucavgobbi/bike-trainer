@@ -12,11 +12,11 @@ function makeFake(status = 'connected') {
   let now = 0
   const fake = {
     status,
-    setTargetPower: vi.fn((w: number) => {
+    setTargetPower: vi.fn<(w: number) => Promise<void>>((w) => {
       writes.push({ w, at: now })
       return Promise.resolve()
     }),
-    setSimulation: vi.fn((g: number) => {
+    setSimulation: vi.fn<(g: number) => Promise<void>>((g) => {
       sims.push(g)
       return Promise.resolve()
     }),
@@ -166,8 +166,8 @@ describe('ErgSender', () => {
     const releases: (() => void)[] = []
     const trainer = {
       status: 'connected',
-      setSimulation: vi.fn(() => Promise.resolve()),
-      setTargetPower: vi.fn((w: number) => {
+      setSimulation: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+      setTargetPower: vi.fn<(w: number) => Promise<void>>((w) => {
         open++
         maxOpen = Math.max(maxOpen, open)
         order.push(w)
@@ -221,15 +221,12 @@ describe('ErgSender', () => {
         await flush()
       }
       expect(h.writes.length).toBeGreaterThan(10)
-      let prevW = ERG_EASY_W
-      let prevAt = -Infinity
-      for (const { w, at } of h.writes) {
-        if (w > prevW) {
-          expect(w - prevW).toBeLessThanOrEqual(50)
-          expect(at - prevAt).toBeGreaterThanOrEqual(1000)
-        }
-        prevW = w
-        prevAt = at
+      const rises = h.writes
+        .map((cur, k) => ({ w: cur.w, at: cur.at, prevW: k === 0 ? ERG_EASY_W : h.writes[k - 1].w, prevAt: k === 0 ? -Infinity : h.writes[k - 1].at }))
+        .filter((r) => r.w > r.prevW)
+      for (const r of rises) {
+        expect(r.w - r.prevW).toBeLessThanOrEqual(50)
+        expect(r.at - r.prevAt).toBeGreaterThanOrEqual(1000)
       }
     }
   })

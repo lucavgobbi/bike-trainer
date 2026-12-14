@@ -10,6 +10,7 @@ export class Emitter<T> {
   }
 
   emit(v: T): void {
+    // oxlint-disable-next-line unicorn/no-useless-spread -- snapshot: a listener may unsubscribe while we iterate
     for (const cb of [...this.listeners]) cb(v)
   }
 }

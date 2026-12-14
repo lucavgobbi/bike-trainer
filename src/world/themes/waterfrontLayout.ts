@@ -40,7 +40,7 @@ export function placeBuildings(path: RoadPath, chunkIndex: number, seed: number)
 }
 
 function sideStrip(kind: StripLayout['kind'], a: number, b: number, side: 1 | -1, dyM: number): StripLayout {
-  const [lo, hi] = [a * side, b * side].sort((p, q) => p - q)
+  const [lo, hi] = [a * side, b * side].toSorted((p, q) => p - q)
   return { kind, innerM: lo, outerM: hi, dyM }
 }
 

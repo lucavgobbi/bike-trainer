@@ -178,6 +178,7 @@ export default function WorkoutEditor({ initial, ftpW, onSave, onCancel }: Props
       <div className="editor-rows">
         {blocks.map((b, i) =>
           b.kind === 'repeat' ? (
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- drag-and-drop reordering; buttons give the keyboard path
             <div
               key={b.key}
               className="editor-repeat"

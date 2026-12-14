@@ -17,8 +17,8 @@ import WorldStage from './WorldStage'
 
 const css = readFileSync('src/ui/WorldStage.css', 'utf8')
 
-vi.mock('../world/webgl', () => ({ isWebGlAvailable: vi.fn() }))
-vi.mock('../world/worldCore', () => ({ createWorldCore: vi.fn() }))
+vi.mock('../world/webgl', () => ({ isWebGlAvailable: vi.fn<() => boolean>() }))
+vi.mock('../world/worldCore', () => ({ createWorldCore: vi.fn<() => unknown>() }))
 
 interface FakeView {
   onStats: (s: { fps: number; worstMs: number; engineId: string | null }) => void
@@ -44,7 +44,7 @@ beforeEach(() => {
   useSettingsStore.setState({ hydrated: true })
   vi.mocked(isWebGlAvailable).mockReturnValue(true)
   vi.mocked(createWorldCore).mockImplementation((opts) => {
-    const v: FakeView = { onStats: (s) => opts.onStats?.(s), setRoute: vi.fn(), setEngine: vi.fn(), onEngine: (id, fb) => opts.onEngine?.(id, fb), engine: opts.engine, dispose: vi.fn(), onStatus: (s) => opts.onStatus?.(s), container: opts.container }
+    const v: FakeView = { onStats: (s) => opts.onStats?.(s), setRoute: vi.fn<() => void>(), setEngine: vi.fn<() => void>(), onEngine: (id, fb) => opts.onEngine?.(id, fb), engine: opts.engine, dispose: vi.fn<() => void>(), onStatus: (s) => opts.onStatus?.(s), container: opts.container }
     views.push(v)
     return v as never
   })

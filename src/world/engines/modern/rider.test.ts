@@ -97,20 +97,20 @@ describe('ModernRider', () => {
     const { rider, materials, textures } = make()
     const body = materials.get('outlineRider') as ShaderMaterial
     const thin = materials.get('outlineRiderThin') as ShaderMaterial
-    let bodies = 0
     const thinParents = new Set<string>()
+    const meshes: Mesh[] = []
     rider.object.traverse((o) => {
-      if (!(o instanceof Mesh)) return
-      if (o.name === 'outline') {
-        expect(o.castShadow).toBe(false)
-        expect([body, thin]).toContain(o.material)
-        if (o.material === thin) thinParents.add(o.parent!.name || o.parent!.parent!.name)
-      } else {
-        bodies++
-        expect(o.castShadow).toBe(true)
-      }
+      if (o instanceof Mesh) meshes.push(o)
     })
-    expect(bodies).toBeGreaterThanOrEqual(10)
+    const outlines = meshes.filter((o) => o.name === 'outline')
+    const bodies = meshes.filter((o) => o.name !== 'outline')
+    for (const o of outlines) {
+      expect(o.castShadow).toBe(false)
+      expect([body, thin]).toContain(o.material)
+    }
+    for (const o of outlines.filter((x) => x.material === thin)) thinParents.add(o.parent!.name || o.parent!.parent!.name)
+    for (const o of bodies) expect(o.castShadow).toBe(true)
+    expect(bodies.length).toBeGreaterThanOrEqual(10)
     // the frame (tubes of 0.018 m) and the tyres are thin-outlined; torso, head, helmet and thigh keep the body outline
     expect(thin.uniforms.thickness.value).toBeLessThanOrEqual(0.018 * 0.4)
     expect(body.uniforms.thickness.value).toBeGreaterThan(thin.uniforms.thickness.value)

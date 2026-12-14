@@ -57,6 +57,7 @@ export default function ByteInspector() {
       <div className="log">
         {shown.length === 0 && <div className="log-empty">No packets yet.</div>}
         {shown.map((e, i) => (
+          // oxlint-disable-next-line react/no-array-index-key -- log entries have no id; timestamp + position is stable for an append-only log
           <div className="log-line" key={`${e.t}-${i}`}>
             <span>{new Date(e.t).toISOString().slice(11, 23)}</span>
             <span>{e.device}</span>

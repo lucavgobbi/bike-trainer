@@ -27,7 +27,7 @@ describe('WorldMaterials', () => {
     expect(b.polygonOffset).toBe(true)
     expect(b.polygonOffsetFactor).toBe(-1)
     expect(b.polygonOffsetUnits).toBe(-1)
-    expect(() => m.get('unknown')).toThrow()
+    expect(() => m.get('unknown')).toThrow('Unknown material')
     m.dispose()
   })
 

@@ -52,14 +52,13 @@ describe('placeBuildings fixtures', () => {
       let prevEnd: number | null = null
       for (let c = 0; c < 20; c++) {
         const b = placeBuildings(straight4000, c, seed)
-        b.forEach((p, i) => {
-          if (i > 0) expect(p.distanceM - (b[i - 1].distanceM + b[i - 1].lengthM)).toBeGreaterThanOrEqual(4)
+        for (const [i, p] of b.entries()) {
           expect(p.distanceM + p.lengthM).toBeLessThanOrEqual((c + 1) * 200 - 2 + 1e-9)
-        })
-        if (b.length) {
-          if (prevEnd !== null) expect(b[0].distanceM - prevEnd).toBeGreaterThanOrEqual(4)
-          prevEnd = b[b.length - 1].distanceM + b[b.length - 1].lengthM
+          for (const gap of i > 0 ? [p.distanceM - (b[i - 1].distanceM + b[i - 1].lengthM)] : []) expect(gap).toBeGreaterThanOrEqual(4)
         }
+        const startGaps = b.length > 0 && prevEnd !== null ? [b[0].distanceM - prevEnd] : []
+        for (const gap of startGaps) expect(gap).toBeGreaterThanOrEqual(4)
+        if (b.length) prevEnd = b[b.length - 1].distanceM + b[b.length - 1].lengthM
       }
     }
   })

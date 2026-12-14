@@ -18,7 +18,7 @@ function straightPath(lengthM: number, slopePct = 0): RoadPath {
 
 const circlePoints = range(41).map((i) => ({ x: 100 - 100 * Math.cos(0.1 * i), z: -100 * Math.sin(0.1 * i), y: 0 }))
 const circlePath = buildRoadPath({ lengthM: 400, spacingM: 10, points: circlePoints })
-const mirrorPath = buildRoadPath({ lengthM: 400, spacingM: 10, points: circlePoints.map((p) => ({ ...p, x: -p.x })) })
+const mirrorPath = buildRoadPath({ lengthM: 400, spacingM: 10, points: circlePoints.map((p) => ({ x: -p.x, y: p.y, z: p.z })) })
 
 function triNormals(m: MeshArrays): [number, number, number][] {
   const p = m.positions
@@ -68,7 +68,7 @@ describe('UVs', () => {
       pairs.add(`${Math.max(...us) - Math.min(...us)}x${Math.max(...vs) - Math.min(...vs)}`)
     }
     // side faces: width x 6 (up); top/bottom: across x along
-    expect([...pairs].sort()).toEqual(['2x4', '2x6', '4x6'])
+    expect([...pairs].toSorted()).toEqual(['2x4', '2x6', '4x6'])
   })
 
   it.each([0, 0.7, -2.2])('side faces are upright: v rises with world height on every side (heading %f)', (headingRad) => {
@@ -239,7 +239,7 @@ describe('mergeMeshes', () => {
     expect(m.positions.length / 3).toBe(48)
     expect(m.indices[36]).toBe(b.indices[0] + 24)
     const plain = buildStrip(straightPath(100), 0, 50, { innerM: -1, outerM: 1, dyM: 0 })
-    expect(() => mergeMeshes([a, plain])).toThrow()
+    expect(() => mergeMeshes([a, plain])).toThrow('Cannot merge')
     expect(mergeMeshes([]).positions).toHaveLength(0)
   })
 })

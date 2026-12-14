@@ -16,7 +16,7 @@ const chunkCount = Math.min(10, Math.floor(path.lengthM / 200))
 const cases = seeds.flatMap((seed) =>
   Array.from({ length: chunkCount }, (_, i) => {
     const layout = waterfrontLayout(path, i, seed)
-    return { seed, layout, extras: extrasForChunk(path, layout, seed), edge: Math.max(...layout.strips.filter((s) => s.kind === 'promenade').flatMap((s) => [Math.abs(s.innerM), Math.abs(s.outerM)])) }
+    return { seed, layout, extras: extrasForChunk(path, layout, seed), edge: Math.max(...layout.strips.flatMap((s) => (s.kind === 'promenade' ? [Math.abs(s.innerM), Math.abs(s.outerM)] : []))) }
   }),
 )
 

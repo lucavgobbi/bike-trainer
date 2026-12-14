@@ -44,7 +44,7 @@ export function predictDistance(p: Pace, nowMs: number, maxExtrapolateS: number 
 export class RiderMotion {
   private length: number
   private current = 0
-  private reset_ = false
+  private wasReset = false
 
   constructor(lengthM: number) {
     this.length = lengthM
@@ -55,7 +55,7 @@ export class RiderMotion {
   }
 
   get justReset(): boolean {
-    return this.reset_
+    return this.wasReset
   }
 
   reset(distanceM: number): void {
@@ -68,12 +68,12 @@ export class RiderMotion {
   }
 
   update(p: Pace | null, nowMs: number, dtS: number): number {
-    this.reset_ = false
+    this.wasReset = false
     if (p === null || !Number.isFinite(dtS)) return this.current
     const target = Math.min(Math.max(predictDistance(p, nowMs), 0), this.length)
     if (target < this.current - RESET_BACK_M) {
       this.current = target
-      this.reset_ = true
+      this.wasReset = true
     } else {
       this.current = Math.max(this.current, damp(this.current, target, dtS, POSITION_TAU_S))
     }

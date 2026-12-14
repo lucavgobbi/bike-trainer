@@ -42,6 +42,6 @@ describe('shapes', () => {
     expect(windingAgrees(m)).toBe(true)
     for (let i = 0; i < m.normals.length; i += 3) expect(Math.hypot(m.normals[i], m.normals[i + 1], m.normals[i + 2])).toBeCloseTo(1)
     const zs = new Set(Array.from(m.positions).filter((_, i) => i % 3 === 2).map((z) => z.toFixed(3)))
-    expect([...zs].sort()).toEqual(['-2.000', '0.000'])
+    expect([...zs].toSorted()).toEqual(['-2.000', '0.000'])
   })
 })

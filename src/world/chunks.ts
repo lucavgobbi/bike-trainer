@@ -38,6 +38,6 @@ export function diffChunks(live: Iterable<number>, w: ChunkWindow): { build: num
   build.sort((a, b) => Math.abs(a - w.rider) - Math.abs(b - w.rider) || a - b)
   const dispose = [...liveSet]
     .filter((i) => i < w.first - DISPOSE_MARGIN_CHUNKS || i > w.last + DISPOSE_MARGIN_CHUNKS)
-    .sort((a, b) => a - b)
+    .toSorted((a, b) => a - b)
   return { build, dispose }
 }

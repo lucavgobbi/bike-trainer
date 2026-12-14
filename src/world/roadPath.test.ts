@@ -78,7 +78,7 @@ describe('buildRoadPath', () => {
   })
 
   it('throws for fewer than 2 points', () => {
-    expect(() => buildRoadPath({ lengthM: 0, spacingM: 10, points: [{ x: 0, y: 0, z: 0 }] })).toThrow()
+    expect(() => buildRoadPath({ lengthM: 0, spacingM: 10, points: [{ x: 0, y: 0, z: 0 }] })).toThrow('at least 2 points')
   })
 })
 
@@ -97,9 +97,9 @@ describe('roadAt', () => {
   it('interpolates heading along the shortest arc', () => {
     const south = range(8).map((i) => ({ x: 0, y: 0, z: 10 * i }))
     const west = range(8).map((i) => ({ x: -0.998 * (i + 1), y: 0, z: 70 + 9.95 * (i + 1) }))
-    const path = buildRoadPath(src([...south, ...west]))
-    for (let d = 0; d <= path.lengthM; d += 3) {
-      expect(Math.cos(roadAt(path, d).headingRad)).toBeLessThan(-0.99)
+    const bend = buildRoadPath(src([...south, ...west]))
+    for (let d = 0; d <= bend.lengthM; d += 3) {
+      expect(Math.cos(roadAt(bend, d).headingRad)).toBeLessThan(-0.99)
     }
   })
 })

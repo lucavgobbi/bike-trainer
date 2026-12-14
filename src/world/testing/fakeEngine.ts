@@ -57,7 +57,7 @@ export function fakeEngineInfo(id: string, opts: FakeEngineOptions = {}): FakeEn
     engines: [],
     loads: 0,
     themeIds: [],
-    themes: (opts.themes ?? ['classic', 'alt']).map((id) => ({ id, name: id, description: `fake theme ${id}` })),
+    themes: (opts.themes ?? ['classic', 'alt']).map((themeId) => ({ id: themeId, name: themeId, description: `fake theme ${themeId}` })),
     defaultThemeId: (opts.themes ?? ['classic', 'alt'])[0],
     resolveLoad() {
       for (const r of pending.splice(0)) r()

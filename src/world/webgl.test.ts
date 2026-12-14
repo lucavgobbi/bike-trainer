@@ -19,7 +19,7 @@ describe('isWebGlAvailable', () => {
     expect(isWebGlAvailable(canvasWith((k) => (k === 'webgl2' ? null : {})))).toBe(true)
   })
   it('releases the probe context exactly once', () => {
-    const loseContext = vi.fn()
+    const loseContext = vi.fn<() => void>()
     expect(isWebGlAvailable(canvasWith(() => ({ getExtension: () => ({ loseContext }) })))).toBe(true)
     expect(loseContext).toHaveBeenCalledTimes(1)
   })

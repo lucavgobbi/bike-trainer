@@ -17,7 +17,7 @@ test('keeps only the last N entries, oldest first', () => {
 
 test('clear empties the log and notifies', () => {
   const log = new ByteLog()
-  const cb = vi.fn()
+  const cb = vi.fn<() => void>()
   const off = log.onChange(cb)
   log.add(entry(1))
   log.clear()

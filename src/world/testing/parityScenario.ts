@@ -46,13 +46,13 @@ export function curvyDemoPoints(): GpxPoint[] {
     const d = i * 25
     const t = (d - 400) / 1500
     const wiggle = t > 0 && t < 1 ? Math.sin(t * Math.PI * 6) * 0.0012 * Math.sin(t * Math.PI) : 0
-    return { ...p, lon: p.lon + wiggle }
+    return { lat: p.lat, lon: p.lon + wiggle, eleM: p.eleM }
   })
 }
 
 /** A second route for the route-change phase: the demo points the other way round. */
 export function reversedDemoPoints(): GpxPoint[] {
-  return demoRoutePoints().reverse()
+  return demoRoutePoints().toReversed()
 }
 
 export interface ManualLoopEnv extends LoopEnv {
@@ -110,7 +110,7 @@ export async function runParityScenario(mount: (opts: ParityMountOptions) => Par
   const env = manualLoopEnv()
   const container = document.createElement('div')
   document.body.appendChild(container)
-  let snapshot: RideSnapshot = { ...IDLE_SNAPSHOT, status: 'riding', speedMs: SPEED_MS }
+  let snapshot: RideSnapshot = Object.assign({}, IDLE_SNAPSHOT, { status: 'riding' as const, speedMs: SPEED_MS })
   const listeners = new Set<() => void>()
   const source: WorldSource = {
     getSnapshot: () => snapshot,
@@ -145,7 +145,7 @@ export async function runParityScenario(mount: (opts: ParityMountOptions) => Par
       frame++
       timeMs += dtS * 1000
       distanceM += status === 'riding' ? speedMs * dtS : 0
-      snapshot = { ...snapshot, status, speedMs: status === 'riding' ? speedMs : 0, distanceM, elapsedS: timeMs / 1000 }
+      snapshot = Object.assign({}, snapshot, { status, speedMs: status === 'riding' ? speedMs : 0, distanceM, elapsedS: timeMs / 1000 })
       for (const l of listeners) l()
       env.fire(timeMs)
       if (i % shotEvery === 0 || shotAt.includes(i)) {

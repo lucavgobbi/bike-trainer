@@ -1,8 +1,31 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
+  "plugins": ["typescript", "unicorn", "oxc", "react", "import", "vitest", "jsx-a11y"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "warn"
+  },
   "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+    // new JSX transform: no React import needed
+    "react/react-in-jsx-scope": "off",
+    // side-effect imports (CSS, test setup) are intentional
+    "import/no-unassigned-import": "off",
+    // role="group"/"status"/"img" on divs are deliberate; swapping to fieldset/output/img would change DOM and CSS
+    "jsx-a11y/prefer-tag-over-role": "off",
+    // vitest's expect(value, message) is used for failure context; still checks that async assertions are awaited
+    "vitest/valid-expect": ["error", { "maxArgs": 2 }]
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "**/*.test-util.ts", "test/**"],
+      "rules": {
+        // small helper closures next to the test that uses them read better than hoisted ones
+        "unicorn/consistent-function-scoping": "off",
+        // tests step fake timers / flush microtasks one tick at a time; the awaits must stay sequential
+        "no-await-in-loop": "off"
+      }
+    }
+  ],
+  "ignorePatterns": ["dist", "node_modules"]
 }

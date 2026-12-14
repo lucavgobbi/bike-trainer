@@ -10,7 +10,7 @@ function makeFake(status = 'connected') {
   const calls: number[] = []
   const fake = {
     status,
-    setSimulation: vi.fn((g: number) => {
+    setSimulation: vi.fn<(g: number) => Promise<void>>((g) => {
       calls.push(g)
       return Promise.resolve()
     }),

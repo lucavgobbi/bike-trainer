@@ -23,7 +23,7 @@ const OLD_BUILDING_COLORS = [0xd9d2c5, 0xc9b8a6, 0xb5c4cf, 0xe3c9a8, 0x9fb0a0, 0
 function oldBuildChunk(path: RoadPath, chunkIndex: number, seed: number): ChunkLayer[] {
   const FAR_M = 400
   const sideStrip = (from: number, to: number, a: number, b: number, side: 1 | -1, dyM: number) => {
-    const [lo, hi] = [a * side, b * side].sort((p, q) => p - q)
+    const [lo, hi] = [a * side, b * side].toSorted((p, q) => p - q)
     return buildStrip(path, from, to, { innerM: lo, outerM: hi, dyM })
   }
   const { from, to } = chunkRange(chunkIndex, path.lengthM)
@@ -105,7 +105,8 @@ describe('layoutToLayers', () => {
       tris += triangleCount(mesh)
       for (const v of mesh.positions) expect(Number.isFinite(v)).toBe(true)
       for (const i of mesh.indices) expect(i).toBeLessThan(mesh.positions.length / 3)
-      if (['road', 'ground', 'water'].includes(key)) for (const n of triNormalY(mesh)) expect(n).not.toBe(0)
+      const flatNormals = ['road', 'ground', 'water'].includes(key) ? triNormalY(mesh) : []
+      for (const n of flatNormals) expect(n).not.toBe(0)
     }
     expect(tris).toBeLessThanOrEqual(2000)
     const water = layers[2].mesh.positions
@@ -127,7 +128,7 @@ describe('layoutToLayers', () => {
 describe('RETRO_MATERIALS', () => {
   it('has one material spec per layer', () => {
     const m = RETRO_MATERIALS
-    expect(Object.keys(m).sort()).toEqual(['buildings', 'ground', 'markings', 'road', 'water'])
+    expect(Object.keys(m).toSorted()).toEqual(['buildings', 'ground', 'markings', 'road', 'water'])
     expect(m.buildings.color).toBe(0xffffff)
     expect(m.buildings.vertexColors).toBe(true)
     expect(m.ground.polygonOffset?.factor).not.toBe(0)

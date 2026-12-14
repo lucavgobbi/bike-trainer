@@ -46,6 +46,7 @@ export interface WorldCoreHandle {
 
 const MAX_PIXEL_RATIO = 2
 const finiteOr = (v: number, fallback: number) => (Number.isFinite(v) ? v : fallback)
+const pixelRatio = () => Math.min(globalThis.devicePixelRatio || 1, MAX_PIXEL_RATIO)
 
 export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
   const { container, source, fallback, onStatus, onEngine, onStats } = opts
@@ -89,7 +90,6 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
   let heightPx = 1
 
   const setStatus = (s: WorldStatus) => onStatus?.(s)
-  const pixelRatio = () => Math.min(globalThis.devicePixelRatio || 1, MAX_PIXEL_RATIO)
 
   function disposeInstance(): void {
     const old = instance

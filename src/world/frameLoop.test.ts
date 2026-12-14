@@ -7,15 +7,15 @@ function fakeEnv() {
   let visibility: (() => void) | null = null
   const env = {
     hidden: false,
-    requestFrame: vi.fn((c: (t: number) => void) => {
+    requestFrame: vi.fn<(c: (t: number) => void) => number>((c) => {
       cb = c
       return nextId++
     }),
-    cancelFrame: vi.fn(() => {
+    cancelFrame: vi.fn<() => void>(() => {
       cb = null
     }),
     isHidden: () => env.hidden,
-    unsubscribe: vi.fn(),
+    unsubscribe: vi.fn<() => void>(),
     onVisibilityChange: (c: () => void) => {
       visibility = c
       return env.unsubscribe

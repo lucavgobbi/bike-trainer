@@ -144,7 +144,7 @@ export function fieldsMesh(path: RoadPath, layout: ChunkLayout, map: FieldMap): 
       const from = Math.max(f.fromM, layout.fromM)
       const to = Math.min(f.toM, layout.toM)
       if (!(to > from)) continue
-      const [lo, hi] = [f.innerM * side, f.outerM * side].sort((a, b) => a - b)
+      const [lo, hi] = [f.innerM * side, f.outerM * side].toSorted((a, b) => a - b)
       parts.push(colored(buildStrip(path, from, to, { innerM: lo, outerM: hi, dyM: FIELD_DY_M, uvs: true }), f.color))
     }
   }

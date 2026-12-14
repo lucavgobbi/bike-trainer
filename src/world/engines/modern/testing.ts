@@ -15,11 +15,11 @@ export const makeRenderer = (): FakeRenderer =>
     shadowMap: { enabled: false, type: 0 },
     toneMapping: 99,
     capabilities: { getMaxAnisotropy: () => 16 },
-    setPixelRatio: vi.fn(),
-    setSize: vi.fn(),
+    setPixelRatio: vi.fn<(ratio: number) => void>(),
+    setSize: vi.fn<(w: number, h: number) => void>(),
     render: vi.fn<(scene: Scene, camera: Camera) => void>(),
-    dispose: vi.fn(),
-    forceContextLoss: vi.fn(),
+    dispose: vi.fn<() => void>(),
+    forceContextLoss: vi.fn<() => void>(),
   }) as unknown as FakeRenderer
 
 /** jsdom has no 2D context: a canvas whose context records every call as a string. */

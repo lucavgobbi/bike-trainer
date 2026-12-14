@@ -28,7 +28,7 @@ test('reconnects with backoff after an unexpected drop (+1000, +3000, +7000 ms)'
   const attempts: number[] = []
   let calls = 0
   const t0 = Date.now()
-  const connectOnce = vi.fn(async () => {
+  const connectOnce = vi.fn<() => Promise<void>>(async () => {
     calls++
     if (calls === 1) return // initial start
     attempts.push(Date.now() - t0)
@@ -48,7 +48,7 @@ test('reconnects with backoff after an unexpected drop (+1000, +3000, +7000 ms)'
 })
 
 test('stop() while reconnecting cancels further attempts', async () => {
-  const connectOnce = vi.fn(async () => {})
+  const connectOnce = vi.fn<() => Promise<void>>(async () => {})
   const r = new Reconnector(connectOnce)
   await r.start()
   connectOnce.mockRejectedValue(new Error('away'))

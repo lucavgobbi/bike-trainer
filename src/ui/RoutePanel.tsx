@@ -65,8 +65,21 @@ export default function RoutePanel({ library, showProfile = true }: { library?: 
   }, [lib])
 
   useEffect(() => {
-    void refresh()
-  }, [refresh])
+    let live = true
+    lib.list().then(
+      (list) => {
+        if (!live) return
+        setRoutes(list)
+        setStorageOk(true)
+      },
+      () => {
+        if (live) setStorageOk(false)
+      },
+    )
+    return () => {
+      live = false
+    }
+  }, [lib])
 
   async function onFile(e: ChangeEvent<HTMLInputElement>) {
     const input = e.currentTarget

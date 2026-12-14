@@ -41,7 +41,7 @@ describe('diffChunks', () => {
   })
   it('handles empty and exact sets', () => {
     const w: ChunkWindow = { first: 2, last: 4, rider: 3 }
-    expect(diffChunks([], w).build.sort()).toEqual([2, 3, 4])
+    expect(diffChunks([], w).build.toSorted()).toEqual([2, 3, 4])
     expect(diffChunks([2, 3, 4], w)).toEqual({ build: [], dispose: [] })
   })
   it('does not thrash around a chunk boundary', () => {

@@ -12,7 +12,7 @@ import { createWorldCore, type WorldCoreHandle, type WorldStatus } from './world
 import type { WorldSource } from './worldSource'
 
 const demo = buildRoute('d', demoRoutePoints())
-const other = buildRoute('o', demoRoutePoints().reverse())
+const other = buildRoute('o', demoRoutePoints().toReversed())
 const FRAME_MS = 1000 / 60
 
 const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0))

@@ -110,11 +110,11 @@ function farmParts(path: RoadPath, farm: Farm): { buildings: MeshArrays[]; props
     return hi
   }
   // yard and track: flat gravel a hand above the fields, following the ground
-  const [yLo, yHi] = [s * (farm.setbackM - 15), s * (farm.setbackM + 15)].sort((p, q) => p - q)
+  const [yLo, yHi] = [s * (farm.setbackM - 15), s * (farm.setbackM + 15)].toSorted((p, q) => p - q)
   props.push(colored(buildStrip(path, d0 - 20, d0 + 20, { innerM: yLo, outerM: yHi, dyM: YARD_DY_M }), c(K.gravel)))
   const trackEnd = farm.setbackM - YARD_ACROSS_M / 2 + 2
   if (trackEnd - ROAD_HALF_WIDTH_M - 0.05 > 1) {
-    const [tLo, tHi] = [s * (ROAD_HALF_WIDTH_M + 0.05), s * trackEnd].sort((p, q) => p - q)
+    const [tLo, tHi] = [s * (ROAD_HALF_WIDTH_M + 0.05), s * trackEnd].toSorted((p, q) => p - q)
     props.push(colored(buildStrip(path, d0 - TRACK_WIDTH_M / 2, d0 + TRACK_WIDTH_M / 2, { innerM: tLo, outerM: tHi, dyM: YARD_DY_M }), c(K.gravel)))
   }
   // barn: broadside to the road, white-trimmed door in the gable end, gambrel roof

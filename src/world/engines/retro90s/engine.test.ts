@@ -25,11 +25,11 @@ type FakeRenderer = RendererLike & {
 }
 const makeRenderer = (): FakeRenderer => ({
   domElement: document.createElement('canvas'),
-  setPixelRatio: vi.fn(),
-  setSize: vi.fn(),
+  setPixelRatio: vi.fn<(ratio: number) => void>(),
+  setSize: vi.fn<(w: number, h: number) => void>(),
   render: vi.fn<(scene: Scene, camera: Camera) => void>(),
-  dispose: vi.fn(),
-  forceContextLoss: vi.fn(),
+  dispose: vi.fn<() => void>(),
+  forceContextLoss: vi.fn<() => void>(),
 }) as unknown as FakeRenderer
 
 interface Harness {
@@ -47,7 +47,7 @@ interface Harness {
 }
 
 async function setup(): Promise<Harness> {
-  const disconnect = vi.fn()
+  const disconnect = vi.fn<() => void>()
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect = disconnect })
   const env = manualLoopEnv()
   const container = document.createElement('div')
@@ -283,7 +283,7 @@ describe('90s engine through the core', () => {
 
   it('copes with awkward routes', async () => {
     const north = (n: number) => demoRoutePoints().slice(0, n)
-    const flat = demoRoutePoints().map((p): GpxPoint => ({ ...p, eleM: null }))
+    const flat = demoRoutePoints().map((p): GpxPoint => ({ lat: p.lat, lon: p.lon, eleM: null }))
     const M = 111_320
     const hairpin: GpxPoint[] = [
       ...[0, 25, 50, 75, 100].map((z) => ({ lat: 51.5 + z / M, lon: -0.1, eleM: 10 })),

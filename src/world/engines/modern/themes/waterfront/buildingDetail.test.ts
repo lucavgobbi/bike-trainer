@@ -25,18 +25,15 @@ describe('buildingDetailMesh', () => {
       const m = buildingDetailMesh(path, [p], 11)
       const node = roadAt(path, p.distanceM + p.lengthM / 2)
       const top = node.y + p.heightM
-      let roofVerts = 0
-      for (let i = 0; i < verts(m); i++) {
-        const y = m.positions[i * 3 + 1]
-        if (y > node.y + GROUND_FLOOR_M + 0.01) {
-          roofVerts++
-          expect(y).toBeGreaterThanOrEqual(top - 1e-4)
-          expect(y).toBeLessThanOrEqual(top + ROOF_MAX_M + 1e-4)
-        } else {
-          expect(y).toBeGreaterThanOrEqual(node.y - 1e-4) // the band
-        }
+      const ys = Array.from({ length: verts(m) }, (_, i) => m.positions[i * 3 + 1])
+      const roof = ys.filter((y) => y > node.y + GROUND_FLOOR_M + 0.01)
+      const band = ys.filter((y) => y <= node.y + GROUND_FLOOR_M + 0.01)
+      for (const y of roof) {
+        expect(y).toBeGreaterThanOrEqual(top - 1e-4)
+        expect(y).toBeLessThanOrEqual(top + ROOF_MAX_M + 1e-4)
       }
-      expect(roofVerts).toBeGreaterThan(0)
+      for (const y of band) expect(y).toBeGreaterThanOrEqual(node.y - 1e-4)
+      expect(roof.length).toBeGreaterThan(0)
     }
   })
 

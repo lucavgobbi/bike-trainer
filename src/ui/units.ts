@@ -19,12 +19,13 @@ export const formatDistance = (m: number, s: UnitSystem) =>
 export const formatElevation = (m: number, s: UnitSystem) =>
   `${Math.round(metersToElevation(m, s))} ${elevationUnit(s)}`
 
+const pad = (n: number) => String(n).padStart(2, '0')
+
 /** "4:07" or "1:02:03"; negative or non-finite input shows "0:00". */
 export function formatDuration(s: number): string {
   const total = Number.isFinite(s) && s > 0 ? Math.floor(s) : 0
   const h = Math.floor(total / 3600)
   const m = Math.floor((total % 3600) / 60)
   const sec = total % 60
-  const pad = (n: number) => String(n).padStart(2, '0')
   return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`
 }

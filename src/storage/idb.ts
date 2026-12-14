@@ -24,26 +24,26 @@ export function openAppDb(factory: IDBFactory | undefined = globalThis.indexedDB
       reject(new StorageError('Browser storage is unavailable'))
       return
     }
-    req.onupgradeneeded = (ev) => {
-      for (let v = ev.oldVersion; v < MIGRATIONS.length; v++) MIGRATIONS[v](req.result)
-    }
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(new StorageError('Browser storage is unavailable'))
-    req.onblocked = () => reject(new StorageError('Browser storage is blocked by another tab'))
+    req.addEventListener('upgradeneeded', (ev) => {
+      for (let v = (ev as IDBVersionChangeEvent).oldVersion; v < MIGRATIONS.length; v++) MIGRATIONS[v](req.result)
+    })
+    req.addEventListener('success', () => resolve(req.result))
+    req.addEventListener('error', () => reject(new StorageError('Browser storage is unavailable')))
+    req.addEventListener('blocked', () => reject(new StorageError('Browser storage is blocked by another tab')))
   })
 }
 
 export function reqToPromise<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error)
+    req.addEventListener('success', () => resolve(req.result))
+    req.addEventListener('error', () => reject(req.error))
   })
 }
 
 export function txDone(tx: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve()
-    tx.onerror = () => reject(tx.error)
-    tx.onabort = () => reject(tx.error ?? new DOMException('Transaction aborted', 'AbortError'))
+    tx.addEventListener('complete', () => resolve())
+    tx.addEventListener('error', () => reject(tx.error))
+    tx.addEventListener('abort', () => reject(tx.error ?? new DOMException('Transaction aborted', 'AbortError')))
   })
 }

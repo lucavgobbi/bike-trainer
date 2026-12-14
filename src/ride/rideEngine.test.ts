@@ -83,7 +83,10 @@ describe('RideEngine', () => {
     for (const w of [null, NaN, -50]) {
       const s = run(w)
       expect(s).toEqual(zero)
-      for (const [k, v] of Object.entries(s)) if (typeof v === 'number') expect(Number.isFinite(v), k).toBe(true)
+      const nonFinite = Object.entries(s)
+        .filter(([, v]) => typeof v === 'number' && !Number.isFinite(v))
+        .map(([k]) => k)
+      expect(nonFinite).toEqual([])
     }
   })
 

@@ -108,7 +108,7 @@ function buildEngine(opts: ModernOptions, renderer: RendererLike, made: Made): R
     chunks.delete(index)
   }
   function removeAllChunks(): void {
-    for (const index of [...chunks.keys()]) removeChunk(index)
+    for (const index of chunks.keys()) removeChunk(index)
   }
 
   return {

@@ -45,6 +45,14 @@ const scratchPedal: Vec2 = { x: 0, y: 0 }
 const scratchKnee: Vec2 = { x: 0, y: 0 }
 
 /** A unit box stretched between two points, with a thickness of tx × ty. */
+function add(parent: Group, geometry: BufferGeometry, material: Material, scale: [number, number, number], at: Vector3): Mesh {
+  const mesh = new Mesh(geometry, material)
+  mesh.scale.set(...scale)
+  mesh.position.copy(at)
+  parent.add(mesh)
+  return mesh
+}
+
 function placeLimb(mesh: Mesh, a: Vector3, b: Vector3, tx: number, ty: number): void {
   const dir = scratchDir.subVectors(b, a)
   const length = Math.max(dir.length(), 1e-6)
@@ -97,13 +105,6 @@ export class Avatar {
     const helmetMat = new MeshLambertMaterial({ color: 0xf2f2f2 })
     this.materials = [frameMat, tyreMat, jerseyMat, skinMat, helmetMat]
 
-    const add = (parent: Group, geometry: BufferGeometry, material: Material, scale: [number, number, number], at: Vector3) => {
-      const mesh = new Mesh(geometry, material)
-      mesh.scale.set(...scale)
-      mesh.position.copy(at)
-      parent.add(mesh)
-      return mesh
-    }
     const addLimb = (parent: Group, material: Material, a: Vector3, b: Vector3, tx: number, ty: number) => {
       const mesh = add(parent, this.box, material, [1, 1, 1], new Vector3())
       placeLimb(mesh, a, b, tx, ty)

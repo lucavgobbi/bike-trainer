@@ -17,11 +17,11 @@ function harness(workout: Workout, ftpW = 200) {
   const sims: number[] = []
   const fake = {
     status: 'connected',
-    setTargetPower: vi.fn((w: number) => {
+    setTargetPower: vi.fn<(w: number) => Promise<void>>((w) => {
       writes.push({ w, at: h.now })
       return Promise.resolve()
     }),
-    setSimulation: vi.fn((g: number) => {
+    setSimulation: vi.fn<(g: number) => Promise<void>>((g) => {
       sims.push(g)
       return Promise.resolve()
     }),

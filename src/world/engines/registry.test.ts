@@ -52,7 +52,7 @@ describe('registry', () => {
   it("lists exactly the themes each engine's code provides", () => {
     for (const [id, themes] of [['modern', MODERN_THEMES], ['retro90s', RETRO_THEMES]] as const) {
       const e = resolveEngine(id)
-      expect(e.themes.map((t) => t.id).sort()).toEqual(Object.keys(themes).sort())
+      expect(e.themes.map((t) => t.id).toSorted()).toEqual(Object.keys(themes).toSorted())
       for (const t of e.themes) expect(themes[t.id].id).toBe(t.id)
     }
   })
