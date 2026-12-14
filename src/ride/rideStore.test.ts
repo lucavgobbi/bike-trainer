@@ -5,6 +5,7 @@ import { useLiveStore } from '../state/liveStore'
 import { resetSettingsStore, useSettingsStore } from '../state/settingsStore'
 import { setRideLibrary, useRideStore } from './rideStore'
 import { useRouteSelection } from '../route/selection'
+import { computeTotals } from '../record/totals'
 import type { RideMeta, RideSample } from '../record/types'
 import type { RideLibrary } from '../storage/rideLibrary'
 import type { Workout } from '../workout/types'
@@ -172,7 +173,7 @@ it('records a 30 s ride, autosaves at least three times and stores what the reco
   await useRideStore.getState().stopRide()
   const { recorder, lastRide, recordingWarning } = useRideStore.getState()
   expect(recordingWarning).toBeNull()
-  expect(recorder!.samples.length).toBeGreaterThanOrEqual(29)
+  expect(recorder!.samples.length).toBe(29)
   expect(rides.samples).toEqual(recorder!.samples)
   expect(rides.metas.at(-1)?.status).toBe('finished')
   expect(lastRide?.meta.status).toBe('finished')
@@ -181,6 +182,23 @@ it('records a 30 s ride, autosaves at least three times and stores what the reco
 
   useRideStore.getState().reset()
   expect(useRideStore.getState().lastRide).toBeNull()
+})
+
+it('a 60 s workout records exactly 60 samples, so moving time is 60 s and NP exists', async () => {
+  setRideLibrary(new MemoryRides() as unknown as RideLibrary)
+  const short: Workout = { id: 's', name: 'S', blocks: [{ kind: 'steady', durationS: 60, targetPct: 100 }] }
+  const t = new SimTrainer()
+  await t.connect()
+  useLiveStore.getState().attach(t)
+  await useRideStore.getState().startRide(route, short)
+  await rideFor(61)
+  const { snapshot, lastRide } = useRideStore.getState()
+  expect(snapshot.status).toBe('finished')
+  expect(snapshot.endReason).toBe('workout-end')
+  expect(lastRide?.samples).toHaveLength(60)
+  const totals = computeTotals(lastRide!.meta, lastRide!.samples)
+  expect(totals.movingS).toBe(60)
+  expect(totals.npW).not.toBeNull()
 })
 
 it('a route ride auto-pauses without fresh pedalling and resumes with cadence or power; the setting turns it off', async () => {
@@ -233,7 +251,7 @@ it('keeps riding and keeps every sample when storage fails', async () => {
   const { lastRide, recorder, snapshot } = useRideStore.getState()
   expect(snapshot.status).toBe('finished')
   expect(lastRide?.meta.status).toBe('finished')
-  expect(lastRide?.samples.length).toBeGreaterThanOrEqual(24)
+  expect(lastRide?.samples.length).toBe(24)
   expect(lastRide?.samples).toEqual(recorder!.samples)
   expect(rides.samples).toEqual([])
 })

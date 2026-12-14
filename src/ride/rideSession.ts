@@ -147,6 +147,8 @@ export class RideSession {
     this.engine.step(dt, this.powerW, { totalMassKg: s.riderKg + s.bikeKg })
     this.program.tick(this.makeTick(dt))
     if (this.program.finished(this.engine.state)) {
+      // Observers must see the tick that crossed the last second before the ride is marked finished.
+      this.publish()
       void this.finish(this.program.mode === 'workout' ? 'workout-end' : 'route-end')
       return
     }
