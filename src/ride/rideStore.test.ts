@@ -3,8 +3,10 @@ import { SimTrainer } from '../devices/sim/simTrainer'
 import { buildRoute } from '../route/profile'
 import { useLiveStore } from '../state/liveStore'
 import { resetSettingsStore } from '../state/settingsStore'
-import { useRideStore } from './rideStore'
+import { setRideLibrary, useRideStore } from './rideStore'
 import { useRouteSelection } from '../route/selection'
+import type { RideMeta, RideSample } from '../record/types'
+import type { RideLibrary } from '../storage/rideLibrary'
 import type { Workout } from '../workout/types'
 
 const route = buildRoute('r', Array.from({ length: 11 }, (_, i) => ({ lat: i * 0.0009, lon: 0, eleM: 100 + 5 * i })))
@@ -17,6 +19,7 @@ afterEach(async () => {
   await useRideStore.getState().stopRide()
   useRideStore.getState().reset()
   useLiveStore.getState().detach('trainer')
+  setRideLibrary(null)
   vi.useRealTimers()
 })
 
@@ -127,4 +130,99 @@ it('skipStep and setIntensity reach the running workout and are no-ops for a rou
   useRideStore.getState().setIntensity(115)
   await vi.advanceTimersByTimeAsync(500)
   expect(useRideStore.getState().snapshot.workout).toBeUndefined()
+})
+
+/** In-memory stand-in for RideLibrary that follows its append contract. */
+class MemoryRides {
+  metas: RideMeta[] = []
+  samples: RideSample[] = []
+  saves = 0
+  failing = false
+  saveMeta(meta: RideMeta): Promise<void> {
+    if (this.failing) return Promise.reject(new Error('Not enough browser storage to save this ride'))
+    this.saves++
+    this.metas.push(structuredClone(meta))
+    return Promise.resolve()
+  }
+  appendSamples(_id: string, already: number, add: RideSample[]): Promise<void> {
+    if (this.failing) return Promise.reject(new Error('Not enough browser storage to save this ride'))
+    this.samples = [...this.samples.slice(0, already), ...structuredClone(add)]
+    return Promise.resolve()
+  }
+}
+
+const withPower = (w: number) =>
+  useLiveStore.setState({ latest: { trainer: { reading: { power: w, cadence: 90 }, at: Date.now() }, heartRate: { reading: { heartRate: 140 }, at: Date.now() } } })
+
+async function rideFor(seconds: number) {
+  for (let s = 0; s < seconds; s++) {
+    withPower(250)
+    await vi.advanceTimersByTimeAsync(1000)
+  }
+}
+
+it('records a 30 s ride, autosaves at least three times and stores what the recorder holds', async () => {
+  const rides = new MemoryRides()
+  setRideLibrary(rides as unknown as RideLibrary)
+  await useRideStore.getState().startRide(route)
+  await rideFor(30)
+  expect(rides.saves).toBeGreaterThanOrEqual(3)
+  expect(rides.samples.length).toBeGreaterThan(0)
+
+  await useRideStore.getState().stopRide()
+  const { recorder, lastRide, recordingWarning } = useRideStore.getState()
+  expect(recordingWarning).toBeNull()
+  expect(recorder!.samples.length).toBeGreaterThanOrEqual(29)
+  expect(rides.samples).toEqual(recorder!.samples)
+  expect(rides.metas.at(-1)?.status).toBe('finished')
+  expect(lastRide?.meta.status).toBe('finished')
+  expect(lastRide?.samples).toEqual(recorder!.samples)
+  expect(lastRide?.samples[10]).toMatchObject({ powerW: 250, cadenceRpm: 90, hrBpm: 140 })
+
+  useRideStore.getState().reset()
+  expect(useRideStore.getState().lastRide).toBeNull()
+})
+
+it('flushes on pause', async () => {
+  const rides = new MemoryRides()
+  setRideLibrary(rides as unknown as RideLibrary)
+  await useRideStore.getState().startRide(route)
+  await rideFor(3)
+  const before = rides.saves
+  useRideStore.getState().pauseRide()
+  await vi.advanceTimersByTimeAsync(50)
+  expect(rides.saves).toBeGreaterThan(before)
+  expect(rides.samples.length).toBe(useRideStore.getState().recorder!.samples.length)
+})
+
+it('keeps riding and keeps every sample when storage fails', async () => {
+  const rides = new MemoryRides()
+  rides.failing = true
+  setRideLibrary(rides as unknown as RideLibrary)
+  await useRideStore.getState().startRide(route)
+  await rideFor(25)
+  expect(useRideStore.getState().snapshot.status).toBe('riding')
+  expect(useRideStore.getState().recordingWarning).toMatch(/storage/)
+
+  await useRideStore.getState().stopRide()
+  const { lastRide, recorder, snapshot } = useRideStore.getState()
+  expect(snapshot.status).toBe('finished')
+  expect(lastRide?.meta.status).toBe('finished')
+  expect(lastRide?.samples.length).toBeGreaterThanOrEqual(24)
+  expect(lastRide?.samples).toEqual(recorder!.samples)
+  expect(rides.samples).toEqual([])
+})
+
+it('a failing store recovers: nothing is lost once saving works again', async () => {
+  const rides = new MemoryRides()
+  rides.failing = true
+  setRideLibrary(rides as unknown as RideLibrary)
+  await useRideStore.getState().startRide(route)
+  await rideFor(12)
+  expect(useRideStore.getState().recordingWarning).not.toBeNull()
+  rides.failing = false
+  await rideFor(10)
+  await useRideStore.getState().stopRide()
+  expect(useRideStore.getState().recordingWarning).toBeNull()
+  expect(rides.samples).toEqual(useRideStore.getState().recorder!.samples)
 })
