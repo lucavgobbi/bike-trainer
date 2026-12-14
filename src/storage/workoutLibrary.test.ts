@@ -71,7 +71,7 @@ describe('WorkoutLibrary', () => {
 
     const open = () => openAppDb(factory)
     const db = await open()
-    expect(db.version).toBe(2)
+    expect(db.version).toBe(3)
     expect(Array.from(db.objectStoreNames)).toContain('workouts')
     db.close()
     expect((await new RouteLibrary(open).list()).map((r) => r.id)).toEqual(['r1'])

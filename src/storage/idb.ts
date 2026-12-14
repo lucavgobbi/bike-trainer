@@ -2,7 +2,7 @@ export class StorageError extends Error {}
 
 export const DB_NAME = 'bike-trainer'
 
-/** One entry per schema version (index 0 → version 1). M4 appends a step after `workouts` that adds a `rides` store. */
+/** One entry per schema version (index 0 → version 1). Version 3 adds `rides` and chunked `rideSamples`. */
 const MIGRATIONS: ((db: IDBDatabase) => void)[] = [
   (db) => {
     db.createObjectStore('routes', { keyPath: 'id' })
@@ -11,6 +11,10 @@ const MIGRATIONS: ((db: IDBDatabase) => void)[] = [
   },
   (db) => {
     db.createObjectStore('workouts', { keyPath: 'id' })
+  },
+  (db) => {
+    db.createObjectStore('rides', { keyPath: 'id' })
+    db.createObjectStore('rideSamples') // key = [rideId, chunkIndex]
   },
 ]
 
