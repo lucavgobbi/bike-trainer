@@ -2,6 +2,7 @@ import { useRideStore } from '../ride/rideStore'
 import { useRouteSelection } from '../route/selection'
 import { useSettingsStore } from '../state/settingsStore'
 import { VIRTUAL_SPEED_SOURCE } from '../state/metrics'
+import { useRideMode } from './useRideMode'
 import { distanceUnit, formatDistance, formatDuration, metersToDistance } from './units'
 
 function Tile(props: { label: string; value: string; unit: string; source: string }) {
@@ -23,18 +24,21 @@ export default function RideHud() {
   const system = useSettingsStore((s) => s.unitSystem)
   const route = rideRoute ?? selected
   const idle = snap.status === 'idle'
+  const isWorkout = useRideMode() === 'workout'
   const pct = route && route.lengthM > 0 ? Math.round((snap.distanceM / route.lengthM) * 100) : 0
 
   return (
     <section aria-label="Ride" className="ride-hud">
       <div className="tiles">
-        <Tile label="Grade" unit="%" value={idle ? '—' : snap.gradePct.toFixed(1)} source="Route" />
-        <Tile
-          label="Trainer grade"
-          unit="%"
-          value={snap.trainerGradePct === null ? '—' : snap.trainerGradePct.toFixed(1)}
-          source="Sent to trainer"
-        />
+        {!isWorkout && <Tile label="Grade" unit="%" value={idle ? '—' : snap.gradePct.toFixed(1)} source="Route" />}
+        {!isWorkout && (
+          <Tile
+            label="Trainer grade"
+            unit="%"
+            value={snap.trainerGradePct === null ? '—' : snap.trainerGradePct.toFixed(1)}
+            source="Sent to trainer"
+          />
+        )}
         <Tile
           label="Distance"
           unit={distanceUnit(system)}
@@ -43,7 +47,7 @@ export default function RideHud() {
         />
         <Tile label="Elapsed" unit="" value={formatDuration(snap.elapsedS)} source={VIRTUAL_SPEED_SOURCE} />
       </div>
-      {route && (
+      {route && !isWorkout && (
         <p className="setting-note">
           {`${formatDistance(snap.distanceM, system)} of ${formatDistance(route.lengthM, system)} (${pct}%)`}
         </p>

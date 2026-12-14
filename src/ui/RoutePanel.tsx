@@ -9,18 +9,21 @@ import { StorageError } from '../storage/idb'
 import { RouteLibrary, type RouteSummary } from '../storage/routeLibrary'
 import { ElevationProfile } from './ElevationProfile'
 import { formatDistance, formatElevation } from './units'
+import { useRideMode } from './useRideMode'
 
 /** The selected route's elevation profile, with the rider marker while a ride exists. */
 export function RouteProfile() {
   const selected = useRouteSelection((s) => s.route)
   const rideRoute = useRideStore((s) => s.route)
   const system = useSettingsStore((s) => s.unitSystem)
+  const mode = useRideMode()
   const status = useRideStore((s) => s.snapshot.status)
   const distanceM = useRideStore((s) => s.snapshot.distanceM)
   // The ride keeps its own route until reset, whatever is selected meanwhile.
   const riding = status !== 'idle' && rideRoute !== null
   const route = riding ? rideRoute : selected
-  if (!route) return null
+  // A workout's road is only scenery: no profile.
+  if (!route || mode === 'workout') return null
   return (
     <ElevationProfile
       route={route}

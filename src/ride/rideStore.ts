@@ -1,7 +1,9 @@
 import { create } from 'zustand'
 import type { Route } from '../route/types'
 import { selectTrainer, useLiveStore } from '../state/liveStore'
-import { selectDisplayMetrics } from '../state/metrics'
+import { selectDisplayMetrics, type RideMode } from '../state/metrics'
+import type { Workout } from '../workout/types'
+import { WorkoutProgram } from './workoutProgram'
 import { useSettingsStore } from '../state/settingsStore'
 import { RideSession, type RideSnapshot } from './rideSession'
 import { RouteProgram } from './routeProgram'
@@ -25,8 +27,15 @@ export const IDLE_SNAPSHOT: RideSnapshot = {
 
 interface RideStoreState {
   route: Route | null
+  /** The running (or just finished) ride's own copy of its workout; null for a route ride. */
+  workout: Workout | null
   snapshot: RideSnapshot
-  startRide(route: Route): Promise<void>
+  /** With a workout, `route` is its generated road. */
+  startRide(route: Route, workout?: Workout | null): Promise<void>
+  /** Workout rides only. */
+  skipStep(): void
+  setIntensity(pct: number): void
+  nudgeIntensity(deltaPct: number): void
   pauseRide(): void
   resumeRide(): void
   stopRide(): Promise<void>
@@ -35,13 +44,14 @@ interface RideStoreState {
 }
 
 let session: RideSession | null = null
+let workoutProgram: WorkoutProgram | null = null
 
-function currentPower(): number | null {
+function currentPower(mode: RideMode): number | null {
   const s = useLiveStore.getState()
   return selectDisplayMetrics({
     latest: s.latest,
     names: {},
-    mode: 'route',
+    mode,
     preferredPowerSource: s.preferredPowerSource,
     now: Date.now(),
   }).power.value
@@ -49,17 +59,22 @@ function currentPower(): number | null {
 
 export const useRideStore = create<RideStoreState>()((set, get) => ({
   route: null,
+  workout: null,
   snapshot: IDLE_SNAPSHOT,
 
-  async startRide(route) {
+  async startRide(route, workout = null) {
     await session?.stop()
+    // The ride works on its own copy: editing or deleting the workout mid-ride changes nothing.
+    const own = workout ? structuredClone(workout) : null
+    const program = own ? new WorkoutProgram(own, route) : new RouteProgram(route)
+    const mode = program.mode
     const mine = new RideSession({
-      program: new RouteProgram(route),
+      program,
       getSettings: () => {
         const { riderKg, bikeKg, ftpW, unitSystem, trainerDifficultyPct, graphicsEngine, graphicsThemes } = useSettingsStore.getState()
         return { riderKg, bikeKg, ftpW, unitSystem, trainerDifficultyPct, graphicsEngine, graphicsThemes }
       },
-      getPowerW: currentPower,
+      getPowerW: () => currentPower(mode),
       getTrainer: () => selectTrainer(useLiveStore.getState()),
       now: Date.now,
       // Ignore late snapshots from a session that has been replaced.
@@ -68,9 +83,15 @@ export const useRideStore = create<RideStoreState>()((set, get) => ({
       },
     })
     session = mine
-    set({ route, snapshot: IDLE_SNAPSHOT })
+    workoutProgram = program instanceof WorkoutProgram ? program : null
+    set({ route, workout: own, snapshot: IDLE_SNAPSHOT })
     await mine.start()
   },
+
+  skipStep: () => workoutProgram?.skipStep(),
+  setIntensity: (pct) => workoutProgram?.setIntensity(pct),
+  // Relative to the program's own value, so quick repeated clicks never read a stale snapshot.
+  nudgeIntensity: (deltaPct) => workoutProgram?.setIntensity(workoutProgram.intensity + deltaPct),
 
   pauseRide: () => session?.pause(),
   resumeRide: () => session?.resume(),
@@ -81,6 +102,7 @@ export const useRideStore = create<RideStoreState>()((set, get) => ({
   reset() {
     if (get().snapshot.status !== 'finished') return
     session = null
-    set({ route: null, snapshot: IDLE_SNAPSHOT })
+    workoutProgram = null
+    set({ route: null, workout: null, snapshot: IDLE_SNAPSHOT })
   },
 }))

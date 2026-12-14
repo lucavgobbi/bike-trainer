@@ -49,6 +49,10 @@ export class WorkoutProgram implements RideProgram {
     if (step) this.clockS = step.endS
   }
 
+  get intensity(): number {
+    return this.intensityPct
+  }
+
   /** Clamped to 50–150 %, rounded to 5. */
   setIntensity(pct: number): void {
     if (!Number.isFinite(pct)) return
