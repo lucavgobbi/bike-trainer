@@ -6,6 +6,9 @@ import type { GpxPoint, Route } from '../route/types'
 import { DEFAULT_SETTINGS, type Settings } from '../storage/settings'
 import { RideSession, TICK_MS, type RideSnapshot } from './rideSession'
 import { RouteProgram } from './routeProgram'
+import { workoutRoad } from '../workout/road'
+import type { Workout } from '../workout/types'
+import { WorkoutProgram } from './workoutProgram'
 
 function line(n: number, dLat: number, ele: (i: number) => number | null): GpxPoint[] {
   return Array.from({ length: n }, (_, i) => ({ lat: i * dLat, lon: 0, eleM: ele(i) }))
@@ -258,5 +261,76 @@ describe('RideSession', () => {
     expect(last().status).toBe('finished')
     expect(t.calls.length).toBeGreaterThan(1)
     for (const g of t.calls) expect(Math.abs(g)).toBeLessThanOrEqual(1)
+  })
+})
+
+/** Records every ERG write with its time. */
+class ErgRecTrainer extends RecTrainer {
+  erg: { w: number; at: number }[] = []
+  override async setTargetPower(w: number): Promise<void> {
+    this.erg.push({ w, at: Date.now() })
+    await super.setTargetPower(w)
+  }
+}
+
+describe('RideSession with a workout program', () => {
+  const workoutSetup = (blocks: Workout['blocks'], t: TrainerDevice, power: () => number | null, ftpW = 200) => {
+    const snaps: RideSnapshot[] = []
+    const w: Workout = { id: 'w', name: 'w', blocks }
+    const session = new RideSession({
+      program: new WorkoutProgram(w, workoutRoad(w)),
+      getSettings: () => ({ ...settings, ftpW }),
+      getPowerW: power,
+      getTrainer: () => t,
+      now: Date.now,
+      onSnapshot: (s) => snaps.push(s),
+    })
+    return { session, last: () => snaps[snaps.length - 1] }
+  }
+
+  it('resumes after a pause at 320 W with rises of at most 50 W, one second apart', async () => {
+    const t = new ErgRecTrainer()
+    await t.connect()
+    const { session, last } = workoutSetup([{ kind: 'steady', durationS: 600, targetPct: 160 }], t, () => 320)
+    await session.start()
+    await run(5000)
+    expect(last().mode).toBe('workout')
+    session.pause()
+    await run(3000)
+    expect(t.erg.map((e) => e.w)).toEqual([50])
+    const clock = last().workout!.clockS
+    session.resume()
+    await run(8000)
+    expect(last().workout!.clockS).toBeGreaterThan(clock + 5)
+    let prev = t.erg[0]
+    for (const e of t.erg.slice(1)) {
+      expect(e.w - prev.w).toBeLessThanOrEqual(50)
+      expect(e.at - prev.at).toBeGreaterThanOrEqual(1000)
+      prev = e
+    }
+    expect(prev.w).toBe(320)
+  })
+
+  it('ends with the last step, reports workout-end and releases to SIM 0 %', async () => {
+    const t = new ErgRecTrainer()
+    await t.connect()
+    const { session, last } = workoutSetup([{ kind: 'steady', durationS: 5, targetPct: 100 }], t, () => 150)
+    await session.start()
+    await run(8000)
+    expect(last().status).toBe('finished')
+    expect(last().endReason).toBe('workout-end')
+    expect(t.controlMode).toBe('sim')
+    expect(t.gradePercent).toBe(0)
+  })
+
+  it('holds the rider at the end of the road while the workout continues', async () => {
+    const t = new ErgRecTrainer()
+    await t.connect()
+    const { session, last } = workoutSetup([{ kind: 'steady', durationS: 300, targetPct: 50 }], t, () => 1000)
+    await session.start()
+    for (let i = 0; i < 200 && last().distanceM < last().workout!.totalS * 20; i++) await run(1000)
+    await run(5000)
+    expect(last().finished).toBe(false)
+    expect(last().status).toBe('riding')
   })
 })

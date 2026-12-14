@@ -51,7 +51,7 @@ export class RideSession {
     if (this.status !== 'idle') return
     this.status = 'riding'
     this.last = this.deps.now()
-    const started = this.program.start(this.makeTick(0))
+    const started = this.program.start({ ...this.makeTick(0), trainerPowerW: this.deps.getPowerW() })
     this.timer = setInterval(() => this.tick(), TICK_MS)
     this.publish()
     await started
