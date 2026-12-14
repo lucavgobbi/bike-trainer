@@ -4,7 +4,7 @@ import { roadAt, type RoadPath } from '../../../../roadPath'
 import { hexToLinearRgb } from '../../palette'
 import { coneMesh, gableRoofMesh, toWorld, type Frame, type V3 } from '../../shapes'
 import type { FieldMap } from './fields'
-import { colored, frameOf, frustum, groundY, lbox, profilePrism, rngFor, spotAt } from './geometry'
+import { colored, frameOf, frustum, groundAtWorld, lbox, profilePrism, rngFor, spotAt } from './geometry'
 import { COUNTRYSIDE_COLORS as K } from './palette'
 
 /** One farmstead: a yard of YARD_ALONG_M x YARD_ACROSS_M centred `setbackM` from the road, reached by a gravel track. */
@@ -17,6 +17,8 @@ export interface Farm {
 export const YARD_ALONG_M = 44
 export const YARD_ACROSS_M = 34
 const TRACK_WIDTH_M = 3.6
+/** The yard and track gravel lies this far above the road's height (the fields are a hair lower). */
+export const YARD_DY_M = 0.02
 
 const c = (hex: number): V3 => hexToLinearRgb(hex)
 
@@ -74,29 +76,35 @@ function farmParts(path: RoadPath, farm: Farm): { buildings: MeshArrays[]; props
   const d0 = farm.distanceM
   const sp = spotAt(path, d0, s * farm.setbackM)
   const f = frameOf(sp)
-  /** Ground height `a` metres along the yard (the road climbs, the ground level across it follows). */
-  const ground = (a: number): number => groundY(path, d0 + a)
-  const at = (a: number, up: number, across: number, baseY = ground(a)): Frame => {
+  /** Ground height at a spot of the yard, read where the spot really is (not on the tangent), so it matches the strips. */
+  const ground = (a: number, across: number): number => {
+    const [x, , z] = toWorld(f, a, 0, across * s)
+    return groundAtWorld(path, x, z, d0 + a)
+  }
+  const at = (a: number, up: number, across: number, baseY = ground(a, across)): Frame => {
     const [cx, , cz] = toWorld(f, a, 0, across * s)
     return { cx, cy: baseY + up, cz, headingRad: f.headingRad }
   }
   const buildings: MeshArrays[] = []
   const props: MeshArrays[] = []
-  /** The floor height of a building `lenA` long: the highest ground under it, with a plinth filling the gap below. */
+  /** Lowest and highest ground under a `lenA` x `lenC` footprint centred at (a, across): its corners and centre. */
+  const spread = (a: number, across: number, lenA: number, lenC: number): { lo: number; hi: number } => {
+    const ys = [[0, 0], [-1, -1], [-1, 1], [1, -1], [1, 1]].map(([i, j]) => ground(a + (i * lenA) / 2, across + (j * lenC) / 2))
+    return { lo: Math.min(...ys), hi: Math.max(...ys) }
+  }
+  /** The floor height of a building: the highest ground under it, with a plinth filling the gap below. */
   const pad = (a: number, across: number, lenA: number, lenC: number): number => {
-    const ys = [-0.5, 0, 0.5].map((k) => ground(a + k * lenA))
-    const hi = Math.max(...ys)
-    const lo = Math.min(...ys)
+    const { lo, hi } = spread(a, across, lenA, lenC)
     if (hi - lo > 0.02) buildings.push(lbox(at(a, 0, across, lo - 0.1), 0, (hi - lo + 0.1) / 2, 0, lenA + 0.3, hi - lo + 0.1, lenC + 0.3, c(K.siloDome)))
     return hi
   }
   // yard and track: flat gravel a hand above the fields, following the ground
   const [yLo, yHi] = [s * (farm.setbackM - 15), s * (farm.setbackM + 15)].sort((p, q) => p - q)
-  props.push(colored(buildStrip(path, d0 - 20, d0 + 20, { innerM: yLo, outerM: yHi, dyM: 0.02 }), c(K.gravel)))
+  props.push(colored(buildStrip(path, d0 - 20, d0 + 20, { innerM: yLo, outerM: yHi, dyM: YARD_DY_M }), c(K.gravel)))
   const trackEnd = farm.setbackM - YARD_ACROSS_M / 2 + 2
   if (trackEnd - ROAD_HALF_WIDTH_M - 0.05 > 1) {
     const [tLo, tHi] = [s * (ROAD_HALF_WIDTH_M + 0.05), s * trackEnd].sort((p, q) => p - q)
-    props.push(colored(buildStrip(path, d0 - TRACK_WIDTH_M / 2, d0 + TRACK_WIDTH_M / 2, { innerM: tLo, outerM: tHi, dyM: 0.02 }), c(K.gravel)))
+    props.push(colored(buildStrip(path, d0 - TRACK_WIDTH_M / 2, d0 + TRACK_WIDTH_M / 2, { innerM: tLo, outerM: tHi, dyM: YARD_DY_M }), c(K.gravel)))
   }
   // barn: broadside to the road, white-trimmed door in the gable end, gambrel roof
   const barn = at(-8, 0, 6, pad(-8, 6, 16.6, 9))
@@ -116,7 +124,7 @@ function farmParts(path: RoadPath, farm: Farm): { buildings: MeshArrays[]; props
   for (const a of [-2.8, 2.8]) buildings.push(lbox({ ...at(10 + a, 0, wall), cy: house.cy }, 0, 2.6, 0, 1.2, 1.2, 0.1, hexToLinearRgb(0x35506a)))
   // silos
   for (const [a, across] of [[-19, 6], [-19, 10.5]] as const) {
-    const base = at(a, 0, across, Math.min(ground(a - 2.2), ground(a + 2.2)) - 0.05)
+    const base = at(a, 0, across, spread(a, across, 4.4, 4.4).lo - 0.05)
     const top: V3 = [base.cx, base.cy + 11, base.cz]
     buildings.push(frustum([base.cx, base.cy, base.cz], top, 2.1, 2.1, 8, c(K.silo), c(K.silo)))
     buildings.push(coneMesh({ cx: top[0], cy: top[1], cz: top[2], radius: 2.2, height: 1.7, sides: 8, color: c(K.siloDome) }))

@@ -2,6 +2,8 @@ import type { ChunkLayout } from '../../../../layout'
 import { buildDashes, buildStrip, EMPTY_MESH, mergeMeshes } from '../../../../meshArrays'
 import type { RoadPath } from '../../../../roadPath'
 import type { SceneryLayer } from '../../theme'
+import { chunkCount } from '../../../../chunks'
+import { countrysideLayout } from './layout'
 import { animalsMesh, fencesMesh } from './pastures'
 import { farmMeshes, farmsIn } from './farm'
 import { fieldMapFor, fieldsMesh, hedgesMesh } from './fields'
@@ -25,9 +27,13 @@ export function countrysideScenery(path: RoadPath, layout: ChunkLayout, seed: nu
   const map = fieldMapFor(path, seed)
   const farms = farmsIn(path, layout, map)
   const farm = farmMeshes(path, farms)
+  // poles are strung across chunk boundaries: they need to know the neighbours' farms too
+  const nearFarms = [layout.index - 1, layout.index, layout.index + 1]
+    .filter((i) => i >= 0 && i < chunkCount(path.lengthM))
+    .flatMap((i) => (i === layout.index ? farms : farmsIn(path, countrysideLayout(path, i), map)))
   const strips = (kind: string) =>
     mergeMeshes(layout.strips.filter((s) => s.kind === kind).map((s) => buildStrip(path, fromM, toM, { innerM: s.innerM, outerM: s.outerM, dyM: s.dyM, uvs: true })))
-  const propParts = [fencesMesh(path, layout, map, farms), roadsideMesh(path, layout, seed, farms), farm.props].filter((m) => m.indices.length > 0)
+  const propParts = [fencesMesh(path, layout, map, farms), roadsideMesh(path, layout, seed, nearFarms), farm.props].filter((m) => m.indices.length > 0)
   const turbines = turbinesMesh(path, layout, seed, map, farms)
   const layers: SceneryLayer[] = [
     layer('road', strips('road')),

@@ -19,20 +19,31 @@ const c = (hex: number): V3 => hexToLinearRgb(hex)
 /** The telegraph line stands on one side of the road for the whole route. */
 export const poleSide = (seed: number): 1 | -1 => (seed & 2 ? 1 : -1)
 
-/** Telegraph poles along the verge with three sagging wires between each pair, and a road sign now and then. */
+/**
+ * Telegraph poles along the verge with three sagging wires between each pair, and a road sign now and then. `farms`
+ * must include the farms of the neighbouring chunks too: a span reaches into the next chunk, and both chunks must
+ * agree on whether its far pole stands.
+ */
 export function roadsideMesh(path: RoadPath, layout: ChunkLayout, seed: number, farms: readonly Farm[]): MeshArrays {
   const parts: MeshArrays[] = []
   const side = poleSide(seed)
   const lateral = side * POLE_LATERAL_M
   const clamped = (d: number, lat: number) => clampLateral(lat, roadAt(path, d).curvature) !== lat
+  /** A span (pole k to pole k + 1) is strung only when both poles can stand (off the farm track) and the wire stays on the strip. */
+  const spanOk = (k: number): boolean => {
+    const d = k * POLE_SPACING_M
+    if (k < 0 || d + POLE_SPACING_M > path.lengthM) return false
+    if (inFarm(farms, d, lateral, 3.6) || inFarm(farms, d + POLE_SPACING_M, lateral, 3.6)) return false // the track, and the mailbox by it
+    return ![0, 0.25, 0.5, 0.75, 1].some((t) => clamped(d + POLE_SPACING_M * t, lateral + 0.7 * side))
+  }
   for (let k = Math.ceil(layout.fromM / POLE_SPACING_M); k * POLE_SPACING_M < layout.toM; k++) {
     const d = k * POLE_SPACING_M
-    const next = d + POLE_SPACING_M
-    if (inFarm(farms, d, lateral, 3.6)) continue // not on the farm track (nor on the mailbox by it)
-    if (next > path.lengthM || [0, 0.25, 0.5, 0.75, 1].some((t) => clamped(d + POLE_SPACING_M * t, lateral + 0.7 * side))) continue
+    const strung = spanOk(k)
+    if (!strung && !spanOk(k - 1)) continue // a pole stands only as the end of a span: no wire ends in mid-air
     const here = spotAt(path, d, lateral)
     parts.push(lbox(frameOf(here), 0, POLE_HEIGHT_M / 2, 0, 0.22, POLE_HEIGHT_M, 0.22, c(K.post)))
     parts.push(lbox(frameOf(here), 0, POLE_HEIGHT_M - 0.3, 0, 0.14, 0.14, 1.9, c(K.post)))
+    if (!strung) continue
     for (const off of WIRE_OFFSETS_M) {
       // the wire follows the road between the poles (it is strung along the verge, not straight across a bend)
       const point = (t: number): V3 => {

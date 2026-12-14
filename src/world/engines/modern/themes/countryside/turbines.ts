@@ -41,7 +41,7 @@ export function distanceToRoad(path: RoadPath, x: number, z: number, d: number, 
 }
 
 /** The tower base is this far from anything that could stand there: a fence, a hedge, an animal, a farm. */
-const BASE_CLEAR_M = 5
+export const BASE_CLEAR_M = 5
 
 /** True when a tower at (distanceM, lateralM) would stand in a fenced pasture, on a hedge line or in a farm yard. */
 function onFarmland(map: FieldMap, farms: readonly Farm[], side: 1 | -1, distanceM: number, lateralM: number): boolean {
@@ -66,7 +66,7 @@ function onFarmland(map: FieldMap, farms: readonly Farm[], side: 1 | -1, distanc
  * is kept 50 m inside the chunk so neighbours never crowd each other, and a bend that brings the road back closer than
  * the blades can reach (plus the clearance) rejects the spot.
  */
-export function turbinesIn(path: RoadPath, layout: ChunkLayout, seed: number, map: FieldMap, farms: readonly Farm[] = []): Turbine[] {
+export function turbinesIn(path: RoadPath, layout: ChunkLayout, seed: number, map: FieldMap, farms: readonly Farm[]): Turbine[] {
   const rand = rngFor(seed, 9900, layout.index)
   const len = Math.min(layout.toM, path.lengthM) - layout.fromM
   const out: Turbine[] = []

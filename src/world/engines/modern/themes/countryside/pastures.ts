@@ -62,20 +62,49 @@ export function innerRuns(map: FieldMap, f: Field, to: number): [number, number]
 export function fencesMesh(path: RoadPath, layout: ChunkLayout, map: FieldMap, farms: readonly Farm[]): MeshArrays {
   const parts: MeshArrays[] = []
   const inChunk = (d: number) => d >= layout.fromM && d < layout.toM && d < path.lengthM
+  /** Posts and rails already made (corners and run joints are reached by two lines): each is drawn once. */
+  const drawn = new Set<string>()
+  const points = new Map<string, { x: number; z: number; id: number }[]>()
+  let nextId = 0
+  /** The id of the post spot at `p`: an earlier spot within 10 cm counts as the same one (two lines reach a corner with rounding noise). */
+  const pointId = (p: Spot): number => {
+    const cx = Math.floor(p.x)
+    const cz = Math.floor(p.z)
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) {
+        const hit = points.get(`${cx + i},${cz + j}`)?.find((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.1)
+        if (hit) return hit.id
+      }
+    }
+    const key = `${cx},${cz}`
+    const list = points.get(key) ?? []
+    list.push({ x: p.x, z: p.z, id: nextId })
+    points.set(key, list)
+    return nextId++
+  }
+  /** True the first time a key is seen. */
+  const once = (key: string): boolean => {
+    if (drawn.has(key)) return false
+    drawn.add(key)
+    return true
+  }
   /** A fence line from (d0, lat0) to (d1, lat1). A post or rail belongs to the chunk that holds the distance of its first post. */
   const line = (d0: number, lat0: number, d1: number, lat1: number, closed: boolean) => {
     const n = Math.max(1, Math.round(Math.hypot(d1 - d0, lat1 - lat0) / FENCE_POST_STEP_M))
     let prev: Spot | null = null
     let prevMine = false
     let prevOk = false
+    let prevId = -1
     for (let j = 0; j <= n; j++) {
       const d = Math.min(path.lengthM, d0 + ((d1 - d0) * j) / n)
       const lat = lat0 + ((lat1 - lat0) * j) / n
       const sp = spotAt(path, d, lat)
       const ok = !isClamped(sp, lat) && !inFarm(farms, d, lat, FARM_GAP_M)
       const mine = inChunk(d)
-      if (ok && mine && (j < n || closed)) parts.push(lbox(frameOf(sp), 0, 0.55, 0, 0.12, 1.1, 0.12, POST))
-      if (prev && prevMine && ok && prevOk) parts.push(railBetween(prev, sp))
+      const id = ok ? pointId(sp) : -1
+      if (ok && mine && (j < n || closed) && once(`post${id}`)) parts.push(lbox(frameOf(sp), 0, 0.55, 0, 0.12, 1.1, 0.12, POST))
+      if (prev && prevMine && ok && prevOk && once(`rail${Math.min(prevId, id)}>${Math.max(prevId, id)}`)) parts.push(railBetween(prev, sp))
+      prevId = id
       prev = sp
       prevMine = mine
       prevOk = ok

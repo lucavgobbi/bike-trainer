@@ -33,8 +33,21 @@ export function spotAt(path: RoadPath, distanceM: number, lateralM: number): Spo
   }
 }
 
-/** Ground height at `distanceM` (the same for every lateral offset: the ground is level across the road). */
-export const groundY = (path: RoadPath, distanceM: number): number => roadAt(path, distanceM).y + FIELD_DY_M
+/**
+ * Ground height under a world point: the height of the road cross-section that the point lies on. `guessM` is a road
+ * distance near it; a few steps slide it along the path until the point is on the section's perpendicular, which is
+ * what the ground strips (built per section) follow, on a bend as well as on a straight.
+ */
+export function groundAtWorld(path: RoadPath, x: number, z: number, guessM: number): number {
+  let d = guessM
+  for (let i = 0; i < 12; i++) {
+    const n = roadAt(path, d)
+    const step = (x - n.x) * Math.sin(n.headingRad) - (z - n.z) * Math.cos(n.headingRad)
+    d += step
+    if (Math.abs(step) < 0.002) break // converges by a factor of |curvature x offset| per step
+  }
+  return roadAt(path, d).y + FIELD_DY_M
+}
 
 export const frameOf = (s: Spot, turnRad = 0): Frame => ({ cx: s.x, cy: s.y, cz: s.z, headingRad: s.headingRad + turnRad })
 

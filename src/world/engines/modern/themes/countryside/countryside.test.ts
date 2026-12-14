@@ -6,18 +6,20 @@ import { CHUNK_M, chunkCount } from '../../../../chunks'
 import { clampLateral, ROAD_HALF_WIDTH_M, type MeshArrays } from '../../../../meshArrays'
 import { buildRoadPath, roadAt, roadSourceFromRoute, type RoadPath } from '../../../../roadPath'
 import { ModernMaterials } from '../../materials'
+import { hexToLinearRgb } from '../../palette'
 import { recordingCanvas } from '../../testing'
 import { createTextures } from '../../textures'
 import { countryside } from '.'
 import { patchBobShader, patchSpinShader } from './animShader'
-import { farmMeshes, farmsIn, inFarm, YARD_ACROSS_M } from './farm'
+import { farmMeshes, farmsIn, inFarm, YARD_ACROSS_M, YARD_DY_M, type Farm } from './farm'
 import { FieldMap, fieldMapFor, VERGE_M } from './fields'
+import { FIELD_DY_M, groundAtWorld, slabMesh, spotAt, taperedBar } from './geometry'
 import { countrysideLayout } from './layout'
+import { COUNTRYSIDE_COLORS } from './palette'
 import { animalsIn, fencesMesh, herdOf, innerRuns, PASTURE_MARGIN_M } from './pastures'
-import { slabMesh, taperedBar } from './geometry'
-import { roadsideMesh } from './roadside'
+import { POLE_HEIGHT_M, POLE_LATERAL_M, POLE_SPACING_M, poleSide, roadsideMesh } from './roadside'
 import { countrysideScenery } from './scenery'
-import { distanceToRoad, ROTOR_RATE, TURBINE_CLEARANCE_M, turbinesIn, turbinesMesh } from './turbines'
+import { BASE_CLEAR_M, distanceToRoad, ROTOR_RATE, TURBINE_CLEARANCE_M, turbinesIn, turbinesMesh } from './turbines'
 
 const demo = buildRoadPath(roadSourceFromRoute(buildRoute('d', demoRoutePoints())))
 /** A tight bend (most of a lap, not closing on itself): puts farms on the inside of a bend and the road beside a turbine. */
@@ -34,7 +36,7 @@ const loop = arc(45, 0.9)
 const chunks = (p: RoadPath) => Array.from({ length: chunkCount(p.lengthM) }, (_, i) => i)
 /** Tests that build many chunks on several routes: slow on a busy machine, so they get a generous timeout. */
 const HEAVY_MS = 30_000
-const SEEDS =[1, 2, 3, 4, 5, 6, 7, 8, 9, 12345, 987654]
+const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12345, 987654]
 const layoutOf = (p: RoadPath, i: number) => countrysideLayout(p, i)
 
 /** Road centre-line points every 0.5 m around a chunk, for honest nearest-distance checks. */
@@ -189,6 +191,64 @@ describe('placement review fixes', () => {
   /** A hill: 8% grade all the way, so anything placed at a fixed height shows. */
   const hill = buildRoadPath({ lengthM: 1200, spacingM: 10, points: Array.from({ length: 121 }, (_, i) => ({ x: 0, y: i * 0.8, z: -i * 10 })) })
 
+  /** A wide bend (radius 150 m, 0.9 turn) rising 8%: both a curve and a grade. */
+  const climbingBend = (() => {
+    const radius = 150
+    const lengthM = 2 * Math.PI * radius * 0.9
+    const n = Math.ceil(lengthM / 10)
+    const points = Array.from({ length: n + 1 }, (_, i) => {
+      const a = (i / n) * Math.PI * 2 * 0.9
+      return { x: Math.sin(a) * radius, y: (i * lengthM * 0.08) / n, z: -Math.cos(a) * radius + radius }
+    })
+    return buildRoadPath({ lengthM, spacingM: lengthM / n, points })
+  })()
+
+  const near = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - b[i]) < 1e-4)
+  /** Positions of the vertices of a mesh that carry this (linear) colour. */
+  const withColour = (m: MeshArrays, hex: number): [number, number, number][] => {
+    const rgb = hexToLinearRgb(hex)
+    const out: [number, number, number][] = []
+    for (let v = 0; v < m.positions.length; v += 3) if (near([m.colors![v], m.colors![v + 1], m.colors![v + 2]], rgb)) out.push([m.positions[v], m.positions[v + 1], m.positions[v + 2]])
+    return out
+  }
+
+  /** The house stands on the ground at every corner (never buried, never floating without a plinth), the windows and door are proud of its road wall, the yard lies on the ground. */
+  function checkFarmOnGround(path: RoadPath, farm: Farm, { buildings, props }: { buildings: MeshArrays; props: MeshArrays }): void {
+    const d0 = farm.distanceM
+    const ground = (p: number[]) => groundAtWorld(path, p[0], p[2], d0)
+    const house = withColour(buildings, COUNTRYSIDE_COLORS.house)
+    expect(house.length).toBe(24)
+    const floor = Math.min(...house.map((p) => p[1]))
+    const plinth = withColour(buildings, COUNTRYSIDE_COLORS.siloDome)
+    for (const corner of house.filter((p) => Math.abs(p[1] - floor) < 1e-4)) {
+      const g = ground(corner)
+      expect(floor, 'not buried').toBeGreaterThanOrEqual(g - 0.01)
+      if (floor - g > 0.03) {
+        // floating on this side: a plinth must reach down to the ground under this corner
+        const under = plinth.filter((p) => Math.hypot(p[0] - corner[0], p[2] - corner[2]) < 1.2 && Math.abs(p[1] - floor) > 1e-4)
+        expect(under.length, 'plinth under a floating corner').toBeGreaterThan(0)
+        expect(Math.min(...under.map((p) => p[1])), 'plinth reaches the ground').toBeLessThanOrEqual(g + 0.05)
+      }
+    }
+    // across the yard, away from the road: the road-facing wall is the house's lowest u
+    const node = roadAt(path, d0)
+    const u = (p: number[]) => ((p[0] - node.x) * Math.cos(node.headingRad) + (p[2] - node.z) * Math.sin(node.headingRad)) * farm.side
+    const wallU = Math.min(...house.map(u))
+    const windows = withColour(buildings, 0x35506a)
+    expect(windows.length).toBe(48)
+    const proud = (ps: number[][]) => {
+      expect(Math.min(...ps.map(u))).toBeLessThanOrEqual(wallU - 0.03)
+      expect(Math.min(...ps.map(u))).toBeGreaterThanOrEqual(wallU - 0.15)
+      expect(Math.max(...ps.map(u))).toBeGreaterThan(wallU) // set into the wall, not floating off it
+    }
+    proud(windows)
+    proud(withColour(buildings, COUNTRYSIDE_COLORS.barn).filter((p) => u(p) < wallU + 0.2)) // the door
+    // yard and track: every gravel vertex is the ground plus the yard's own offset
+    const gravel = withColour(props, COUNTRYSIDE_COLORS.gravel)
+    expect(gravel.length).toBeGreaterThan(0)
+    for (const p of gravel) expect(p[1] - ground(p)).toBeCloseTo(YARD_DY_M - FIELD_DY_M, 2)
+  }
+
   it('animals are never on the inside of a tight bend beyond the strip, nor on a farm, and never overlap', () => {
     for (const path of [loop, demo]) {
       for (const seed of SEEDS) {
@@ -223,27 +283,21 @@ describe('placement review fixes', () => {
         const farms = farmsIn(hill, layout, map)
         if (!farms.length) continue
         seen++
-        const { buildings, props } = farmMeshes(hill, farms)
-        const farm = farms[0]
-        const ground = (d: number) => roadAt(hill, d).y - 0.04
-        // nothing is buried: the lowest building vertex is no higher than 0.2 m above the lowest ground, none sinks a metre
-        let minY = Infinity
-        for (let v = 1; v < buildings.positions.length; v += 3) minY = Math.min(minY, buildings.positions[v])
-        expect(minY).toBeLessThan(ground(farm.distanceM - 20) + 0.2)
-        // the yard strip (the first props) lies on the ground: its lowest vertex is the low end, its highest the high end
-        let yardLo = Infinity
-        let yardHi = -Infinity
-        for (let v = 1; v < 30; v += 3) {
-          yardLo = Math.min(yardLo, props.positions[v])
-          yardHi = Math.max(yardHi, props.positions[v])
-        }
-        expect(yardLo).toBeCloseTo(ground(farm.distanceM - 20) + 0.06, 1)
-        expect(yardHi).toBeCloseTo(ground(farm.distanceM + 20) + 0.06, 1)
-        const house = buildings.positions
-        let maxAcross = 0
-        const sp = roadAt(hill, farm.distanceM)
-        for (let v = 0; v < house.length; v += 3) maxAcross = Math.max(maxAcross, Math.abs((house[v] - sp.x) * Math.cos(sp.headingRad) + (house[v + 2] - sp.z) * Math.sin(sp.headingRad)))
-        expect(maxAcross).toBeGreaterThan(0)
+        checkFarmOnGround(hill, farms[0], farmMeshes(hill, farms))
+      }
+    }
+    expect(seen).toBeGreaterThan(3)
+  })
+
+  it('the same holds on a bend that climbs: buildings read the ground where they stand, not on the tangent', () => {
+    let seen = 0
+    for (const seed of SEEDS) {
+      const map = fieldMapFor(climbingBend, seed)
+      for (const i of chunks(climbingBend)) {
+        const farms = farmsIn(climbingBend, layoutOf(climbingBend, i), map)
+        if (!farms.length) continue
+        seen++
+        checkFarmOnGround(climbingBend, farms[0], farmMeshes(climbingBend, farms))
       }
     }
     expect(seen).toBeGreaterThan(3)
@@ -281,6 +335,32 @@ describe('placement review fixes', () => {
     expect(farmsSeen).toBeGreaterThan(3)
   })
 
+  it('every wire ends at a pole that is drawn (a skipped pole takes its spans with it)', { timeout: HEAVY_MS }, () => {
+    let ends = 0
+    let skipped = 0
+    for (const path of [demo, loop, climbingBend]) {
+      for (const seed of SEEDS) {
+        const props = chunks(path).map((i) => countrysideScenery(path, layoutOf(path, i), seed).find((l) => l.key === 'props')!.mesh)
+        const wires = props.flatMap((m) => withColour(m, COUNTRYSIDE_COLORS.wire))
+        const posts = props.flatMap((m) => withColour(m, COUNTRYSIDE_COLORS.post))
+        const lateral = poleSide(seed) * POLE_LATERAL_M
+        for (let k = 0; k * POLE_SPACING_M <= path.lengthM; k++) {
+          const spots = [-0.7, 0, 0.7].map((off) => spotAt(path, k * POLE_SPACING_M, lateral + off))
+          const top = spots[1].y + POLE_HEIGHT_M - 0.15
+          const horizontal = (p: number[], s: { x: number; z: number }) => Math.hypot(p[0] - s.x, p[2] - s.z)
+          const wireEnds = wires.filter((p) => spots.some((s) => horizontal(p, s) < 0.2) && Math.abs(p[1] - top) < 0.15)
+          const poleTops = posts.filter((p) => horizontal(p, spots[1]) < 1.2 && p[1] > spots[1].y + POLE_HEIGHT_M - 0.5)
+          if (wireEnds.length > 0) {
+            ends++
+            expect(poleTops.length, `pole ${k} carries wires, so it must be drawn (seed ${seed})`).toBeGreaterThan(0)
+          } else if (poleTops.length === 0) skipped++
+        }
+      }
+    }
+    expect(ends).toBeGreaterThan(50)
+    expect(skipped).toBeGreaterThan(0) // the case occurs: farms and bends do skip poles
+  })
+
   it('a shared fence edge is drawn once: the long fence runs of one side never overlap', () => {
     let shared = 0
     for (const seed of SEEDS) {
@@ -301,6 +381,32 @@ describe('placement review fixes', () => {
       }
     }
     expect(shared).toBeGreaterThan(0) // the case does occur
+  })
+
+  it('the fence mesh has no duplicated post or rail (corners and run joints included)', () => {
+    let boxes = 0
+    for (const path of [demo, loop]) {
+      for (const seed of SEEDS) {
+        const map = fieldMapFor(path, seed)
+        for (const i of chunks(path)) {
+          const m = fencesMesh(path, layoutOf(path, i), map, [])
+          expect(m.positions.length % 72).toBe(0) // posts and rails are 24-vertex boxes
+          const seen = new Set<string>()
+          for (let v = 0; v < m.positions.length; v += 72) {
+            const centre = [0, 1, 2].map((k) => {
+              let sum = 0
+              for (let j = 0; j < 24; j++) sum += m.positions[v + j * 3 + k]
+              return Math.round((sum / 24) * 50) // 2 cm
+            })
+            const key = centre.join(',')
+            expect(seen.has(key), `duplicate at ${key}: chunk ${i}, seed ${seed}`).toBe(false)
+            seen.add(key)
+            boxes++
+          }
+        }
+      }
+    }
+    expect(boxes).toBeGreaterThan(500)
   })
 
   it('animals get a depth material that carries the nod, and program keys keep three\'s own', () => {
@@ -447,6 +553,16 @@ describe('wind turbines', () => {
               if (band >= 0) expect(map.fieldAt(side, band, t.distanceM + dd).fenced).toBe(false)
             }
             expect(inFarm(farms, t.distanceM, t.lateralM, 10)).toBe(false)
+            // clear of every hedge line: the band edges along the road, and the cell starts across the band it stands in
+            const l = Math.abs(t.lateralM)
+            for (const b of map.bandsOf(side)) {
+              expect(Math.abs(l - b.innerM)).toBeGreaterThanOrEqual(BASE_CLEAR_M)
+              expect(Math.abs(l - b.outerM)).toBeGreaterThanOrEqual(BASE_CLEAR_M)
+              if (l >= b.innerM && l < b.outerM) {
+                const into = (((t.distanceM - b.offsetM) % b.cellM) + b.cellM) % b.cellM
+                expect(Math.min(into, b.cellM - into)).toBeGreaterThanOrEqual(BASE_CLEAR_M)
+              }
+            }
           }
         }
       }
