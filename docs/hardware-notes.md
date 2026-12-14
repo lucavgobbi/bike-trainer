@@ -269,3 +269,29 @@ Read the fps line while riding at 1080p, for each engine, and note the worst fra
 - 90s games: ____ fps, worst ____ ms
 - Target: 60 fps or better at 1080p; note the GPU and whether the worst frames come when chunks stream in.
 - Result: ____
+
+# Hardware check — milestone 5
+
+## Milestone 5 — ERG workout on the KICKR CORE 2
+
+Setup: Wahoo app closed, trainer paired, FTP set in Settings. Pick a workout in **Workouts**, press **Start**. Set your own FTP first: every target below is a percentage of it.
+
+- **Targets hold.** On a steady step, the trainer's power stays within ±5 W of the HUD target at steady cadence.
+  - Result: ____
+- **Step up is smooth.** At a step from easy to hard (e.g. Sweet Spot 3×10 into the first interval) resistance climbs over a few seconds, at most 50 W per second, with no jolt.
+  - Result: ____
+- **Pause drops to easy spin.** Pause mid-interval: resistance falls at once to about 50 W. Resume ramps back up smoothly, never a jump.
+  - Result: ____
+- **Skip and intensity.** Skip step moves to the next step with a smooth change. Intensity − / + changes targets in 5 % steps (and a ramp's both ends); increases are gradual, decreases immediate.
+  - Result: ____
+- **Trainer unplugged / turned off mid-interval.** The HUD shows "Waiting for trainer…" and the workout clock holds. After reconnecting, resistance ramps up from where the trainer is (or 50 W), never straight to the target.
+  - Result: ____
+- **End of workout.** When the last step finishes (and on Stop) the trainer returns to the flat-road feel (SIM, 0 % grade), not a held ERG load.
+  - Result: ____
+- **Free ride step** (from an imported file or the editor): the trainer feels like a flat road, and the next ERG step ramps in gently.
+  - Result: ____
+- **`.zwo` import of a real Zwift file.** Import one of your own Zwift workouts: the chart looks like the Zwift preview, durations match, and the "ignored N elements" note makes sense (text events, cadence targets).
+  - Result: ____
+- **Generated road.** The scenery moves with your speed; hills on screen never change resistance. If you outrun the road (more than about 20 m/s on average) you stop at its end while the workout carries on.
+  - Result: ____
+- Notes: ____
