@@ -12,6 +12,7 @@ import RoutePanel, { RouteProfile } from './RoutePanel'
 import SettingsPanel from './SettingsPanel'
 import SimControls from './SimControls'
 import TrainerControls from './TrainerControls'
+import WorkoutPanel from './WorkoutPanel'
 import WorldStage from './WorldStage'
 
 export default function App() {
@@ -31,6 +32,7 @@ export default function App() {
       <RideControls />
       <DevicePanel />
       <RoutePanel showProfile={false} />
+      <WorkoutPanel />
       <SettingsPanel />
       <TrainerControls />
       <SimControls />

@@ -56,7 +56,7 @@ export default function SettingsPanel() {
         onCommit={(v) => s.update({ bikeKg: weightToKg(v, sys) })}
       />
       <NumberField label="FTP" unit="W" value={s.ftpW} onCommit={(v) => s.update({ ftpW: v })} />
-      <p className="setting-note">FTP is used for workouts in a later milestone.</p>
+      <p className="setting-note">FTP sets workout targets.</p>
       <div className="setting" role="group" aria-label="Units">
         <span>Units</span>
         <button type="button" aria-pressed={sys === 'metric'} onClick={() => s.update({ unitSystem: 'metric' })}>Metric</button>

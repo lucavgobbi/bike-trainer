@@ -1,0 +1,47 @@
+.workout-chart { width: 100%; height: 120px; display: block; background: #131820; border: 1px solid #232b36; border-radius: 8px; }
+.workout-chart .wc-step { stroke: #0b0d10; stroke-width: 0.5; vector-effect: non-scaling-stroke; }
+.workout-chart .wc-steady { fill: #3b82f6; }
+.workout-chart .wc-ramp { fill: #8b5cf6; }
+.workout-chart .wc-hatch-bg { fill: #2a313c; }
+.workout-chart .wc-hatch-line { stroke: #4b5563; stroke-width: 3; }
+.workout-chart .wc-ftp { stroke: #9aa7b5; stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.workout-chart .wc-trace { fill: none; stroke: #fbbf24; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.workout-chart .wc-now { stroke: #e8ecf1; stroke-width: 2; vector-effect: non-scaling-stroke; }
+
+.workouts { display: grid; gap: 8px; }
+.workout-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.workout-list li { display: grid; grid-template-columns: 1fr 160px; gap: 8px 12px; align-items: center; }
+.workout-list .workout-meta { display: grid; gap: 6px; }
+.workout-list .workout-chart-mini { grid-column: 2; grid-row: 1 / span 2; }
+.workout-list .workout-chart-mini .workout-chart { height: 48px; }
+.workout-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.workout-notice { margin: 0; color: #86efac; }
+
+.workout-editor { display: grid; gap: 12px; border-top: 1px solid #232b36; padding-top: 12px; }
+.editor-rows { display: grid; gap: 8px; }
+.editor-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 8px; background: #131820; border: 1px solid #232b36; border-radius: 8px; }
+.editor-row[draggable='true'] { cursor: grab; }
+.editor-row .editor-kind { min-width: 4.5em; font-weight: 600; }
+.editor-row input[type='text'] { width: 5em; }
+.editor-row .editor-watts { color: #9aa7b5; min-width: 5em; }
+.editor-repeat { display: grid; gap: 8px; padding: 8px; background: #0f141b; border: 1px solid #2a313c; border-radius: 8px; }
+.editor-repeat .editor-rows { margin-left: 16px; }
+.editor-add { display: flex; gap: 8px; flex-wrap: wrap; }
+.editor-problems { margin: 0; padding-left: 20px; color: #fca5a5; }
+.editor-total { margin: 0; color: #9aa7b5; }
+
+/* Workout HUD over the scene: colours match hudTheme.ts (contrast proven in hudContrast.test.ts). */
+.workout-hud { display: grid; gap: 6px; justify-items: stretch; }
+.workout-hud .workout-lines {
+  display: grid;
+  gap: 2px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(11, 13, 16, 0.85);
+  color: #e8ecf1;
+}
+.workout-hud .workout-step { font-size: 1.4rem; font-weight: 700; }
+.workout-hud .workout-target { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.workout-hud .workout-sub { color: #9aa7b5; font-size: 1rem; }
+.workout-hud .workout-waiting { color: #fbbf24; font-weight: 600; }
+.workout-hud .workout-chart { height: 90px; background: rgba(11, 13, 16, 0.85); border: 0; }

@@ -1,0 +1,117 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'vitest'
+import type { Workout } from '../workout/types'
+import WorkoutEditor, { parseMmSs } from './WorkoutEditor'
+
+afterEach(cleanup)
+
+const base: Workout = { id: 'id1', name: 'Mine', blocks: [{ kind: 'steady', durationS: 600, targetPct: 75 }] }
+
+function setup(initial: Workout = base) {
+  const onSave = vi.fn()
+  const onCancel = vi.fn()
+  render(<WorkoutEditor initial={initial} ftpW={200} onSave={onSave} onCancel={onCancel} />)
+  return { onSave, onCancel }
+}
+const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+
+test('parseMmSs reads m:ss and plain seconds, NaN otherwise', () => {
+  expect(parseMmSs('5:30')).toBe(330)
+  expect(parseMmSs('0:45')).toBe(45)
+  expect(parseMmSs('90')).toBe(90)
+  expect(parseMmSs('1:75')).toBeNaN()
+  expect(parseMmSs('abc')).toBeNaN()
+  expect(parseMmSs('')).toBeNaN()
+})
+
+test('shows watts from FTP, the total and a chart; saves the workout', () => {
+  const { onSave } = setup()
+  expect(screen.getByText('= 150 W')).toBeInTheDocument()
+  expect(screen.getByText('Total 10:00')).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: 'Workout chart' })).toBeInTheDocument()
+  type('step 1 target % FTP', '100')
+  expect(screen.getByText('= 200 W')).toBeInTheDocument()
+  type('step 1 duration', '2:30')
+  expect(screen.getByText('Total 2:30')).toBeInTheDocument()
+  click('Save')
+  expect(onSave).toHaveBeenCalledWith({ id: 'id1', name: 'Mine', blocks: [{ kind: 'steady', durationS: 150, targetPct: 100 }] })
+})
+
+test('adds, reorders with buttons and deletes steps', () => {
+  const { onSave } = setup()
+  click('Add ramp')
+  click('Add free')
+  expect(screen.getByLabelText('step 3 duration')).toBeInTheDocument()
+  click('Move step 3 up') // free before ramp
+  click('Move step 1 down') // steady after free
+  click('Delete step 3') // drops the ramp
+  expect(screen.queryByLabelText('step 3 duration')).not.toBeInTheDocument()
+  click('Save')
+  const saved = onSave.mock.calls[0][0] as Workout
+  expect(saved.blocks.map((b) => b.kind)).toEqual(['free', 'steady'])
+})
+
+test('a repeat holds its own steps and expands to the chart', () => {
+  const { onSave } = setup({ ...base, blocks: [] })
+  click('Add repeat')
+  const repeat = screen.getByRole('group', { name: 'Repeat 1' })
+  expect(within(repeat).getByLabelText('repeat 1 step 2 duration')).toBeInTheDocument()
+  type('Repeat 1 count', '4')
+  type('repeat 1 step 1 duration', '1:00')
+  type('repeat 1 step 2 duration', '0:30')
+  click('Add ramp to repeat 1')
+  click('Delete repeat 1 step 3')
+  click('Move repeat 1 step 2 up')
+  expect(screen.getByText('Total 6:00')).toBeInTheDocument()
+  click('Save')
+  const saved = onSave.mock.calls[0][0] as Workout
+  expect(saved.blocks).toEqual([
+    {
+      kind: 'repeat',
+      count: 4,
+      steps: [
+        { kind: 'steady', durationS: 30, targetPct: 75 },
+        { kind: 'steady', durationS: 60, targetPct: 75 },
+      ],
+    },
+  ])
+})
+
+test('validation messages block saving', () => {
+  const { onSave } = setup()
+  type('step 1 duration', '0:00')
+  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+  expect(screen.getByRole('list', { name: 'Problems' })).toHaveTextContent(/duration/)
+  expect(screen.queryByRole('img', { name: 'Workout chart' })).not.toBeInTheDocument()
+  type('step 1 duration', '1:00')
+  type('step 1 target % FTP', '400')
+  expect(screen.getByRole('list', { name: 'Problems' })).toHaveTextContent(/target/)
+  type('step 1 target % FTP', '80')
+  type('Workout name', '  ')
+  expect(screen.getByRole('list', { name: 'Problems' })).toHaveTextContent(/name/)
+  type('Workout name', 'Fine')
+  expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(onSave).toHaveBeenCalledTimes(1)
+  // Empty workout.
+  click('Delete step 1')
+  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+  expect(screen.getByRole('list', { name: 'Problems' })).toHaveTextContent(/at least one step/)
+})
+
+test('drag and drop reorders top-level steps', () => {
+  const { onSave } = setup({ ...base, blocks: [{ kind: 'steady', durationS: 60, targetPct: 50 }, { kind: 'free', durationS: 60 }] })
+  const rows = document.querySelectorAll('.editor-rows > .editor-row')
+  fireEvent.dragStart(rows[0])
+  fireEvent.dragOver(rows[1])
+  fireEvent.drop(rows[1])
+  click('Save')
+  expect((onSave.mock.calls[0][0] as Workout).blocks.map((b) => b.kind)).toEqual(['free', 'steady'])
+})
+
+test('cancel reports back', () => {
+  const { onCancel } = setup()
+  click('Cancel')
+  expect(onCancel).toHaveBeenCalled()
+})
