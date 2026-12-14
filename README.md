@@ -25,7 +25,40 @@ Close the Wahoo app first, and keep the tab visible: a hidden tab throttles time
 
 Once a route is loaded, the metrics appear over a 3D view of the road (low-poly scenery generated from the route, so it looks the same every time). It needs WebGL; without it a notice appears and everything else, including the 2D route profile, keeps working. A hidden tab stops rendering (and, as above, throttles the ride). **Hide 3D view** switches it off if your machine struggles.
 
+## Extending the renderers
+
+The 3D view is split in two. The **world core** (`src/world/worldCore.ts`) decides everything: the frame loop, the rider's motion, the road, the chase camera and which chunks exist. A **render engine** only draws. Each frame the core rewrites one `FrameState` (`src/world/frameState.ts`: rider pose, camera, time, ride status) and calls `engine.render(frame)`; for each chunk it asks the engine to `addChunk(index)`, and the engine builds it from a `ChunkLayout` (`src/world/layout.ts`: plain data for road strips, dashes and building placements). The contract types are in `src/world/engine.ts`; the full rules are in [`src/world/engines/README.md`](src/world/engines/README.md), so read that before you start.
+
+**Add an engine**
+
+1. Create `src/world/engines/<id>/index.ts` exporting `createEngine({ container, onStatus, themeId })` (see `retro90s/` for the smallest complete example).
+2. Add an entry to `ENGINES` in `src/world/engines/registry.ts`: `id`, `name`, `description`, its `themes`, a `defaultThemeId`, and `load: () => import('./<id>/index')`. The lazy import keeps each engine in its own chunk.
+3. Put its themes under `src/world/engines/<id>/themes/<theme-id>/`, mapped by id in `themes/index.ts`, and read `themeId` in `createEngine` (an unknown id must give your default).
+
+**Add a theme to an existing engine**
+
+1. Create `src/world/engines/<id>/themes/<theme-id>/index.ts` exporting the engine's theme type (`RetroTheme` or `ModernTheme`) and add it to that engine's `themes/index.ts`.
+2. Add its `{ id, name, description }` to the engine's `themes` in `registry.ts`. A test checks the two lists agree.
+
+**Rules**
+
+- No imports from app state, storage or Bluetooth code (`state/`, `ride/rideStore`, `storage/`, `ble/`, `devices/`); `coreBoundary.test.ts` enforces it. The engine only sees what the core hands it.
+- No allocation per frame in `render()`: reuse scratch objects. `frame` is reused, so never keep it.
+- Dispose everything you create in `removeChunk`, `setWorld(null)` and `dispose()`; `dispose()` must be safe to call twice.
+- Be deterministic: same layout, same picture. Use `src/world/rng.ts`, never `Math.random()`.
+- No asset files; generate textures in code.
+
+**Test it**
+
+- `registry.test.ts` checks ids, defaults and that registry themes match the theme maps.
+- `coreBoundary.test.ts` checks the import rule; `noAlloc.test.ts` checks that frames allocate nothing after warm-up.
+- `parity.test.ts` compares the 90s engine against `src/world/__fixtures__/retro90s-parity.json`. It must pass **without** `-u`: never regenerate the fixture to make it pass.
+- Write engine tests like the existing ones in `engines/*/engine.test.ts`.
+
+**Try it in the app**: run `npm run dev`, open Settings and pick your engine and theme from the pickers. Changing either remounts the engine without touching the ride.
+
 ## Scripts
 
+- `npm run lint` — lint (oxlint); warnings fail
 - `npm test` — unit tests (Vitest)
 - `npm run build` — type-check and build to `dist/`
