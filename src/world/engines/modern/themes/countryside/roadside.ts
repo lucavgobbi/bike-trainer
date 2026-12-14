@@ -28,6 +28,7 @@ export function roadsideMesh(path: RoadPath, layout: ChunkLayout, seed: number, 
   for (let k = Math.ceil(layout.fromM / POLE_SPACING_M); k * POLE_SPACING_M < layout.toM; k++) {
     const d = k * POLE_SPACING_M
     const next = d + POLE_SPACING_M
+    if (inFarm(farms, d, lateral, 3.6)) continue // not on the farm track (nor on the mailbox by it)
     if (next > path.lengthM || [0, 0.25, 0.5, 0.75, 1].some((t) => clamped(d + POLE_SPACING_M * t, lateral + 0.7 * side))) continue
     const here = spotAt(path, d, lateral)
     parts.push(lbox(frameOf(here), 0, POLE_HEIGHT_M / 2, 0, 0.22, POLE_HEIGHT_M, 0.22, c(K.post)))
@@ -114,6 +115,8 @@ export function treesMesh(path: RoadPath, layout: ChunkLayout, map: FieldMap, fa
     if (bandIndex < 0) continue
     const field = map.fieldAt(side, bandIndex, d)
     if (field.fenced || field.kind === 'orchard') continue
+    const band = map.bandsOf(side)[bandIndex]
+    if (Math.abs(lat) - band.innerM < 3 || band.outerM - Math.abs(lat) < 3) continue // not in a hedge on the field edge
     parts.push(...tree(path, d, lat, kind, pick))
   }
   return parts.length ? mergeMeshes(parts) : EMPTY_MESH

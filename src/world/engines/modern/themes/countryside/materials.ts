@@ -1,4 +1,4 @@
-import type { CanvasTexture, Material, ShaderMaterial } from 'three'
+import { Material, MeshDepthMaterial, RGBADepthPacking, type CanvasTexture, type ShaderMaterial } from 'three'
 import { createOutlineMaterial, OUTLINE_COLOR } from '../../outline'
 import type { ThemeMaterials, ThemeMaterialsContext } from '../../theme'
 import { createToonMaterial } from '../../toon'
@@ -7,6 +7,9 @@ import { createFieldTexture } from './fieldTexture'
 import { COUNTRYSIDE_COLORS } from './palette'
 
 export const FARM_OUTLINE_THICKNESS_M = 0.09
+
+/** A program cache key that keeps three's own key (it tells patched programs apart) and adds ours. */
+const cacheKey = (m: Material, tag: string) => () => `${tag}:${Material.prototype.customProgramCacheKey.call(m)}`
 
 /** Road, verge and fields; vertex-coloured props; animals that nod and turbines that turn (both in the vertex shader). */
 export function createCountrysideMaterials({ gradientMap: g, textures, makeCanvas, anisotropy }: ThemeMaterialsContext): ThemeMaterials {
@@ -22,11 +25,16 @@ export function createCountrysideMaterials({ gradientMap: g, textures, makeCanva
     materials.props = createToonMaterial(g, { vertexColors: true })
     const animals = createToonMaterial(g, { vertexColors: true })
     animals.onBeforeCompile = patchBobShader(time)
-    animals.customProgramCacheKey = () => 'countryside-bob'
+    animals.customProgramCacheKey = cacheKey(animals, 'countryside-bob')
     materials.animals = animals
+    // the shadow pass needs the same nod, or the shadow stays rigid
+    const animalsDepth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking })
+    animalsDepth.onBeforeCompile = patchBobShader(time)
+    animalsDepth.customProgramCacheKey = cacheKey(animalsDepth, 'countryside-bob-depth')
+    materials.animalsDepth = animalsDepth
     const turbines = createToonMaterial(g, { vertexColors: true })
     turbines.onBeforeCompile = patchSpinShader(time)
-    turbines.customProgramCacheKey = () => 'countryside-spin'
+    turbines.customProgramCacheKey = cacheKey(turbines, 'countryside-spin')
     materials.turbines = turbines
     materials.outlineFarm = createOutlineMaterial(OUTLINE_COLOR, FARM_OUTLINE_THICKNESS_M) as ShaderMaterial
   } catch (err) {

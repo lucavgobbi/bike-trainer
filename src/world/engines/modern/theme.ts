@@ -14,6 +14,8 @@ export interface SceneryLayer {
   /** A material key; adds a back-face outline mesh. */
   outline?: string
   castShadow: boolean
+  /** A material key for the shadow pass, when the vertex shader moves vertices (so the shadow moves with them). */
+  depthMaterial?: string
   receiveShadow: boolean
   /** The geometry attribute `mesh.facade` is written to (a facade id, or a bob phase and amplitude for the vertex shader). */
   vertexAttribute: string

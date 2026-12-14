@@ -3,6 +3,8 @@ import { boxMesh, mergeMeshes, type MeshArrays } from '../../../../meshArrays'
 import { roadAt, type RoadPath } from '../../../../roadPath'
 import { hexToLinearRgb } from '../../palette'
 import type { V3 } from '../../shapes'
+import { inFarm, type Farm } from './farm'
+import type { FieldMap } from './fields'
 import { frustum, rngFor, taperedBar } from './geometry'
 import { COUNTRYSIDE_COLORS as K } from './palette'
 
@@ -21,6 +23,8 @@ export interface Turbine {
   radiusM: number
   yawRad: number
   phase: number
+  /** Rotor speed in rad/s; each turbine has its own. */
+  rateRadS: number
 }
 
 /** The shared yaw of the whole wind farm: they all face the wind of this route. */
@@ -36,12 +40,33 @@ export function distanceToRoad(path: RoadPath, x: number, z: number, d: number, 
   return best
 }
 
+/** The tower base is this far from anything that could stand there: a fence, a hedge, an animal, a farm. */
+const BASE_CLEAR_M = 5
+
+/** True when a tower at (distanceM, lateralM) would stand in a fenced pasture, on a hedge line or in a farm yard. */
+function onFarmland(map: FieldMap, farms: readonly Farm[], side: 1 | -1, distanceM: number, lateralM: number): boolean {
+  if (inFarm(farms, distanceM, lateralM, 10)) return true
+  const l = Math.abs(lateralM)
+  for (const o of [-BASE_CLEAR_M, 0, BASE_CLEAR_M]) {
+    const band = map.bandsOf(side).findIndex((b) => l + o >= b.innerM && l + o < b.outerM)
+    if (band < 0) continue
+    for (const dd of [-BASE_CLEAR_M, 0, BASE_CLEAR_M]) {
+      if (map.fieldAt(side, band, distanceM + dd).fenced) return true
+    }
+  }
+  const band = map.bandsOf(side).find((b) => l >= b.innerM - BASE_CLEAR_M && l < b.outerM + BASE_CLEAR_M)
+  if (!band) return false
+  if (Math.min(Math.abs(l - band.innerM), Math.abs(l - band.outerM)) < BASE_CLEAR_M) return true // a hedge edge along the road
+  const into = (((distanceM - band.offsetM) % band.cellM) + band.cellM) % band.cellM
+  return Math.min(into, band.cellM - into) < BASE_CLEAR_M // a cross hedge at a cell start
+}
+
 /**
  * Up to two turbines per chunk, 80 to 115 m to the hub, from 60 m out to the distant ridges at 340 m. Their distance
  * is kept 50 m inside the chunk so neighbours never crowd each other, and a bend that brings the road back closer than
  * the blades can reach (plus the clearance) rejects the spot.
  */
-export function turbinesIn(path: RoadPath, layout: ChunkLayout, seed: number): Turbine[] {
+export function turbinesIn(path: RoadPath, layout: ChunkLayout, seed: number, map: FieldMap, farms: readonly Farm[] = []): Turbine[] {
   const rand = rngFor(seed, 9900, layout.index)
   const len = Math.min(layout.toM, path.lengthM) - layout.fromM
   const out: Turbine[] = []
@@ -51,8 +76,9 @@ export function turbinesIn(path: RoadPath, layout: ChunkLayout, seed: number): T
     const far = rand()
     const hubM = 80 + rand() * 35
     const phase = rand() * Math.PI * 2
-    const jitter = (rand() - 0.5) * 0.3
+    const jitter = (rand() - 0.5) * 0.7
     const present = rand() < 0.45
+    const rateJitter = rand()
     if (!present || len < 120 || out.length >= 2) continue
     const d = layout.fromM + 50 + at * (len - 100)
     const lateralM = side * (62 + far * far * 280)
@@ -62,7 +88,11 @@ export function turbinesIn(path: RoadPath, layout: ChunkLayout, seed: number): T
     const z = node.z + Math.sin(node.headingRad) * lateralM
     if (distanceToRoad(path, x, z, d, 420) < radiusM + TURBINE_CLEARANCE_M) continue
     if (out.some((o) => Math.hypot(o.x - x, o.z - z) < 90)) continue
-    out.push({ distanceM: d, lateralM, x, y: node.y - 0.04, z, hubM, radiusM, yawRad: windYaw(seed) + jitter, phase })
+    if (onFarmland(map, farms, side, d, lateralM)) continue
+    out.push({
+      distanceM: d, lateralM, x, y: node.y - 0.04, z, hubM, radiusM, yawRad: windYaw(seed) + jitter, phase,
+      rateRadS: ROTOR_RATE * (0.75 + rateJitter * 0.5),
+    })
   }
   return out
 }
@@ -100,8 +130,8 @@ function turbineParts(t: Turbine): { fixed: MeshArrays[]; rotor: MeshArrays[]; h
 }
 
 /** Towers and nacelles are fixed; hub and blades carry the spin data (the shader turns them about the rotor axis). */
-export function turbinesMesh(path: RoadPath, layout: ChunkLayout, seed: number): TurbineMesh | null {
-  const turbines = turbinesIn(path, layout, seed)
+export function turbinesMesh(path: RoadPath, layout: ChunkLayout, seed: number, map: FieldMap, farms: readonly Farm[]): TurbineMesh | null {
+  const turbines = turbinesIn(path, layout, seed, map, farms)
   if (turbines.length === 0) return null
   const parts: MeshArrays[] = []
   const hubs: V3[] = []
@@ -116,7 +146,7 @@ export function turbinesMesh(path: RoadPath, layout: ChunkLayout, seed: number):
     for (const m of rotor) {
       parts.push(m)
       hubs.push(hub)
-      spins.push([t.phase, t.yawRad, ROTOR_RATE])
+      spins.push([t.phase, t.yawRad, t.rateRadS])
     }
   }
   const mesh = mergeMeshes(parts)

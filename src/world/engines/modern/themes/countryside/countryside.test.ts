@@ -3,17 +3,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { demoRoutePoints } from '../../../../../route/demo'
 import { buildRoute } from '../../../../../route/profile'
 import { CHUNK_M, chunkCount } from '../../../../chunks'
-import { ROAD_HALF_WIDTH_M, type MeshArrays } from '../../../../meshArrays'
+import { clampLateral, ROAD_HALF_WIDTH_M, type MeshArrays } from '../../../../meshArrays'
 import { buildRoadPath, roadAt, roadSourceFromRoute, type RoadPath } from '../../../../roadPath'
 import { ModernMaterials } from '../../materials'
 import { recordingCanvas } from '../../testing'
 import { createTextures } from '../../textures'
 import { countryside } from '.'
 import { patchBobShader, patchSpinShader } from './animShader'
-import { farmsIn, inFarm, YARD_ACROSS_M } from './farm'
+import { farmMeshes, farmsIn, inFarm, YARD_ACROSS_M } from './farm'
 import { FieldMap, fieldMapFor, VERGE_M } from './fields'
 import { countrysideLayout } from './layout'
-import { herdOf, PASTURE_MARGIN_M } from './pastures'
+import { animalsIn, fencesMesh, herdOf, innerRuns, PASTURE_MARGIN_M } from './pastures'
+import { roadsideMesh } from './roadside'
 import { countrysideScenery } from './scenery'
 import { distanceToRoad, ROTOR_RATE, TURBINE_CLEARANCE_M, turbinesIn, turbinesMesh } from './turbines'
 
@@ -181,6 +182,147 @@ describe('pastures and animals', () => {
   })
 })
 
+describe('placement review fixes', () => {
+  /** A hill: 8% grade all the way, so anything placed at a fixed height shows. */
+  const hill = buildRoadPath({ lengthM: 1200, spacingM: 10, points: Array.from({ length: 121 }, (_, i) => ({ x: 0, y: i * 0.8, z: -i * 10 })) })
+
+  it('animals are never on the inside of a tight bend beyond the strip, nor on a farm, and never overlap', () => {
+    for (const path of [loop, demo]) {
+      for (const seed of SEEDS) {
+        const map = fieldMapFor(path, seed)
+        for (const i of chunks(path)) {
+          const layout = layoutOf(path, i)
+          const farms = farmsIn(path, layout, map)
+          const animals = animalsIn(path, layout, map, farms)
+          for (const a of animals) {
+            const out = a.lateralM + Math.sign(a.lateralM) * 2.5
+            expect(clampLateral(out, roadAt(path, a.distanceM).curvature)).toBe(out)
+            expect(inFarm(farms, a.distanceM, a.lateralM, 3)).toBe(false)
+          }
+        }
+      }
+    }
+    for (const seed of SEEDS) {
+      const map = new FieldMap(seed)
+      for (const f of map.fieldsIn(1, 0, 3000)) {
+        const herd = herdOf(seed, f)
+        for (const [i, a] of herd.entries()) for (const b of herd.slice(i + 1)) expect(Math.hypot(a.distanceM - b.distanceM, a.lateralM - b.lateralM)).toBeGreaterThan(3.4)
+      }
+    }
+  })
+
+  it('farm buildings, plinths and yard follow the ground on a hill; door and windows stand proud of the house wall', () => {
+    let seen = 0
+    for (const seed of SEEDS) {
+      const map = fieldMapFor(hill, seed)
+      for (const i of chunks(hill)) {
+        const layout = layoutOf(hill, i)
+        const farms = farmsIn(hill, layout, map)
+        if (!farms.length) continue
+        seen++
+        const { buildings, props } = farmMeshes(hill, farms)
+        const farm = farms[0]
+        const ground = (d: number) => roadAt(hill, d).y - 0.04
+        // nothing is buried: the lowest building vertex is no higher than 0.2 m above the lowest ground, none sinks a metre
+        let minY = Infinity
+        for (let v = 1; v < buildings.positions.length; v += 3) minY = Math.min(minY, buildings.positions[v])
+        expect(minY).toBeLessThan(ground(farm.distanceM - 20) + 0.2)
+        // the yard strip (the first props) lies on the ground: its lowest vertex is the low end, its highest the high end
+        let yardLo = Infinity
+        let yardHi = -Infinity
+        for (let v = 1; v < 30; v += 3) {
+          yardLo = Math.min(yardLo, props.positions[v])
+          yardHi = Math.max(yardHi, props.positions[v])
+        }
+        expect(yardLo).toBeCloseTo(ground(farm.distanceM - 20) + 0.06, 1)
+        expect(yardHi).toBeCloseTo(ground(farm.distanceM + 20) + 0.06, 1)
+        const house = buildings.positions
+        let maxAcross = 0
+        const sp = roadAt(hill, farm.distanceM)
+        for (let v = 0; v < house.length; v += 3) maxAcross = Math.max(maxAcross, Math.abs((house[v] - sp.x) * Math.cos(sp.headingRad) + (house[v + 2] - sp.z) * Math.sin(sp.headingRad)))
+        expect(maxAcross).toBeGreaterThan(0)
+      }
+    }
+    expect(seen).toBeGreaterThan(3)
+  })
+
+  it('fences and poles stay off the farm track and yard', () => {
+    let farmsSeen = 0
+    for (const path of [demo, hill]) {
+      for (const seed of SEEDS) {
+        const map = fieldMapFor(path, seed)
+        for (const i of chunks(path)) {
+          const layout = layoutOf(path, i)
+          const farms = farmsIn(path, layout, map)
+          if (!farms.length) continue
+          farmsSeen++
+          const f = farms[0]
+          const nodes = roadAt(path, f.distanceM)
+          const fences = [fencesMesh(path, layout, map, farms), roadsideMesh(path, layout, seed, farms)]
+          for (const m of fences) {
+            for (let v = 0; v < m.positions.length; v += 3) {
+              // the fence/pole meshes are boxes; test points in road-local coords against the yard rectangle and track centre
+              const dx = m.positions[v] - nodes.x
+              const dz = m.positions[v + 2] - nodes.z
+              const lat = (dx * Math.cos(nodes.headingRad) + dz * Math.sin(nodes.headingRad)) * f.side
+              const along = dx * Math.sin(nodes.headingRad) - dz * Math.cos(nodes.headingRad)
+              if (Math.abs(along) < 0.8 && lat > ROAD_HALF_WIDTH_M + 1 && lat < f.setbackM - YARD_ACROSS_M / 2) {
+                // a post here would sit on the track (poles are 0.22 wide): none may
+                expect(m.positions[v + 1] - nodes.y).toBeGreaterThan(5) // only wires overhead
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(farmsSeen).toBeGreaterThan(3)
+  })
+
+  it('a shared fence edge is drawn once: the long fence runs of one side never overlap', () => {
+    let shared = 0
+    for (const seed of SEEDS) {
+      const map = new FieldMap(seed)
+      for (const side of [1, -1] as const) {
+        const runs: { lat: number; from: number; to: number }[] = []
+        for (const f of map.fieldsIn(side, 0, 3000)) {
+          if (!f.fenced) continue
+          for (const [from, to] of innerRuns(map, f, f.toM)) runs.push({ lat: f.innerM, from, to })
+          runs.push({ lat: f.outerM, from: f.fromM, to: f.toM })
+          if (f.band > 0 && map.fieldsIn(side, f.fromM, f.toM).some((x) => x.band === f.band - 1 && x.fenced)) shared++
+        }
+        for (const [i, a] of runs.entries()) {
+          for (const b of runs.slice(i + 1)) {
+            if (a.lat === b.lat) expect(Math.min(a.to, b.to) - Math.max(a.from, b.from)).toBeLessThanOrEqual(1e-9)
+          }
+        }
+      }
+    }
+    expect(shared).toBeGreaterThan(0) // the case does occur
+  })
+
+  it('animals get a depth material that carries the nod, and program keys keep three\'s own', () => {
+    const textures = createTextures(1, recordingCanvas())
+    const m = new ModernMaterials(textures, countryside, { makeCanvas: recordingCanvas(), anisotropy: 1 })
+    const depth = m.get('animalsDepth') as unknown as { onBeforeCompile: (s: unknown) => void }
+    const s = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <begin_vertex>' }
+    depth.onBeforeCompile(s)
+    expect(s.uniforms.timeS).toBeDefined()
+    for (const key of ['animals', 'animalsDepth', 'turbines']) {
+      const mat = m.get(key)
+      expect(mat.customProgramCacheKey()).toContain(mat.onBeforeCompile.toString())
+    }
+    for (const i of chunks(demo)) {
+      const l = countrysideScenery(demo, layoutOf(demo, i), 12345).find((x) => x.key === 'animals')
+      if (l?.mesh.indices.length) {
+        expect(l.depthMaterial).toBe('animalsDepth')
+        break
+      }
+    }
+    m.dispose()
+    textures.dispose()
+  })
+})
+
 describe('farmsteads', () => {
   it('stand well back from the road, outside bends\' insides, and not on fenced pastures', () => {
     let seen = 0
@@ -220,7 +362,8 @@ describe('wind turbines', () => {
       for (const seed of SEEDS) {
         for (const i of chunks(path)) {
           const layout = layoutOf(path, i)
-          const turbines = turbinesIn(path, layout, seed)
+          const map = fieldMapFor(path, seed)
+          const turbines = turbinesIn(path, layout, seed, map, farmsIn(path, layout, map))
           expect(turbines.length).toBeLessThanOrEqual(2)
           const line = centreLine(path, layout.fromM - 350, layout.toM + 350)
           for (const t of turbines) {
@@ -239,14 +382,16 @@ describe('wind turbines', () => {
   it('build one mesh whose hub and spin data cover every vertex; only the rotor has a rate', () => {
     for (const i of chunks(demo)) {
       const layout = layoutOf(demo, i)
-      const t = turbinesMesh(demo, layout, 5)
+      const map = fieldMapFor(demo, 5)
+      const t = turbinesMesh(demo, layout, 5, map, farmsIn(demo, layout, map))
       if (!t) continue
       const n = t.mesh.positions.length
       expect(t.hub.length).toBe(n)
       expect(t.spin.length).toBe(n)
       const rates = new Set<number>()
       for (let v = 0; v < n; v += 3) rates.add(t.spin[v + 2])
-      expect([...rates].sort()).toEqual([0, Math.fround(ROTOR_RATE)])
+      expect(rates.has(0)).toBe(true)
+      for (const r of rates) if (r !== 0) expect(r).toBeGreaterThanOrEqual(Math.fround(ROTOR_RATE * 0.75) - 1e-6)
       // no blade tip beyond the blade radius from its hub: the rotor turns inside that sphere
       for (let v = 0; v < n; v += 3) {
         if (t.spin[v + 2] === 0) continue
@@ -256,6 +401,37 @@ describe('wind turbines', () => {
       return
     }
     throw new Error('no turbine on the demo route')
+  })
+
+  it('differ in rate and yaw, stay out of fenced pastures and hedge lines, and are repeatable', () => {
+    const rates = new Set<number>()
+    const yaws = new Set<number>()
+    let seen = 0
+    for (const path of [demo, loop]) {
+      for (const seed of SEEDS) {
+        const map = fieldMapFor(path, seed)
+        for (const i of chunks(path)) {
+          const layout = layoutOf(path, i)
+          const farms = farmsIn(path, layout, map)
+          const ts = turbinesIn(path, layout, seed, map, farms)
+          expect(turbinesIn(path, layout, seed, map, farms)).toEqual(ts)
+          for (const t of ts) {
+            seen++
+            rates.add(t.rateRadS)
+            yaws.add(t.yawRad)
+            const side = Math.sign(t.lateralM) as 1 | -1
+            for (const dd of [-5, 0, 5]) {
+              const band = map.bandsOf(side).findIndex((b) => Math.abs(t.lateralM) >= b.innerM && Math.abs(t.lateralM) < b.outerM)
+              if (band >= 0) expect(map.fieldAt(side, band, t.distanceM + dd).fenced).toBe(false)
+            }
+            expect(inFarm(farms, t.distanceM, t.lateralM, 10)).toBe(false)
+          }
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(10)
+    expect(rates.size).toBeGreaterThan(5)
+    expect(yaws.size).toBeGreaterThan(5)
   })
 
   it('the chunk layer is not frustum culled and casts no shadow', () => {

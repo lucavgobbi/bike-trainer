@@ -27,8 +27,8 @@ export function countrysideScenery(path: RoadPath, layout: ChunkLayout, seed: nu
   const farm = farmMeshes(path, farms)
   const strips = (kind: string) =>
     mergeMeshes(layout.strips.filter((s) => s.kind === kind).map((s) => buildStrip(path, fromM, toM, { innerM: s.innerM, outerM: s.outerM, dyM: s.dyM, uvs: true })))
-  const propParts = [fencesMesh(path, layout, map), roadsideMesh(path, layout, seed, farms), farm.props].filter((m) => m.indices.length > 0)
-  const turbines = turbinesMesh(path, layout, seed)
+  const propParts = [fencesMesh(path, layout, map, farms), roadsideMesh(path, layout, seed, farms), farm.props].filter((m) => m.indices.length > 0)
+  const turbines = turbinesMesh(path, layout, seed, map, farms)
   const layers: SceneryLayer[] = [
     layer('road', strips('road')),
     layer('ground', strips('ground')),
@@ -38,7 +38,7 @@ export function countrysideScenery(path: RoadPath, layout: ChunkLayout, seed: nu
     layer('props', propParts.length ? mergeMeshes(propParts) : EMPTY_MESH),
     layer('farm', farm.buildings, { material: 'props', outline: 'outlineFarm' }),
     layer('trees', treesMesh(path, layout, map, farms), { material: 'props' }),
-    layer('animals', animalsMesh(path, layout, map), { vertexAttribute: 'aBob' }),
+    layer('animals', animalsMesh(path, layout, map, farms), { vertexAttribute: 'aBob', depthMaterial: 'animalsDepth' }),
   ]
   if (turbines) {
     layers.push(

@@ -1,10 +1,11 @@
 import type { ChunkLayout } from '../../../../layout'
-import { boxMesh, clampLateral, EMPTY_MESH, mergeMeshes, type MeshArrays } from '../../../../meshArrays'
-import type { RoadPath } from '../../../../roadPath'
+import { clampLateral, EMPTY_MESH, mergeMeshes, type MeshArrays } from '../../../../meshArrays'
+import { roadAt, type RoadPath } from '../../../../roadPath'
 import { hexToLinearRgb } from '../../palette'
 import { blobMesh, type V3 } from '../../shapes'
+import { inFarm, type Farm } from './farm'
 import { FENCE_POST_STEP_M, HERD_BANDS, type Field, type FieldMap } from './fields'
-import { frameOf, lbox, rngFor, spotAt, withBob, type Spot } from './geometry'
+import { frameOf, lbox, rngFor, spotAt, taperedBar, withBob, type Spot } from './geometry'
 import { COUNTRYSIDE_COLORS as K } from './palette'
 
 export type Species = 'cow' | 'sheep' | 'horse'
@@ -29,19 +30,37 @@ function isClamped(s: Spot, lateralM: number): boolean {
   return clampLateral(lateralM, s.node.curvature) !== lateralM
 }
 
-/** One plank between two posts: a single box keeps a fenced pasture cheap. */
-function railBetween(a: Spot, b: Spot, heightM: number): MeshArrays {
-  const dx = b.x - a.x
-  const dz = b.z - a.z
-  const len = Math.hypot(dx, dz) || 1
-  return boxMesh({
-    cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 + heightM, cz: (a.z + b.z) / 2,
-    sizeAlong: len, sizeUp: 0.3, sizeAcross: 0.06, headingRad: Math.atan2(dx / len, -dz / len), color: WOOD,
-  })
+const UP: V3 = [0, 1, 0]
+const RAIL_HEIGHT_M = 0.8
+/** Fence posts and rails keep this far from a farm's yard and track (a gate's width of gap). */
+const FARM_GAP_M = 1.5
+
+/** One plank between two posts, tilted to the ground at each post: a single bar keeps a fenced pasture cheap. */
+function railBetween(a: Spot, b: Spot): MeshArrays {
+  return taperedBar([a.x, a.y + RAIL_HEIGHT_M, a.z], [b.x, b.y + RAIL_HEIGHT_M, b.z], UP, 0.3, 0.06, 0.3, 0.06, WOOD)
 }
 
-/** Post-and-rail fences around the fenced pastures of one chunk. Posts are spaced evenly between a field's corners. */
-export function fencesMesh(path: RoadPath, layout: ChunkLayout, map: FieldMap): MeshArrays {
+/**
+ * The stretches (from, to) of a fenced field's inner edge that this field draws: all of it, except where the band
+ * inside it is also a fenced pasture (that one draws the shared edge as its outer edge).
+ */
+export function innerRuns(map: FieldMap, f: Field, to: number): [number, number][] {
+  const runs: [number, number][] = []
+  let from = f.fromM
+  const inside = f.band > 0 ? map.fieldsIn(f.side, f.fromM, to).filter((x) => x.band === f.band - 1 && x.fenced) : []
+  for (const x of inside) {
+    if (x.fromM > from) runs.push([from, x.fromM])
+    from = Math.max(from, Math.min(x.toM, to))
+  }
+  if (to > from) runs.push([from, to])
+  return runs
+}
+
+/**
+ * Post-and-rail fences around the fenced pastures of one chunk. Posts are spaced evenly between a field's corners.
+ * A fence never crosses a farm's yard or track, and an edge shared by two fenced bands is drawn once.
+ */
+export function fencesMesh(path: RoadPath, layout: ChunkLayout, map: FieldMap, farms: readonly Farm[]): MeshArrays {
   const parts: MeshArrays[] = []
   const inChunk = (d: number) => d >= layout.fromM && d < layout.toM && d < path.lengthM
   /** A fence line from (d0, lat0) to (d1, lat1). A post or rail belongs to the chunk that holds the distance of its first post. */
@@ -49,18 +68,18 @@ export function fencesMesh(path: RoadPath, layout: ChunkLayout, map: FieldMap): 
     const n = Math.max(1, Math.round(Math.hypot(d1 - d0, lat1 - lat0) / FENCE_POST_STEP_M))
     let prev: Spot | null = null
     let prevMine = false
+    let prevOk = false
     for (let j = 0; j <= n; j++) {
       const d = Math.min(path.lengthM, d0 + ((d1 - d0) * j) / n)
       const lat = lat0 + ((lat1 - lat0) * j) / n
       const sp = spotAt(path, d, lat)
-      const ok = !isClamped(sp, lat)
+      const ok = !isClamped(sp, lat) && !inFarm(farms, d, lat, FARM_GAP_M)
       const mine = inChunk(d)
       if (ok && mine && (j < n || closed)) parts.push(lbox(frameOf(sp), 0, 0.55, 0, 0.12, 1.1, 0.12, POST))
-      if (prev && prevMine && ok && !isClamped(prev, lat0 + ((lat1 - lat0) * (j - 1)) / n)) {
-        parts.push(railBetween(prev, sp, 0.8))
-      }
+      if (prev && prevMine && ok && prevOk) parts.push(railBetween(prev, sp))
       prev = sp
       prevMine = mine
+      prevOk = ok
     }
   }
   for (const side of [1, -1] as const) {
@@ -70,7 +89,7 @@ export function fencesMesh(path: RoadPath, layout: ChunkLayout, map: FieldMap): 
       if (!(to > f.fromM)) continue
       const inner = f.innerM * side
       const outer = f.outerM * side
-      line(f.fromM, inner, to, inner, false)
+      for (const [from, end] of innerRuns(map, f, to)) line(from, inner, end, inner, end < to)
       line(f.fromM, outer, to, outer, false)
       // the end lines: skip the start one when the previous cell is also a fenced pasture (it draws its own end)
       const prevCell = map.field(side, f.band, f.cell - 1)
@@ -98,18 +117,24 @@ export function herdOf(seed: number, f: Field): Animal[] {
   for (let i = 0; i < count; i++) {
     let d = 0
     let lat = 0
-    for (let attempt = 0; attempt < 4; attempt++) {
+    let placed = false
+    for (let attempt = 0; attempt < 4 && !placed; attempt++) {
       d = from + rand() * span
       lat = (f.innerM + PASTURE_MARGIN_M + rand() * width) * f.side
-      if (out.every((o) => Math.hypot(o.distanceM - d, o.lateralM - lat) > 3.4)) break
+      placed = out.every((o) => Math.hypot(o.distanceM - d, o.lateralM - lat) > 3.4)
     }
-    out.push({
-      species, distanceM: d, lateralM: lat, turnRad: rand() * Math.PI * 2, scale: 0.9 + rand() * 0.25,
-      color: palette[Math.floor(rand() * palette.length)], phase: rand() * 6.28,
-    })
+    const turnRad = rand() * Math.PI * 2
+    const scale = 0.9 + rand() * 0.25
+    const color = palette[Math.floor(rand() * palette.length)]
+    const phase = rand() * 6.28
+    if (placed) out.push({ species, distanceM: d, lateralM: lat, turnRad, scale, color, phase }) // no room: skip it
   }
   return out
 }
+
+/** An animal this close to the centre of curvature would stand where the ground strip folds over. */
+const ANIMAL_RADIUS_M = 2.5
+const FARM_ANIMAL_GAP_M = 3
 
 const dark = hexToLinearRgb(0x2a2a2e)
 
@@ -143,13 +168,17 @@ function animalMesh(path: RoadPath, a: Animal): MeshArrays {
 }
 
 /** All animals of the chunk (an animal belongs to the chunk that holds its distance), merged; they carry bob data. */
-export function animalsIn(path: RoadPath, layout: ChunkLayout, map: FieldMap): Animal[] {
+export function animalsIn(path: RoadPath, layout: ChunkLayout, map: FieldMap, farms: readonly Farm[] = []): Animal[] {
   const out: Animal[] = []
   for (const side of [1, -1] as const) {
     for (let b = 0; b < Math.min(HERD_BANDS, map.bandsOf(side).length); b++) {
       for (const f of map.fieldsIn(side, layout.fromM - 1, layout.toM + 1).filter((x) => x.band === b)) {
         for (const a of herdOf(map.seed, f)) {
-          if (a.distanceM >= layout.fromM && a.distanceM < layout.toM && a.distanceM < path.lengthM) out.push(a)
+          if (!(a.distanceM >= layout.fromM && a.distanceM < layout.toM && a.distanceM < path.lengthM)) continue
+          const out2 = a.lateralM + side * ANIMAL_RADIUS_M
+          if (clampLateral(out2, roadAt(path, a.distanceM).curvature) !== out2) continue
+          if (inFarm(farms, a.distanceM, a.lateralM, FARM_ANIMAL_GAP_M)) continue
+          out.push(a)
         }
       }
     }
@@ -157,7 +186,7 @@ export function animalsIn(path: RoadPath, layout: ChunkLayout, map: FieldMap): A
   return out
 }
 
-export function animalsMesh(path: RoadPath, layout: ChunkLayout, map: FieldMap): MeshArrays {
-  const animals = animalsIn(path, layout, map)
+export function animalsMesh(path: RoadPath, layout: ChunkLayout, map: FieldMap, farms: readonly Farm[]): MeshArrays {
+  const animals = animalsIn(path, layout, map, farms)
   return animals.length ? mergeMeshes(animals.map((a) => animalMesh(path, a))) : EMPTY_MESH
 }

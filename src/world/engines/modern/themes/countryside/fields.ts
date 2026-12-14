@@ -5,7 +5,7 @@ import { hexToLinearRgb } from '../../palette'
 import type { V3 } from '../../shapes'
 import { inFarm, type Farm } from './farm'
 import { COUNTRYSIDE_COLORS as K } from './palette'
-import { colored, FIELD_DY_M, lbox, rngFor, spotAt, frameOf } from './geometry'
+import { colored, FIELD_DY_M, lbox, rngFor, spotAt, frameOf, taperedBar } from './geometry'
 
 /** Where the fields start, measured from the centre line: the road edge plus a grass verge. */
 export const VERGE_M = 6
@@ -180,8 +180,12 @@ export function hedgesMesh(path: RoadPath, layout: ChunkLayout, map: FieldMap, f
         if (inFarm(farms, d, lateral, 2)) continue
         const node = roadAt(path, d)
         if (clampLateral(lateral, node.curvature) !== lateral) continue
-        const sp = spotAt(path, d, lateral)
-        parts.push(lbox(frameOf(sp), 0, h / 2, 0, HEDGE_STEP_M + 0.3, h, 1.1 + roll * 0.4, colour))
+        // a bar between the ground at both ends of the segment, so it follows a grade instead of floating or sinking
+        const reach = HEDGE_STEP_M / 2 + 0.15
+        const p0 = spotAt(path, d - reach, lateral)
+        const p1 = spotAt(path, d + reach, lateral)
+        const w = 1.1 + roll * 0.4
+        parts.push(taperedBar([p0.x, p0.y + h / 2, p0.z], [p1.x, p1.y + h / 2, p1.z], [0, 1, 0], h, w, h, w, colour))
       }
     }
     // cross lines: at a cell's start, across its band, where neither side is a fenced pasture

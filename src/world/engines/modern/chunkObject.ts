@@ -7,7 +7,7 @@ import type { SceneryLayer } from './theme'
 export function buildChunkObject(layers: readonly SceneryLayer[], materials: ModernMaterials): Group {
   const group = new Group()
   group.name = 'chunk'
-  for (const { key, mesh, material, outline, castShadow, receiveShadow, vertexAttribute, extraAttributes, frustumCulled } of layers) {
+  for (const { key, mesh, material, outline, castShadow, depthMaterial, receiveShadow, vertexAttribute, extraAttributes, frustumCulled } of layers) {
     if (mesh.indices.length === 0) continue
     const geometry = new BufferGeometry()
     geometry.setAttribute('position', new BufferAttribute(mesh.positions, 3))
@@ -22,6 +22,7 @@ export function buildChunkObject(layers: readonly SceneryLayer[], materials: Mod
     object.name = key
     object.receiveShadow = receiveShadow
     object.castShadow = castShadow
+    if (depthMaterial) object.customDepthMaterial = materials.get(depthMaterial)
     if (frustumCulled === false) object.frustumCulled = false
     if (outline) addOutline(object, materials.get(outline))
     group.add(object)

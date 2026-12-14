@@ -33,6 +33,9 @@ export function spotAt(path: RoadPath, distanceM: number, lateralM: number): Spo
   }
 }
 
+/** Ground height at `distanceM` (the same for every lateral offset: the ground is level across the road). */
+export const groundY = (path: RoadPath, distanceM: number): number => roadAt(path, distanceM).y + FIELD_DY_M
+
 export const frameOf = (s: Spot, turnRad = 0): Frame => ({ cx: s.x, cy: s.y, cz: s.z, headingRad: s.headingRad + turnRad })
 
 export function colored(mesh: MeshArrays, color: V3): MeshArrays {
