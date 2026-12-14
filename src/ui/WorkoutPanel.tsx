@@ -51,8 +51,19 @@ export default function WorkoutPanel({ library }: { library?: WorkoutLibrary }) 
   }, [lib])
 
   useEffect(() => {
-    void refresh()
-  }, [refresh])
+    let live = true
+    lib.list().then(
+      (rows) => {
+        if (!live) return
+        setSaved(rows)
+        setStorageOk(true)
+      },
+      () => live && setStorageOk(false),
+    )
+    return () => {
+      live = false
+    }
+  }, [lib])
 
   const report = (e: unknown) => {
     setNotice(null)

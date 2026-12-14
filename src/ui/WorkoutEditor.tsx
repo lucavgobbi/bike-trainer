@@ -3,6 +3,7 @@ import { flatten, totalDurationS, validateWorkout } from '../workout/timeline'
 import type { Block, Step, Workout } from '../workout/types'
 import { formatDuration } from './units'
 import { WorkoutChart } from './WorkoutChart'
+import { formatMmSs, parseMmSs } from './workoutTime'
 import './WorkoutPanel.css'
 
 /** Editor-side copies carry a stable key so a row keeps its typing state when reordered. */
@@ -35,16 +36,6 @@ function move<T>(list: T[], from: number, to: number): T[] {
   const [item] = next.splice(from, 1)
   next.splice(to, 0, item)
   return next
-}
-
-const formatMmSs = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : '')
-
-/** "m:ss" (or plain seconds); anything else is NaN so validation flags it. */
-export function parseMmSs(text: string): number {
-  const t = text.trim()
-  const colon = /^(\d+):([0-5]?\d)$/.exec(t)
-  if (colon) return Number(colon[1]) * 60 + Number(colon[2])
-  return /^\d+$/.test(t) ? Number(t) : NaN
 }
 
 const parsePlain = (text: string) => (text.trim() === '' ? NaN : Number(text))
@@ -86,31 +77,31 @@ interface RowProps {
   index: number
   count: number
   scope: string
-  drag: MutableRefObject<Drag>
+  dragRef: MutableRefObject<Drag>
   onChange(s: KStep): void
   onMove(from: number, to: number): void
   onDelete(): void
 }
 
-function StepRow({ step, label, ftpW, index, count, scope, drag, onChange, onMove, onDelete }: RowProps) {
+function StepRow({ step, label, ftpW, index, count, scope, dragRef, onChange, onMove, onDelete }: RowProps) {
   return (
     <div
       className="editor-row"
       draggable
-      onDragStart={() => (drag.current = { scope, index })}
+      onDragStart={() => (dragRef.current = { scope, index })}
       onDragOver={(e) => {
         // A row handles its own scope only; a different scope is not a drop target (and must not bubble to one).
         e.stopPropagation()
-        if (drag.current?.scope === scope) e.preventDefault()
+        if (dragRef.current?.scope === scope) e.preventDefault()
       }}
       onDrop={(e) => {
         e.stopPropagation()
-        if (drag.current?.scope !== scope) return
+        if (dragRef.current?.scope !== scope) return
         e.preventDefault()
-        onMove(drag.current.index, index)
-        drag.current = null
+        onMove(dragRef.current.index, index)
+        dragRef.current = null
       }}
-      onDragEnd={() => (drag.current = null)}
+      onDragEnd={() => (dragRef.current = null)}
     >
       <span className="editor-kind">{step.kind === 'steady' ? 'Steady' : step.kind === 'ramp' ? 'Ramp' : 'Free'}</span>
       <Field label={`${label} duration`} placeholder="m:ss" value={step.durationS} format={formatMmSs} parse={parseMmSs} onChange={(n) => onChange({ ...step, durationS: n })} />
@@ -152,7 +143,7 @@ interface Props {
 export default function WorkoutEditor({ initial, ftpW, onSave, onCancel }: Props) {
   const [name, setName] = useState(initial.name)
   const [blocks, setBlocks] = useState<KBlock[]>(() => initial.blocks.map(toKeyed))
-  const drag = useRef<Drag>(null)
+  const dragRef = useRef<Drag>(null)
 
   const workout = useMemo<Workout>(() => ({ id: initial.id, name: name.trim(), blocks: blocks.map(strip) }), [initial.id, name, blocks])
   const problems = useMemo(() => {
@@ -162,10 +153,10 @@ export default function WorkoutEditor({ initial, ftpW, onSave, onCancel }: Props
   const valid = problems.length === 0
   const total = totalDurationS(workout)
   // While an edit is invalid the chart keeps showing the last valid workout.
-  const lastValid = useRef<{ timeline: ReturnType<typeof flatten>; totalS: number } | null>(null)
   const chart = useMemo(() => (valid ? { timeline: flatten(workout), totalS: total } : null), [valid, workout, total])
-  if (chart) lastValid.current = chart
-  const shown = chart ?? lastValid.current
+  const [lastValid, setLastValid] = useState(chart)
+  if (chart && chart !== lastValid) setLastValid(chart) // derived state: settles in one extra render
+  const shown = chart ?? lastValid
 
   const setBlock = (i: number, b: KBlock) => setBlocks((bs) => bs.map((x, j) => (j === i ? b : x)))
   const setInner = (i: number, j: number, s: KStep) =>
@@ -194,16 +185,17 @@ export default function WorkoutEditor({ initial, ftpW, onSave, onCancel }: Props
               aria-label={`Repeat ${i + 1}`}
               draggable
               onDragStart={(e) => {
-                if (e.target === e.currentTarget) drag.current = { scope: 'top', index: i }
+                if (e.target === e.currentTarget) dragRef.current = { scope: 'top', index: i }
               }}
-              onDragOver={(e) => drag.current?.scope === 'top' && e.preventDefault()}
+              onDragOver={(e) => dragRef.current?.scope === 'top' && e.preventDefault()}
               onDrop={(e) => {
-                if (drag.current?.scope !== 'top') return
+                const from = dragRef.current
+                if (from?.scope !== 'top') return
                 e.preventDefault()
-                setBlocks((bs) => move(bs, drag.current!.index, i))
-                drag.current = null
+                setBlocks((bs) => move(bs, from.index, i))
+                dragRef.current = null
               }}
-              onDragEnd={() => (drag.current = null)}
+              onDragEnd={() => (dragRef.current = null)}
             >
               <div className="editor-row">
                 <span className="editor-kind">Repeat</span>
@@ -223,7 +215,7 @@ export default function WorkoutEditor({ initial, ftpW, onSave, onCancel }: Props
                     index={j}
                     count={b.steps.length}
                     scope={`repeat-${b.key}`}
-                    drag={drag}
+                    dragRef={dragRef}
                     onChange={(x) => setInner(i, j, x)}
                     onMove={(from, to) => moveInner(i, from, to)}
                     onDelete={() => deleteInner(i, j)}
@@ -244,7 +236,7 @@ export default function WorkoutEditor({ initial, ftpW, onSave, onCancel }: Props
               index={i}
               count={blocks.length}
               scope="top"
-              drag={drag}
+              dragRef={dragRef}
               onChange={(x) => setBlock(i, x)}
               onMove={(from, to) => setBlocks((bs) => move(bs, from, to))}
               onDelete={() => setBlocks((bs) => bs.filter((_, j) => j !== i))}
