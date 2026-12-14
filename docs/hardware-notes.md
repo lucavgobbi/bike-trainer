@@ -295,3 +295,27 @@ Setup: Wahoo app closed, trainer paired, FTP set in Settings. Pick a workout in 
 - **Generated road.** The scenery moves with your speed; hills on screen never change resistance. If you outrun the road (more than about 20 m/s on average) you stop at its end while the workout carries on.
   - Result: ____
 - Notes: ____
+
+# Hardware check — milestone 4
+
+## Milestone 4 — Strava upload
+
+Setup: trainer, power meter and HR strap paired. Ride one route ride and one workout ride, finish each, press **Export FIT** on the summary, then upload both files to Strava by hand (Upload activity → file).
+
+- **Route ride on Strava.** Sport is a virtual ride, the map shows the route, laps (one), power / heart rate / cadence graphs and elevation are there, and it is **not** matched to real segments.
+  - Result: ____
+- **Workout ride on Strava.** Indoor cycling with no map, one lap per step ridden (a skipped step's lap is short), power / heart rate / cadence graphs.
+  - Result: ____
+- **Numbers match.** Moving time, elapsed time, distance, average power, NP and average heart rate on Strava are close to the in-app summary.
+  - Result: ____
+- **Pauses.** Pause (and, on a route ride, stop pedalling for a few seconds) mid-ride: Strava's moving time excludes the pause, elapsed time includes it, and there are no zero-power spikes.
+  - Result: ____
+- **Sensor dropout.** Switch the HR strap (or power meter) off for 20 s: the graph shows a gap, not a drop to zero.
+  - Result: ____
+- **Reload mid-ride.** Reload during a ride, then reconnect devices: the banner "Unfinished ride from HH:MM" appears. **Save** opens a summary with the ride so far and it exports; **Discard** removes it.
+  - Result: ____
+- **Rides list.** The finished ride appears in **Rides** (date, name, duration, distance); Open, Export FIT and Delete (two clicks) work, also after a reload.
+  - Result: ____
+- **File name.** Looks like `2026-12-14-1830-<ride-name>.fit`.
+  - Result: ____
+- Notes: ____

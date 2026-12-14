@@ -81,6 +81,7 @@ export class Recorder {
     if (this.meta.status === 'finished') return
     this.meta.status = 'finished'
     this.meta.endT = nowMs
+    this.meta.distanceM = this.all.at(-1)?.distanceM ?? 0
   }
 
   /** Samples not yet handed to storage; returns them and marks them handed over. */

@@ -32,4 +32,6 @@ export interface RideMeta {
   laps: RideLap[]
   events: TimerEvent[]
   endT: number | null
+  /** Distance at the end of the ride; set when it finishes so the Rides list needn't load every sample. */
+  distanceM?: number
 }

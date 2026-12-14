@@ -42,6 +42,8 @@ interface RideStoreState {
   lastRide: { meta: RideMeta; samples: readonly RideSample[] } | null
   /** Non-null while saving the ride to browser storage is failing; the ride itself carries on. */
   recordingWarning: string | null
+  /** Counts finished rides whose final save has completed (or failed); lists refresh on it. */
+  savedCount: number
   /** With a workout, `route` is its generated road. */
   startRide(route: Route, workout?: Workout | null): Promise<void>
   /** Workout rides only. */
@@ -61,7 +63,7 @@ let workoutProgram: WorkoutProgram | null = null
 let saving: Promise<void> = Promise.resolve()
 let library: RideLibrary | null = null
 
-const getRideLibrary = () => (library ??= new RideLibrary(() => openAppDb()))
+export const getRideLibrary = () => (library ??= new RideLibrary(() => openAppDb()))
 
 /** Test hook: where rides are saved. */
 export function setRideLibrary(lib: RideLibrary | null): void {
@@ -86,6 +88,7 @@ export const useRideStore = create<RideStoreState>()((set, get) => ({
   recorder: null,
   lastRide: null,
   recordingWarning: null,
+  savedCount: 0,
 
   async startRide(route, workout = null) {
     await session?.stop()
@@ -112,7 +115,7 @@ export const useRideStore = create<RideStoreState>()((set, get) => ({
         const now = Date.now()
         recorder.finish(now)
         set({ lastRide: { meta: recorder.meta, samples: recorder.samples } })
-        saving = autosaver.stop()
+        saving = autosaver.stop().then(() => set((s) => ({ savedCount: s.savedCount + 1 })))
         return
       }
       const now = Date.now()

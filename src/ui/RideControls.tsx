@@ -20,6 +20,7 @@ export default function RideControls() {
   const trainer = useLiveStore((s) => s.devices.trainer)
   const error = useLiveStore((s) => s.lastControlError)
   const errorResult = useLiveStore((s) => s.lastControlErrorResult)
+  const recordingWarning = useRideStore((s) => s.recordingWarning)
   const hasPower = useThrottled(
     (s) =>
       selectDisplayMetrics({
@@ -68,6 +69,7 @@ export default function RideControls() {
       )}
       {noSim && !isWorkout && <p className="warning">This trainer doesn't support simulation mode</p>}
       {!hasPower && <p className="warning">No power: you'll coast</p>}
+      {recordingWarning && <p className="warning" role="status">{`Ride not being saved: ${recordingWarning}`}</p>}
       {error && (
         <div className="alert" role="alert">
           <span>{errorResult === 'controlNotPermitted' ? NOT_PERMITTED : error}</span>
