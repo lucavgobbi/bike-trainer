@@ -158,18 +158,20 @@ describe('WorkoutProgram', () => {
     h.power = 320
     await h.program.start(h.tick())
     await h.run(3)
-    expect(h.writes).toEqual([]) // already at 320 W: nothing to send
+    // Already at 320 W, but the first write is still sent so the trainer really enters ERG.
+    expect(h.writes).toEqual([{ w: 320, at: 1000 }])
     await h.program.pause()
     await flush()
-    expect(h.writes).toEqual([{ w: 50, at: h.now }])
+    const pausedAt = h.now
+    expect(h.writes[1]).toEqual({ w: 50, at: pausedAt })
     const clock = h.snap().clockS
     h.now += 5000
     h.program.resume(h.tick())
     await h.run(8)
     expect(h.snap().clockS).toBe(clock + 8)
     let prev = 50
-    let prevAt = h.now - 8000 - 5000
-    for (const { w, at } of h.writes.slice(1)) {
+    let prevAt = pausedAt
+    for (const { w, at } of h.writes.slice(2)) {
       expect(w - prev).toBeLessThanOrEqual(50)
       expect(at - prevAt).toBeGreaterThanOrEqual(1000)
       prev = w

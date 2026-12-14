@@ -8,10 +8,14 @@ export const ERG_SEND_INTERVAL_MS = 1000
 export const ERG_EASY_W = 50
 export const ERG_MAX_W = 1500
 
+const clampW = (w: number) => Math.min(ERG_MAX_W, Math.max(0, Math.round(w)))
+
 /**
  * Feeds ERG targets to the trainer gently: clamped to 0–ERG_MAX_W, rounded to 1 W, rises limited to
- * ERG_MAX_RISE_W_PER_S with at most one rise write per ERG_SEND_INTERVAL_MS and one rise in flight.
- * Falls are sent at once. Releasing goes back to SIM at 0 % grade.
+ * ERG_MAX_RISE_W_PER_S with at most one rise write per ERG_SEND_INTERVAL_MS. Falls are sent at once.
+ * Writes never overlap (they run one after another), and a retry after a failed write waits the interval.
+ * Until a write has succeeded after a rebase/free/release the first write is always sent, even when it
+ * equals the rebase level, so the trainer really leaves SIM. Releasing goes back to SIM at 0 % grade.
  */
 export class ErgSender {
   private readonly trainer: TrainerDevice
@@ -20,7 +24,11 @@ export class ErgSender {
   private level: number = ERG_EASY_W
   private lastAcceptedW: number | null = null
   private lastSendAt: number | null = null
-  private inFlight: Promise<boolean> | null = null
+  /** The trainer is in ERG: a setTargetPower succeeded since the last rebase/free/release. */
+  private ergActive = false
+  private lastFailed = false
+  private pending = 0
+  private chain: Promise<void> = Promise.resolve()
 
   constructor(trainer: TrainerDevice) {
     this.trainer = trainer
@@ -34,51 +42,62 @@ export class ErgSender {
 
   /** Set where the next rise starts from (current trainer power, else ERG_EASY_W). */
   rebase(fromW: number | null): void {
-    this.level = fromW !== null && Number.isFinite(fromW) ? Math.min(ERG_MAX_W, Math.max(0, Math.round(fromW))) : ERG_EASY_W
+    this.level = fromW !== null && Number.isFinite(fromW) ? clampW(fromW) : ERG_EASY_W
+    this.ergActive = false
   }
 
   update(targetW: number, nowMs: number): void {
     if (!Number.isFinite(targetW) || this.trainer.status !== 'connected') return
-    const target = Math.min(ERG_MAX_W, Math.max(0, Math.round(targetW)))
-    if (target === this.level) return
+    const target = clampW(targetW)
+    const retryWait = this.lastFailed && this.lastSendAt !== null && nowMs - this.lastSendAt < ERG_SEND_INTERVAL_MS
     if (target < this.level) {
-      this.send(target, nowMs) // falls go out at once
+      if (!retryWait) this.send(target, nowMs) // falls go out at once
       return
     }
-    if (this.inFlight) return
+    if (target === this.level && this.ergActive) return
+    // A rise, or the first write after a rebase that equals the level: one at a time, once per interval.
+    if (this.pending > 0) return
     if (this.lastSendAt !== null && nowMs - this.lastSendAt < ERG_SEND_INTERVAL_MS) return
     this.send(Math.min(target, this.level + ERG_MAX_RISE_W_PER_S), nowMs)
   }
 
+  /** Write `w` now, ignoring the rise limit and interval (pause to easy spin). */
+  hold(w: number, nowMs: number): void {
+    if (!Number.isFinite(w) || this.trainer.status !== 'connected') return
+    this.send(clampW(w), nowMs)
+  }
+
   /** SIM 0 % for a free-ride step; the next update ramps up from the rebase point. */
   async free(): Promise<void> {
-    await this.grade.release()
+    await this.release()
   }
 
   /** SIM 0 % at the end of the ride. */
   async release(): Promise<void> {
+    this.ergActive = false
+    await this.chain // let writes in progress finish first
     await this.grade.release()
   }
 
-  /** One write; never rejects. The level moves right away (so the rate limit holds) and is restored on failure. */
+  /** Queue one write; never rejects. The level moves right away (so the rate limit holds) and is restored on failure. */
   private send(w: number, nowMs: number): void {
     const previous = this.level
     this.level = w
     this.lastSendAt = nowMs
-    const p = (async () => {
+    this.pending++
+    this.chain = this.chain.then(async () => {
       try {
         await this.trainer.setTargetPower(w)
         this.lastAcceptedW = w
-        return true
+        this.ergActive = true
+        this.lastFailed = false
       } catch {
         // The error already reaches the store via onControlError; retry after the interval.
+        this.lastFailed = true
         if (this.level === w) this.level = previous
-        return false
+      } finally {
+        this.pending--
       }
-    })()
-    this.inFlight = p
-    void p.then(() => {
-      if (this.inFlight === p) this.inFlight = null
     })
   }
 }

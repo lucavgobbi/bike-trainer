@@ -95,7 +95,7 @@ export class WorkoutProgram implements RideProgram {
   async pause(): Promise<void> {
     this.paused = true
     // Easy spin while stopped (a free step is already SIM 0 %).
-    if (!this.inFree) this.erg?.update(ERG_EASY_W, this.lastNowMs)
+    if (!this.inFree) this.erg?.hold(ERG_EASY_W, this.lastNowMs)
   }
 
   resume(t: ProgramTick): void {

@@ -120,6 +120,92 @@ describe('ErgSender', () => {
     expect(h.sims).toEqual([0, 0])
   })
 
+  it('always sends the first write after a rebase, even when it equals the rebase level', async () => {
+    const h = makeFake()
+    const erg = new ErgSender(h.trainer)
+    erg.rebase(150)
+    await run(erg, h, 150, 0, 2000)
+    expect(h.writes.map((x) => x.w)).toEqual([150]) // once: afterwards it is engaged
+    erg.rebase(null)
+    await run(erg, h, 50, 3000, 4000)
+    expect(h.writes.map((x) => x.w)).toEqual([150, 50])
+  })
+
+  it('leaving a free step at exactly the target engages ERG again', async () => {
+    const h = makeFake()
+    const erg = new ErgSender(h.trainer)
+    erg.rebase(null)
+    await run(erg, h, 100, 0, 0)
+    await erg.free()
+    erg.rebase(150)
+    await run(erg, h, 150, 2000, 2000)
+    expect(h.writes.map((x) => x.w)).toEqual([100, 150])
+  })
+
+  it('hold writes at once, ignoring the rise limit and interval', async () => {
+    const h = makeFake()
+    const erg = new ErgSender(h.trainer)
+    erg.rebase(0)
+    h.setNow(0)
+    erg.update(50, 0)
+    await flush()
+    h.setNow(100)
+    erg.hold(50, 100) // same value, inside the interval: still written
+    erg.hold(40, 100)
+    await flush()
+    expect(h.writes).toEqual([{ w: 50, at: 0 }, { w: 50, at: 100 }, { w: 40, at: 100 }])
+    erg.hold(NaN, 200)
+    await flush()
+    expect(h.writes).toHaveLength(3)
+  })
+
+  it('writes never overlap: a fall waits for the rise in flight', async () => {
+    let open = 0
+    let maxOpen = 0
+    const order: number[] = []
+    const releases: (() => void)[] = []
+    const trainer = {
+      status: 'connected',
+      setSimulation: vi.fn(() => Promise.resolve()),
+      setTargetPower: vi.fn((w: number) => {
+        open++
+        maxOpen = Math.max(maxOpen, open)
+        order.push(w)
+        return new Promise<void>((resolve) => releases.push(() => { open--; resolve() }))
+      }),
+    } as unknown as TrainerDevice
+    const erg = new ErgSender(trainer)
+    erg.rebase(100)
+    erg.update(300, 0) // rise to 150, in flight
+    await flush()
+    erg.update(60, 100) // fall while the rise is in flight
+    await flush()
+    expect(order).toEqual([150])
+    releases[0]()
+    await flush()
+    expect(order).toEqual([150, 60])
+    releases[1]()
+    await flush()
+    expect(maxOpen).toBe(1)
+  })
+
+  it('a failed fall is retried only after the interval', async () => {
+    const h = makeFake()
+    const erg = new ErgSender(h.trainer)
+    erg.rebase(300)
+    h.fake.setTargetPower.mockRejectedValueOnce(new Error('busy'))
+    erg.update(50, 0)
+    await flush()
+    erg.update(50, 250)
+    erg.update(50, 500)
+    await flush()
+    expect(h.fake.setTargetPower).toHaveBeenCalledTimes(1)
+    h.setNow(1000)
+    erg.update(50, 1000)
+    await flush()
+    expect(h.writes).toEqual([{ w: 50, at: 1000 }])
+  })
+
   it('never rises more than 50 W, never rises twice within a second (random targets)', async () => {
     let seed = 12345
     const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296

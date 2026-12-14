@@ -297,7 +297,7 @@ describe('RideSession with a workout program', () => {
     expect(last().mode).toBe('workout')
     session.pause()
     await run(3000)
-    expect(t.erg.map((e) => e.w)).toEqual([50])
+    expect(t.erg.map((e) => e.w)).toEqual([320, 50]) // first write engages ERG even at the same power
     const clock = last().workout!.clockS
     session.resume()
     await run(8000)
