@@ -1,4 +1,4 @@
-import type { Material, ShaderMaterial } from 'three'
+import { Material, MeshDepthMaterial, RGBADepthPacking, type ShaderMaterial } from 'three'
 import { createOutlineMaterial, OUTLINE_COLOR } from '../../outline'
 import { createToonMaterial } from '../../toon'
 import type { ThemeMaterials, ThemeMaterialsContext } from '../../theme'
@@ -8,6 +8,9 @@ import { WATERFRONT_COLORS } from './palette'
 import { createWaterMaterial } from './water'
 
 export const OUTLINE_THICKNESS_M = { building: 0.12, kerb: 0.03 }
+
+/** A program cache key that keeps three's own key (it tells patched programs apart) and adds ours. */
+const cacheKey = (m: Material, tag: string) => () => `${tag}:${Material.prototype.customProgramCacheKey.call(m)}`
 
 /** The Waterfront's materials: textured road, grass and paving, animated water, interior-mapped facades, bobbing boats. */
 export function createWaterfrontMaterials({ gradientMap: g, textures }: ThemeMaterialsContext): ThemeMaterials {
@@ -29,8 +32,13 @@ export function createWaterfrontMaterials({ gradientMap: g, textures }: ThemeMat
     materials.props = createToonMaterial(g, { vertexColors: true })
     const boats = createToonMaterial(g, { vertexColors: true })
     boats.onBeforeCompile = patchBobShader(bobTime) // boats, buoys and gulls move in the vertex shader
-    boats.customProgramCacheKey = () => 'modern-bob'
+    boats.customProgramCacheKey = cacheKey(boats, 'modern-bob')
     materials.boats = boats
+    // the shadow pass needs the same bob, or the shadows of moving boats stay rigid
+    const boatsDepth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking })
+    boatsDepth.onBeforeCompile = patchBobShader(bobTime)
+    boatsDepth.customProgramCacheKey = cacheKey(boatsDepth, 'modern-bob-depth')
+    materials.boatsDepth = boatsDepth
     materials.outlineBuilding = createOutlineMaterial(OUTLINE_COLOR, OUTLINE_THICKNESS_M.building)
     materials.outlineKerb = createOutlineMaterial(OUTLINE_COLOR, OUTLINE_THICKNESS_M.kerb)
   } catch (err) {

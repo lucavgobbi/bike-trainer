@@ -181,6 +181,33 @@ describe('modern chunk objects', () => {
     textures.dispose()
   })
 
+  it('the boats layer casts shadows with a depth material that carries the bob, and only the boats do', () => {
+    const textures = createTextures(1, recordingCanvas())
+    const materials = new ModernMaterials(textures, waterfront)
+    const group = buildChunkObject(layoutToLayers(path, layout), materials)
+    const meshes = group.children.filter((c): c is Mesh => c instanceof Mesh)
+    const boats = meshes.find((m) => m.name === 'boats')!
+    expect(boats.castShadow).toBe(true)
+    expect(boats.customDepthMaterial).toBe(materials.get('boatsDepth'))
+    for (const m of meshes.filter((x) => x.name !== 'boats')) expect(m.customDepthMaterial, m.name).toBeUndefined()
+    // the depth shader gets the same bob and the same clock as the boats' own material
+    const shader = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <begin_vertex>' }
+    const compile = (m: unknown) => (m as { onBeforeCompile: (s: typeof shader) => void }).onBeforeCompile(shader)
+    compile(materials.get('boatsDepth'))
+    expect(shader.vertexShader).toContain('attribute vec2 aBob')
+    expect(shader.vertexShader).toContain('transformed.y += sin(timeS')
+    const own = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: shader.vertexShader }
+    ;(materials.get('boats') as unknown as { onBeforeCompile: (s: typeof own) => void }).onBeforeCompile(own)
+    expect(shader.uniforms.timeS).toBe(own.uniforms.timeS)
+    // program cache keys keep three's own key
+    for (const key of ['boats', 'boatsDepth']) {
+      const mat = materials.get(key)
+      expect(mat.customProgramCacheKey()).toContain(mat.onBeforeCompile.toString())
+    }
+    materials.dispose()
+    textures.dispose()
+  })
+
   it('facade v is measured from street level, not from the foundation', () => {
     const buildings = layoutToLayers(path, layout, 5).find((l) => l.key === 'buildings')!.mesh
     // the main boxes reach 3 m below the street; their v there is -3 and at street level it is 0

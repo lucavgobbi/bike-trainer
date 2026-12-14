@@ -130,6 +130,7 @@ function styled(key: string, mesh: MeshArrays): SceneryLayer {
     receiveShadow: key !== 'water',
     castShadow: !RECEIVES_ONLY.has(key) && key !== 'water',
     vertexAttribute: key === 'boats' ? 'aBob' : 'aFacade',
+    ...(key === 'boats' ? { depthMaterial: 'boatsDepth' } : {}),
   }
 }
 
