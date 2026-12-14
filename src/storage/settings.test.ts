@@ -9,7 +9,15 @@ describe('sanitizeSettings', () => {
   it('fixes fields one by one', () => {
     expect(
       sanitizeSettings({ riderKg: 'x', bikeKg: 500, ftpW: NaN, unitSystem: 'furlongs', trainerDifficultyPct: 250 }),
-    ).toEqual({ riderKg: 75, bikeKg: 30, ftpW: 200, unitSystem: 'metric', trainerDifficultyPct: 100, graphicsEngine: DEFAULT_SETTINGS.graphicsEngine, graphicsThemes: {} })
+    ).toEqual({ riderKg: 75, bikeKg: 30, ftpW: 200, unitSystem: 'metric', trainerDifficultyPct: 100, graphicsEngine: DEFAULT_SETTINGS.graphicsEngine, graphicsThemes: {}, autoPauseRoute: true })
+  })
+  it('autoPauseRoute defaults to true and round-trips a boolean', () => {
+    expect(DEFAULT_SETTINGS.autoPauseRoute).toBe(true)
+    expect(sanitizeSettings({ autoPauseRoute: false }).autoPauseRoute).toBe(false)
+    expect(sanitizeSettings({ autoPauseRoute: true }).autoPauseRoute).toBe(true)
+  })
+  it.each(['false', 0, null, {}])('garbage autoPauseRoute %j gives the default', (v) => {
+    expect(sanitizeSettings({ autoPauseRoute: v }).autoPauseRoute).toBe(true)
   })
   it('graphicsEngine round-trips', () => {
     expect(sanitizeSettings({ graphicsEngine: 'retro90s' }).graphicsEngine).toBe('retro90s')

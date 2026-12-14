@@ -42,6 +42,17 @@ test('imperial input converts to kg; junk and empty are ignored', () => {
   expect(useSettingsStore.getState().riderKg).toBe(kg)
 })
 
+test('auto-pause checkbox is on by default and toggles the setting', () => {
+  render(<SettingsPanel />)
+  const box = screen.getByLabelText('Auto-pause route rides') as HTMLInputElement
+  expect(box.checked).toBe(true)
+  fireEvent.click(box)
+  expect(useSettingsStore.getState().autoPauseRoute).toBe(false)
+  expect(box.checked).toBe(false)
+  fireEvent.click(box)
+  expect(useSettingsStore.getState().autoPauseRoute).toBe(true)
+})
+
 test('difficulty slider updates the store', () => {
   render(<SettingsPanel />)
   fireEvent.change(screen.getByLabelText(/Trainer difficulty/), { target: { value: '50' } })

@@ -28,6 +28,7 @@ export const IDLE_SNAPSHOT: RideSnapshot = {
   mode: 'route',
   trainerGradePct: null,
   hasTrainer: false,
+  pausedBy: null,
 }
 
 interface RideStoreState {
@@ -131,12 +132,21 @@ export const useRideStore = create<RideStoreState>()((set, get) => ({
     const mine = new RideSession({
       program,
       getSettings: () => {
-        const { riderKg, bikeKg, ftpW, unitSystem, trainerDifficultyPct, graphicsEngine, graphicsThemes } = useSettingsStore.getState()
-        return { riderKg, bikeKg, ftpW, unitSystem, trainerDifficultyPct, graphicsEngine, graphicsThemes }
+        const { riderKg, bikeKg, ftpW, unitSystem, trainerDifficultyPct, graphicsEngine, graphicsThemes, autoPauseRoute } = useSettingsStore.getState()
+        return { riderKg, bikeKg, ftpW, unitSystem, trainerDifficultyPct, graphicsEngine, graphicsThemes, autoPauseRoute }
       },
       getPowerW: () => currentPower(mode),
       getTrainer: () => selectTrainer(useLiveStore.getState()),
       now: Date.now,
+      getPedalling: () => {
+        const s = useLiveStore.getState()
+        const m = selectDisplayMetrics({ latest: s.latest, names: {}, mode, preferredPowerSource: s.preferredPowerSource, now: Date.now() })
+        return (m.cadence.value ?? 0) > 0 || (m.power.value ?? 0) > 0
+      },
+      // A getter, so the setting applies to a ride that is already running.
+      get autoPause() {
+        return useSettingsStore.getState().autoPauseRoute
+      },
       // Ignore late snapshots from a session that has been replaced.
       onSnapshot: (snapshot) => {
         if (session !== mine) return

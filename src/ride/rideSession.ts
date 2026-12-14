@@ -16,9 +16,14 @@ export interface RideSnapshot extends RideState {
   /** Route mode: last grade the trainer accepted (after difficulty scaling and slew limiting). */
   trainerGradePct: number | null
   hasTrainer: boolean
+  /** Who paused the ride; null unless `status` is 'paused'. */
+  pausedBy: 'user' | 'auto' | null
   /** Workout mode only. */
   workout?: WorkoutSnapshot
 }
+
+/** A route ride auto-pauses after this long without pedalling. */
+export const AUTO_PAUSE_AFTER_MS = 3000
 
 export interface RideSessionDeps {
   program: RideProgram
@@ -28,6 +33,10 @@ export interface RideSessionDeps {
   getTrainer(): TrainerDevice | null
   now(): number
   onSnapshot(s: RideSnapshot): void
+  /** True while the rider is pedalling (fresh cadence or power above 0). Needed for auto-pause. */
+  getPedalling?(): boolean
+  /** Route rides only: pause after 3 s without pedalling, resume when it returns. Read on every tick. */
+  autoPause?: boolean
 }
 
 /** Glue between a timer, the ride engine, the power source and the ride program that drives the trainer. */
@@ -40,6 +49,9 @@ export class RideSession {
   private endReason: RideSnapshot['endReason'] = null
   private powerW: number | null = null
   private last = 0
+  private pausedBy: RideSnapshot['pausedBy'] = null
+  /** When the rider last stopped pedalling; null while pedalling. */
+  private idleSince: number | null = null
 
   constructor(deps: RideSessionDeps) {
     this.deps = deps
@@ -59,8 +71,20 @@ export class RideSession {
   }
 
   pause(): void {
+    if (this.status === 'paused' && this.pausedBy === 'auto') {
+      // Pressing pause during an auto-pause makes it the rider's own pause: pedalling no longer resumes it.
+      this.pausedBy = 'user'
+      this.publish()
+      return
+    }
+    this.pauseBy('user')
+  }
+
+  private pauseBy(by: 'user' | 'auto'): void {
     if (this.status !== 'riding') return
     this.status = 'paused'
+    this.pausedBy = by
+    this.idleSince = null
     this.engine.pause()
     void this.program.pause().then(() => this.publish())
     this.publish()
@@ -69,6 +93,8 @@ export class RideSession {
   resume(): void {
     if (this.status !== 'paused') return
     this.status = 'riding'
+    this.pausedBy = null
+    this.idleSince = null
     this.engine.resume()
     this.last = this.deps.now() // don't count the paused time
     this.program.resume(this.makeTick(0))
@@ -91,8 +117,28 @@ export class RideSession {
     }
   }
 
+  /** Whether auto-pause applies to this ride right now: route rides only, and only when the setting is on. */
+  private autoPauseOn(): boolean {
+    return this.deps.autoPause === true && this.program.mode === 'route' && this.deps.getPedalling !== undefined
+  }
+
   private tick(): void {
+    if (this.status === 'paused' && this.pausedBy === 'auto') {
+      if (!this.autoPauseOn() || this.deps.getPedalling?.()) this.resume()
+      return
+    }
     if (this.status !== 'riding') return
+    if (this.autoPauseOn()) {
+      const t = this.deps.now()
+      if (this.deps.getPedalling?.()) this.idleSince = null
+      else {
+        this.idleSince ??= t
+        if (t - this.idleSince >= AUTO_PAUSE_AFTER_MS) {
+          this.pauseBy('auto')
+          return
+        }
+      }
+    }
     const now = this.deps.now()
     const dt = (now - this.last) / 1000
     this.last = now
@@ -127,6 +173,7 @@ export class RideSession {
       mode: part.mode,
       trainerGradePct: part.mode === 'route' ? part.trainerGradePct : null,
       hasTrainer: part.hasTrainer,
+      pausedBy: this.status === 'paused' ? this.pausedBy : null,
       ...(part.mode === 'workout' ? { workout: part.workout } : {}),
     })
   }

@@ -30,6 +30,7 @@ function snap(o: Opts): RideSnapshot {
     mode,
     trainerGradePct: null,
     hasTrainer: true,
+    pausedBy: o.status === 'paused' ? 'user' : null,
     ...(mode === 'workout' && o.step !== undefined
       ? { workout: { step: { index: o.step, label: `Step ${o.step}` } } as unknown as WorkoutSnapshot }
       : {}),

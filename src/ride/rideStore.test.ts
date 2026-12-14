@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { SimTrainer } from '../devices/sim/simTrainer'
 import { buildRoute } from '../route/profile'
 import { useLiveStore } from '../state/liveStore'
-import { resetSettingsStore } from '../state/settingsStore'
+import { resetSettingsStore, useSettingsStore } from '../state/settingsStore'
 import { setRideLibrary, useRideStore } from './rideStore'
 import { useRouteSelection } from '../route/selection'
 import type { RideMeta, RideSample } from '../record/types'
@@ -181,6 +181,31 @@ it('records a 30 s ride, autosaves at least three times and stores what the reco
 
   useRideStore.getState().reset()
   expect(useRideStore.getState().lastRide).toBeNull()
+})
+
+it('a route ride auto-pauses without fresh pedalling and resumes with cadence or power; the setting turns it off', async () => {
+  setRideLibrary(new MemoryRides() as unknown as RideLibrary)
+  await useRideStore.getState().startRide(route)
+  await rideFor(5)
+  expect(useRideStore.getState().snapshot.status).toBe('riding')
+
+  await vi.advanceTimersByTimeAsync(7000) // readings go stale after 3 s, then 3 s idle
+  expect(useRideStore.getState().snapshot.status).toBe('paused')
+  expect(useRideStore.getState().snapshot.pausedBy).toBe('auto')
+
+  useLiveStore.setState({ latest: { powerMeter: { reading: { cadence: 80 }, at: Date.now() } } })
+  await vi.advanceTimersByTimeAsync(500)
+  expect(useRideStore.getState().snapshot.status).toBe('riding')
+
+  await vi.advanceTimersByTimeAsync(7000)
+  expect(useRideStore.getState().snapshot.pausedBy).toBe('auto')
+  useLiveStore.setState({ latest: { trainer: { reading: { power: 0, cadence: 0 }, at: Date.now() } } })
+  await vi.advanceTimersByTimeAsync(500)
+  expect(useRideStore.getState().snapshot.status).toBe('paused') // zero is not pedalling
+
+  useSettingsStore.getState().update({ autoPauseRoute: false })
+  await vi.advanceTimersByTimeAsync(500)
+  expect(useRideStore.getState().snapshot.status).toBe('riding')
 })
 
 it('flushes on pause', async () => {

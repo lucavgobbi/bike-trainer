@@ -76,6 +76,11 @@ export default function SettingsPanel() {
       </label>
       <p className="setting-note">Scales the grade sent to the trainer; the avatar still follows the real grade.</p>
       <label className="setting">
+        <span>Auto-pause route rides</span>
+        <input type="checkbox" checked={s.autoPauseRoute} onChange={(e) => s.update({ autoPauseRoute: e.target.checked })} />
+      </label>
+      <p className="setting-note">Pauses after 3 s without pedalling and resumes when you start again. Workouts never auto-pause.</p>
+      <label className="setting">
         <span>Graphics</span>
         <select value={chosen.id} disabled={!webgl} onChange={(e) => s.update({ graphicsEngine: e.target.value })}>
           {ENGINES.map((e) => (

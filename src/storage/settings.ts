@@ -11,6 +11,8 @@ export interface Settings {
   graphicsEngine: string
   /** Remembered theme per engine id (engineId → themeId). Unknown ids are kept and resolved at use time. */
   graphicsThemes: Record<string, string>
+  /** Route rides pause by themselves when you stop pedalling. */
+  autoPauseRoute: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -21,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   trainerDifficultyPct: 100,
   graphicsEngine: DEFAULT_ENGINE_ID,
   graphicsThemes: {},
+  autoPauseRoute: true,
 }
 
 const ENGINE_ID = /^[a-z0-9-]+$/
@@ -57,6 +60,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     trainerDifficultyPct: num(r.trainerDifficultyPct, d.trainerDifficultyPct, 0, 100),
     graphicsEngine: validId(r.graphicsEngine) ? r.graphicsEngine : d.graphicsEngine,
     graphicsThemes: sanitizeThemes(r.graphicsThemes),
+    autoPauseRoute: typeof r.autoPauseRoute === 'boolean' ? r.autoPauseRoute : d.autoPauseRoute,
   }
 }
 

@@ -28,6 +28,7 @@ function pick(s: Settings): Settings {
     trainerDifficultyPct: s.trainerDifficultyPct,
     graphicsEngine: s.graphicsEngine,
     graphicsThemes: s.graphicsThemes,
+    autoPauseRoute: s.autoPauseRoute,
   }
 }
 

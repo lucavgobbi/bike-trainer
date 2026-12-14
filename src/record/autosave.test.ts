@@ -21,6 +21,7 @@ const snap = (elapsedS: number): RideSnapshot => ({
   mode: 'route',
   trainerGradePct: null,
   hasTrainer: true,
+  pausedBy: null,
 })
 
 /** One observation per second of riding, `seconds` of them. */

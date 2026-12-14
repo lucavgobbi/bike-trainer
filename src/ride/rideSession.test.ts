@@ -4,6 +4,7 @@ import type { TrainerDevice } from '../devices/types'
 import { buildRoute } from '../route/profile'
 import type { GpxPoint, Route } from '../route/types'
 import { DEFAULT_SETTINGS, type Settings } from '../storage/settings'
+import { Recorder } from '../record/recorder'
 import { RideSession, TICK_MS, type RideSnapshot } from './rideSession'
 import { RouteProgram } from './routeProgram'
 import { workoutRoad } from '../workout/road'
@@ -261,6 +262,141 @@ describe('RideSession', () => {
     expect(last().status).toBe('finished')
     expect(t.calls.length).toBeGreaterThan(1)
     for (const g of t.calls) expect(Math.abs(g)).toBeLessThanOrEqual(1)
+  })
+})
+
+describe('RideSession auto-pause', () => {
+  const autoSetup = (o: { program?: RouteProgram | WorkoutProgram; auto?: () => boolean } = {}) => {
+    const state = { pedalling: true, auto: true }
+    const snaps: RideSnapshot[] = []
+    const recorder = new Recorder({ id: 'r', name: 'r', mode: 'route', startT: Date.now() })
+    const session = new RideSession({
+      program: o.program ?? new RouteProgram(climb()),
+      getSettings: () => settings,
+      getPowerW: () => (state.pedalling ? 200 : null),
+      getTrainer: () => null,
+      now: Date.now,
+      getPedalling: () => state.pedalling,
+      get autoPause() {
+        return o.auto ? o.auto() : state.auto
+      },
+      onSnapshot: (s) => {
+        snaps.push(s)
+        recorder.observe({ nowMs: Date.now(), snapshot: s, cadenceRpm: null, hrBpm: null })
+      },
+    })
+    return { session, state, recorder, last: () => snaps[snaps.length - 1] }
+  }
+
+  it('pauses after 3 s without pedalling and resumes when pedalling returns', async () => {
+    const { session, state, last } = autoSetup()
+    await session.start()
+    await run(5000)
+    expect(last().status).toBe('riding')
+    expect(last().pausedBy).toBeNull()
+    state.pedalling = false
+    await run(2000)
+    expect(last().status).toBe('riding')
+    await run(1500)
+    expect(last().status).toBe('paused')
+    expect(last().pausedBy).toBe('auto')
+    const d = last().distanceM
+    await run(5000)
+    expect(last().distanceM).toBe(d)
+    state.pedalling = true
+    await run(500)
+    expect(last().status).toBe('riding')
+    expect(last().pausedBy).toBeNull()
+    await run(2000)
+    expect(last().distanceM).toBeGreaterThan(d)
+    await session.stop()
+  })
+
+  it('a brief stop shorter than 3 s does not pause', async () => {
+    const { session, state, last } = autoSetup()
+    await session.start()
+    for (let i = 0; i < 3; i++) {
+      state.pedalling = false
+      await run(2000)
+      state.pedalling = true
+      await run(1000)
+    }
+    expect(last().status).toBe('riding')
+    await session.stop()
+  })
+
+  it('never auto-resumes a manual pause', async () => {
+    const { session, last } = autoSetup()
+    await session.start()
+    await run(2000)
+    session.pause()
+    expect(last().pausedBy).toBe('user')
+    await run(10_000)
+    expect(last().status).toBe('paused')
+    expect(last().pausedBy).toBe('user')
+    session.resume()
+    expect(last().status).toBe('riding')
+    expect(last().pausedBy).toBeNull()
+    await session.stop()
+  })
+
+  it('pressing pause during an auto-pause makes it manual', async () => {
+    const { session, state, last } = autoSetup()
+    await session.start()
+    await run(1000)
+    state.pedalling = false
+    await run(4000)
+    expect(last().pausedBy).toBe('auto')
+    session.pause()
+    expect(last().pausedBy).toBe('user')
+    state.pedalling = true
+    await run(5000)
+    expect(last().status).toBe('paused')
+    await session.stop()
+  })
+
+  it('workout rides never auto-pause', async () => {
+    const w: Workout = { id: 'w', name: 'w', blocks: [{ kind: 'steady', durationS: 600, targetPct: 80 }] }
+    const { session, state, last } = autoSetup({ program: new WorkoutProgram(w, workoutRoad(w)) })
+    state.pedalling = false
+    await session.start()
+    await run(15_000)
+    expect(last().status).toBe('riding')
+    expect(last().mode).toBe('workout')
+    await session.stop()
+  })
+
+  it('the setting off disables it, and switching it off while auto-paused resumes the ride', async () => {
+    const { session, state, last } = autoSetup()
+    state.auto = false
+    state.pedalling = false
+    await session.start()
+    await run(10_000)
+    expect(last().status).toBe('riding')
+    state.auto = true
+    await run(4000)
+    expect(last().pausedBy).toBe('auto')
+    state.auto = false
+    await run(500)
+    expect(last().status).toBe('riding')
+    await session.stop()
+  })
+
+  it('the recorder sees no samples while auto-paused', async () => {
+    const { session, state, recorder, last } = autoSetup()
+    await session.start()
+    await run(6000)
+    state.pedalling = false
+    await run(3500)
+    expect(last().pausedBy).toBe('auto')
+    const during = recorder.samples.length
+    await run(20_000)
+    expect(recorder.samples.length).toBe(during)
+    state.pedalling = true
+    await run(4000)
+    expect(recorder.samples.length).toBeGreaterThan(during)
+    expect(recorder.meta.events.map((e) => e.kind)).toEqual(['start', 'stop', 'start'])
+    await session.stop()
   })
 })
 
