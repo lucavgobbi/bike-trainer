@@ -5,6 +5,8 @@ import { useViewStore } from '../record/viewStore'
 import { openAppDb } from '../storage/idb'
 import { RideLibrary } from '../storage/rideLibrary'
 import { rideMeta, rideSamples } from './ride.test-util'
+import { useRideStore } from '../ride/rideStore'
+import RidesPanel from './RidesPanel'
 import UnfinishedRideBanner from './UnfinishedRideBanner'
 
 const makeLib = () => {
@@ -70,6 +72,29 @@ test('Discard deletes the ride and all its samples', async () => {
   expect(await lib.load('u1')).toBeNull()
   expect(await lib.list()).toEqual([])
   expect(useViewStore.getState().viewed).toBeNull()
+})
+
+test('a recovered ride appears in the Rides list right after Save', async () => {
+  const lib = makeLib()
+  await storeUnfinished(lib)
+  render(
+    <>
+      <UnfinishedRideBanner library={lib} />
+      <RidesPanel library={lib} />
+    </>,
+  )
+  expect(await screen.findByText('No saved rides yet')).toBeInTheDocument()
+  fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
+  expect(await screen.findByRole('button', { name: 'Open Interrupted' })).toBeInTheDocument()
+})
+
+test('a discarded ride triggers a list refresh', async () => {
+  const lib = makeLib()
+  await storeUnfinished(lib)
+  const before = useRideStore.getState().savedCount
+  render(<UnfinishedRideBanner library={lib} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+  await waitFor(() => expect(useRideStore.getState().savedCount).toBe(before + 1))
 })
 
 test('each unfinished ride gets its own entry', async () => {

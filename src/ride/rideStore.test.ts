@@ -133,6 +133,29 @@ it('skipStep and setIntensity reach the running workout and are no-ops for a rou
   expect(useRideStore.getState().snapshot.workout).toBeUndefined()
 })
 
+it('records laps for ridden steps only: a skipped step gets a short lap, unreached steps none', async () => {
+  setRideLibrary(new MemoryRides() as unknown as RideLibrary)
+  const three: Workout = {
+    ...WORKOUT,
+    blocks: [
+      { kind: 'steady', durationS: 60, targetPct: 80 },
+      { kind: 'steady', durationS: 60, targetPct: 90 },
+      { kind: 'steady', durationS: 60, targetPct: 100 },
+    ],
+  }
+  await useRideStore.getState().startRide(route, three)
+  await rideFor(10)
+  useRideStore.getState().skipStep()
+  await rideFor(3)
+  await useRideStore.getState().stopRide()
+  const { laps } = useRideStore.getState().recorder!.meta
+  expect(laps).toHaveLength(2) // the third step was never reached
+  const total = useRideStore.getState().recorder!.samples.length
+  expect(laps[0]!.startIndex).toBe(0)
+  expect(laps[1]!.startIndex).toBeGreaterThan(5)
+  expect(total - laps[1]!.startIndex).toBeLessThanOrEqual(4) // the second step is short
+})
+
 /** In-memory stand-in for RideLibrary that follows its append contract. */
 class MemoryRides {
   metas: RideMeta[] = []

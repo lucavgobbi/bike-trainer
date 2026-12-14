@@ -72,6 +72,15 @@ describe('Autosaver', () => {
     expect(saver.error).toBeNull()
   })
 
+  it('stores the meta as soon as it starts, before the first interval', async () => {
+    const { library, recorder } = setup()
+    const saver = new Autosaver(library, recorder, { intervalMs: 10_000 })
+    saver.start()
+    await vi.waitFor(async () => expect((await library.load('r1'))?.meta.status).toBe('recording'))
+    expect((await library.unfinished()).map((m) => m.id)).toEqual(['r1'])
+    await saver.stop()
+  })
+
   it('keeps unsaved samples after a failure and stores them with the next write', async () => {
     const { library, recorder } = setup()
     const errors: (string | null)[] = []

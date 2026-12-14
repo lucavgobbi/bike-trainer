@@ -33,6 +33,16 @@ export class Autosaver {
   start(): void {
     if (this.timer) return
     this.timer = setInterval(() => void this.flush(), this.intervalMs)
+    // Store the meta now, so a reload before the first interval still leaves something to recover.
+    this.queue = this.queue.then(() => this.writeMeta())
+  }
+
+  private async writeMeta(): Promise<void> {
+    try {
+      await this.lib.saveMeta(this.recorder.meta)
+    } catch (e) {
+      this.setError(e instanceof Error ? e.message : 'Could not save the ride')
+    }
   }
 
   /** Saves what is new; never rejects. Calls are serialised so chunks are appended in order. */

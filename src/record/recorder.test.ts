@@ -88,6 +88,26 @@ describe('Recorder', () => {
     ])
   })
 
+  it('gives no lap to a step skipped before any sample was recorded on it', () => {
+    const rec = new Recorder({ ...META, mode: 'workout' })
+    feed(rec, 250, 5000, { mode: 'workout', step: 0 })
+    // Step 1 is seen once, then skipped before a full second passes.
+    feed(rec, 5250, 5500, { mode: 'workout', step: 1 })
+    feed(rec, 5750, 9000, { mode: 'workout', step: 2 })
+    expect(rec.meta.laps.map((l) => [l.startIndex, l.label])).toEqual([
+      [0, 'Step 0'],
+      [5, 'Step 2'],
+    ])
+  })
+
+  it('has no lap for steps never reached when the workout stops early', () => {
+    const rec = new Recorder({ ...META, mode: 'workout' })
+    feed(rec, 250, 4000, { mode: 'workout', step: 0 })
+    feed(rec, 4250, 6000, { mode: 'workout', step: 1 })
+    rec.finish(META.startT + 6000)
+    expect(rec.meta.laps.map((l) => l.label)).toEqual(['Step 0', 'Step 1'])
+  })
+
   it('carries lat/lon and elevation on route samples only', () => {
     const route = new Recorder(META)
     feed(route, 250, 1000)

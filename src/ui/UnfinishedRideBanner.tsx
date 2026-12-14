@@ -37,7 +37,11 @@ export default function UnfinishedRideBanner({ library }: { library?: RideLibrar
     }
   }, [lib])
 
-  const drop = (id: string) => setRides((rs) => rs.filter((r) => r.meta.id !== id))
+  // Tells the Rides list to reload.
+  const drop = (id: string) => {
+    setRides((rs) => rs.filter((r) => r.meta.id !== id))
+    useRideStore.setState((s) => ({ savedCount: s.savedCount + 1 }))
+  }
 
   async function save({ meta, samples }: Unfinished) {
     setError(null)

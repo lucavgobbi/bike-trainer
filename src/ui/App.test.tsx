@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { useRideStore } from '../ride/rideStore'
+import { setRideLibrary, useRideStore } from '../ride/rideStore'
+import type { RideLibrary } from '../storage/rideLibrary'
 import { useRouteSelection } from '../route/selection'
 import { useLiveStore } from '../state/liveStore'
 import App from './App'
@@ -10,6 +11,7 @@ afterEach(async () => {
   cleanup()
   await useRideStore.getState().stopRide()
   useRideStore.getState().reset()
+  setRideLibrary(null)
   useRouteSelection.getState().select(null)
   for (const kind of ['trainer', 'powerMeter', 'heartRate'] as const) useLiveStore.getState().detach(kind)
   vi.useRealTimers()
@@ -45,6 +47,8 @@ test('simulated trainer feeds the Power tile', () => {
 test('without WebGL the notice shows and the profile, ride HUD and controls stay', async () => {
   const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
   const warns = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  // Storage works, so the only status message is the WebGL notice.
+  setRideLibrary({ saveMeta: async () => {}, appendSamples: async () => {}, list: async () => [], unfinished: async () => [] } as unknown as RideLibrary)
   render(<App />)
   expect(screen.getByRole('status', { name: '' })).toHaveTextContent('3D view unavailable')
   expect(screen.getByLabelText('Ride')).toBeInTheDocument()
