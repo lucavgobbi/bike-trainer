@@ -4,6 +4,7 @@ import { selectTrainer, useLiveStore } from '../state/liveStore'
 import { selectDisplayMetrics } from '../state/metrics'
 import { useSettingsStore } from '../state/settingsStore'
 import { RideSession, type RideSnapshot } from './rideSession'
+import { RouteProgram } from './routeProgram'
 
 export const IDLE_SNAPSHOT: RideSnapshot = {
   distanceM: 0,
@@ -17,6 +18,7 @@ export const IDLE_SNAPSHOT: RideSnapshot = {
   status: 'idle',
   endReason: null,
   powerW: null,
+  mode: 'route',
   trainerGradePct: null,
   hasTrainer: false,
 }
@@ -52,7 +54,7 @@ export const useRideStore = create<RideStoreState>()((set, get) => ({
   async startRide(route) {
     await session?.stop()
     const mine = new RideSession({
-      route,
+      program: new RouteProgram(route),
       getSettings: () => {
         const { riderKg, bikeKg, ftpW, unitSystem, trainerDifficultyPct, graphicsEngine, graphicsThemes } = useSettingsStore.getState()
         return { riderKg, bikeKg, ftpW, unitSystem, trainerDifficultyPct, graphicsEngine, graphicsThemes }

@@ -24,9 +24,12 @@ export class RideEngine {
   private speedMs = 0
   private finished = false
   private paused = false
+  private readonly holdAtEnd: boolean
 
-  constructor(route: Route) {
+  /** holdAtEnd: reaching the end of the road stops the rider there instead of finishing the ride. */
+  constructor(route: Route, opts?: { holdAtEnd?: boolean }) {
     this.route = route
+    this.holdAtEnd = opts?.holdAtEnd ?? false
   }
 
   step(dtS: number, powerW: number | null, params: PhysicsParams): void {
@@ -45,7 +48,8 @@ export class RideEngine {
       this.elapsedS += sub
       if (this.distanceM >= this.route.lengthM) {
         this.distanceM = this.route.lengthM
-        this.finished = true
+        if (this.holdAtEnd) this.speedMs = 0
+        else this.finished = true
       }
     }
   }

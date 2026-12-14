@@ -5,6 +5,7 @@ import { buildRoute } from '../route/profile'
 import type { GpxPoint, Route } from '../route/types'
 import { DEFAULT_SETTINGS, type Settings } from '../storage/settings'
 import { RideSession, TICK_MS, type RideSnapshot } from './rideSession'
+import { RouteProgram } from './routeProgram'
 
 function line(n: number, dLat: number, ele: (i: number) => number | null): GpxPoint[] {
   return Array.from({ length: n }, (_, i) => ({ lat: i * dLat, lon: 0, eleM: ele(i) }))
@@ -31,7 +32,7 @@ const settings: Settings = { ...DEFAULT_SETTINGS, riderKg: 75, bikeKg: 9, traine
 function setup(o: { route?: Route; trainer?: () => TrainerDevice | null; power?: () => number | null; settings?: Settings } = {}) {
   const snaps: RideSnapshot[] = []
   const session = new RideSession({
-    route: o.route ?? climb(),
+    program: new RouteProgram(o.route ?? climb()),
     getSettings: () => o.settings ?? settings,
     getPowerW: o.power ?? (() => 200),
     getTrainer: o.trainer ?? (() => null),

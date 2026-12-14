@@ -86,4 +86,14 @@ describe('RideEngine', () => {
       for (const [k, v] of Object.entries(s)) if (typeof v === 'number') expect(Number.isFinite(v), k).toBe(true)
     }
   })
+
+  it('holdAtEnd clamps at the end of the road and never finishes', () => {
+    const road = flat()
+    const e = new RideEngine(road, { holdAtEnd: true })
+    for (let i = 0; i < 2000; i++) e.step(0.25, 400, P)
+    expect(e.state.distanceM).toBe(road.lengthM)
+    expect(e.state.finished).toBe(false)
+    expect(e.state.speedMs).toBe(0)
+    expect(e.state.elapsedS).toBeCloseTo(500, 6) // time keeps counting
+  })
 })

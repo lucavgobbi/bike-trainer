@@ -1,7 +1,7 @@
 import type { TrainerDevice } from '../devices/types'
-import type { Route } from '../route/types'
 import type { Settings } from '../storage/settings'
-import { GradeSender } from './gradeSender'
+import type { RideMode } from '../state/metrics'
+import type { ProgramTick, RideProgram, WorkoutSnapshot } from './program'
 import { RideEngine, type RideState } from './rideEngine'
 
 export const TICK_MS = 250
@@ -10,15 +10,18 @@ export type RideStatus = 'idle' | 'riding' | 'paused' | 'finished'
 
 export interface RideSnapshot extends RideState {
   status: RideStatus
-  endReason: 'route-end' | 'stopped' | null
+  endReason: 'route-end' | 'workout-end' | 'stopped' | null
   powerW: number | null
-  /** Last grade the trainer accepted (after difficulty scaling and slew limiting). */
+  mode: RideMode
+  /** Route mode: last grade the trainer accepted (after difficulty scaling and slew limiting). */
   trainerGradePct: number | null
   hasTrainer: boolean
+  /** Workout mode only. */
+  workout?: WorkoutSnapshot
 }
 
 export interface RideSessionDeps {
-  route: Route
+  program: RideProgram
   getSettings(): Settings
   /** Rider power for physics; null = no fresh source (the rider coasts). */
   getPowerW(): number | null
@@ -27,13 +30,12 @@ export interface RideSessionDeps {
   onSnapshot(s: RideSnapshot): void
 }
 
-/** Glue between a timer, the ride engine, the power source and the trainer. */
+/** Glue between a timer, the ride engine, the power source and the ride program that drives the trainer. */
 export class RideSession {
   private readonly deps: RideSessionDeps
+  private readonly program: RideProgram
   private readonly engine: RideEngine
   private timer: ReturnType<typeof setInterval> | null = null
-  private sender: GradeSender | null = null
-  private senderTrainer: TrainerDevice | null = null
   private status: RideStatus = 'idle'
   private endReason: RideSnapshot['endReason'] = null
   private powerW: number | null = null
@@ -41,19 +43,18 @@ export class RideSession {
 
   constructor(deps: RideSessionDeps) {
     this.deps = deps
-    this.engine = new RideEngine(deps.route)
+    this.program = deps.program
+    this.engine = new RideEngine(deps.program.road, { holdAtEnd: deps.program.holdAtEnd })
   }
 
   async start(): Promise<void> {
     if (this.status !== 'idle') return
     this.status = 'riding'
     this.last = this.deps.now()
-    // syncTrainer owns the 0% baseline. begin() never rejects; a false result (trainer not ready)
-    // is retried by update().
-    const baseline = this.syncTrainer()
+    const started = this.program.start(this.makeTick(0))
     this.timer = setInterval(() => this.tick(), TICK_MS)
     this.publish()
-    await baseline
+    await started
     this.publish()
   }
 
@@ -61,9 +62,7 @@ export class RideSession {
     if (this.status !== 'riding') return
     this.status = 'paused'
     this.engine.pause()
-    // No resistance while stopped; resume() ramps back through the sender's normal rate limit.
-    const release = this.sender?.release()
-    void release?.then(() => this.publish())
+    void this.program.pause().then(() => this.publish())
     this.publish()
   }
 
@@ -72,6 +71,7 @@ export class RideSession {
     this.status = 'riding'
     this.engine.resume()
     this.last = this.deps.now() // don't count the paused time
+    this.program.resume(this.makeTick(0))
     this.publish()
   }
 
@@ -80,13 +80,15 @@ export class RideSession {
     await this.finish('stopped')
   }
 
-  /** A sender for the trainer that is attached now; none when there is no usable trainer. */
-  private syncTrainer(): Promise<boolean> | null {
-    const t = this.deps.getTrainer()
-    if (t === this.senderTrainer) return null
-    this.senderTrainer = t
-    this.sender = t ? new GradeSender(t) : null
-    return this.sender ? this.sender.begin(this.deps.now()) : null
+  private makeTick(dtS: number): ProgramTick {
+    return {
+      nowMs: this.deps.now(),
+      dtS,
+      state: this.engine.state,
+      trainer: this.deps.getTrainer(),
+      trainerPowerW: this.powerW,
+      settings: this.deps.getSettings(),
+    }
   }
 
   private tick(): void {
@@ -97,33 +99,35 @@ export class RideSession {
     const s = this.deps.getSettings()
     this.powerW = this.deps.getPowerW()
     this.engine.step(dt, this.powerW, { totalMassKg: s.riderKg + s.bikeKg })
-    this.syncTrainer()
-    this.sender?.update(this.engine.state.gradePct, s.trainerDifficultyPct, now)
-    if (this.engine.state.finished) {
-      void this.finish('route-end')
+    this.program.tick(this.makeTick(dt))
+    if (this.program.finished(this.engine.state)) {
+      void this.finish(this.program.mode === 'workout' ? 'workout-end' : 'route-end')
       return
     }
     this.publish()
   }
 
-  private async finish(reason: 'route-end' | 'stopped'): Promise<void> {
+  private async finish(reason: 'route-end' | 'workout-end' | 'stopped'): Promise<void> {
     if (this.status === 'finished') return
     this.status = 'finished'
     this.endReason = reason
     if (this.timer) clearInterval(this.timer)
     this.timer = null
-    await this.sender?.release() // grade back to 0%
+    await this.program.release()
     this.publish()
   }
 
   private publish(): void {
+    const part = this.program.snapshotPart()
     this.deps.onSnapshot({
       ...this.engine.state,
       status: this.status,
       endReason: this.endReason,
       powerW: this.powerW,
-      trainerGradePct: this.sender?.lastSentPct ?? null,
-      hasTrainer: this.sender !== null,
+      mode: part.mode,
+      trainerGradePct: part.mode === 'route' ? part.trainerGradePct : null,
+      hasTrainer: part.hasTrainer,
+      ...(part.mode === 'workout' ? { workout: part.workout } : {}),
     })
   }
 }
