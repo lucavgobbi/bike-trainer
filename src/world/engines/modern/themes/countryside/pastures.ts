@@ -5,7 +5,7 @@ import { hexToLinearRgb } from '../../palette'
 import { blobMesh, type V3 } from '../../shapes'
 import { inFarm, type Farm } from './farm'
 import { FENCE_POST_STEP_M, HERD_BANDS, type Field, type FieldMap } from './fields'
-import { frameOf, lbox, rngFor, spotAt, taperedBar, withBob, type Spot } from './geometry'
+import { frameOf, lbox, rngFor, slabMesh, spotAt, withBob, type Spot } from './geometry'
 import { COUNTRYSIDE_COLORS as K } from './palette'
 
 export type Species = 'cow' | 'sheep' | 'horse'
@@ -30,14 +30,13 @@ function isClamped(s: Spot, lateralM: number): boolean {
   return clampLateral(lateralM, s.node.curvature) !== lateralM
 }
 
-const UP: V3 = [0, 1, 0]
 const RAIL_HEIGHT_M = 0.8
 /** Fence posts and rails keep this far from a farm's yard and track (a gate's width of gap). */
 const FARM_GAP_M = 1.5
 
 /** One plank between two posts, tilted to the ground at each post: a single bar keeps a fenced pasture cheap. */
 function railBetween(a: Spot, b: Spot): MeshArrays {
-  return taperedBar([a.x, a.y + RAIL_HEIGHT_M, a.z], [b.x, b.y + RAIL_HEIGHT_M, b.z], UP, 0.3, 0.06, 0.3, 0.06, WOOD)
+  return slabMesh([a.x, a.y + RAIL_HEIGHT_M, a.z], [b.x, b.y + RAIL_HEIGHT_M, b.z], 0.3, 0.06, WOOD)
 }
 
 /**

@@ -120,6 +120,80 @@ export function taperedBar(p0: V3, p1: V3, chordDir: V3, w0: number, t0: number,
   return f.toMesh()
 }
 
+const RING: [number, number][] = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
+
+/**
+ * A slab between two centres with a vertical chord `heightM` and a thickness `thickM` across the run: the same solid
+ * `taperedBar` gives for an upright chord (hedge segments, fence rails), built straight into typed arrays because
+ * a chunk has hundreds of them.
+ */
+export function slabMesh(p0: V3, p1: V3, heightM: number, thickM: number, color: V3): MeshArrays {
+  const dx = p1[0] - p0[0]
+  const dz = p1[2] - p0[2]
+  const run = Math.hypot(dx, dz) || 1
+  const nx = ((dz / run) * thickM) / 2
+  const nz = ((-dx / run) * thickM) / 2
+  const hh = heightM / 2
+  const cx = (p0[0] + p1[0]) / 2
+  const cy = (p0[1] + p1[1]) / 2
+  const cz = (p0[2] + p1[2]) / 2
+  const positions = new Float32Array(72)
+  const normals = new Float32Array(72)
+  const colors = new Float32Array(72)
+  const indices = new Uint32Array(36)
+  const corner = (end: number, k: number, out: number[], o: number) => {
+    const p = end === 0 ? p0 : p1
+    const [a, b] = RING[k]
+    out[o] = p[0] + nx * b
+    out[o + 1] = p[1] + hh * a
+    out[o + 2] = p[2] + nz * b
+  }
+  const q = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  for (let face = 0; face < 6; face++) {
+    // faces 0 and 1 are the ends; 2..5 run between the rings
+    if (face < 2) for (let k = 0; k < 4; k++) corner(face, k, q, k * 3)
+    else {
+      const k = face - 2
+      corner(0, k, q, 0)
+      corner(0, (k + 1) % 4, q, 3)
+      corner(1, (k + 1) % 4, q, 6)
+      corner(1, k, q, 9)
+    }
+    // (b - a) x (c - a), then pointed away from the slab's centre
+    const ex = (q[4] - q[1]) * (q[8] - q[2]) - (q[5] - q[2]) * (q[7] - q[1])
+    const ey = (q[5] - q[2]) * (q[6] - q[0]) - (q[3] - q[0]) * (q[8] - q[2])
+    const ez = (q[3] - q[0]) * (q[7] - q[1]) - (q[4] - q[1]) * (q[6] - q[0])
+    const len = Math.hypot(ex, ey, ez) || 1
+    const fx = (q[0] + q[3] + q[6] + q[9]) / 4 - cx
+    const fy = (q[1] + q[4] + q[7] + q[10]) / 4 - cy
+    const fz = (q[2] + q[5] + q[8] + q[11]) / 4 - cz
+    const flip = ex * fx + ey * fy + ez * fz < 0
+    const s = flip ? -1 / len : 1 / len
+    for (let i = 0; i < 4; i++) {
+      const src = (flip ? 3 - i : i) * 3
+      const o = (face * 4 + i) * 3
+      positions[o] = q[src]
+      positions[o + 1] = q[src + 1]
+      positions[o + 2] = q[src + 2]
+      normals[o] = ex * s
+      normals[o + 1] = ey * s
+      normals[o + 2] = ez * s
+      colors[o] = color[0]
+      colors[o + 1] = color[1]
+      colors[o + 2] = color[2]
+    }
+    const base = face * 4
+    const io = face * 6
+    indices[io] = base
+    indices[io + 1] = base + 1
+    indices[io + 2] = base + 2
+    indices[io + 3] = base
+    indices[io + 4] = base + 2
+    indices[io + 5] = base + 3
+  }
+  return { positions, normals, colors, indices }
+}
+
 /** A prism along the heading with an arbitrary (across, up) profile, closed by flat ends. Used for gambrel roofs. */
 export function profilePrism(f: Frame, lengthM: number, profile: [number, number][], color: V3): MeshArrays {
   const A = lengthM / 2

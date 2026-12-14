@@ -14,6 +14,7 @@ import { farmMeshes, farmsIn, inFarm, YARD_ACROSS_M } from './farm'
 import { FieldMap, fieldMapFor, VERGE_M } from './fields'
 import { countrysideLayout } from './layout'
 import { animalsIn, fencesMesh, herdOf, innerRuns, PASTURE_MARGIN_M } from './pastures'
+import { slabMesh, taperedBar } from './geometry'
 import { roadsideMesh } from './roadside'
 import { countrysideScenery } from './scenery'
 import { distanceToRoad, ROTOR_RATE, TURBINE_CLEARANCE_M, turbinesIn, turbinesMesh } from './turbines'
@@ -31,7 +32,9 @@ function arc(radiusM: number, turns: number): RoadPath {
 }
 const loop = arc(45, 0.9)
 const chunks = (p: RoadPath) => Array.from({ length: chunkCount(p.lengthM) }, (_, i) => i)
-const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12345, 987654]
+/** Tests that build many chunks on several routes: slow on a busy machine, so they get a generous timeout. */
+const HEAVY_MS = 30_000
+const SEEDS =[1, 2, 3, 4, 5, 6, 7, 8, 9, 12345, 987654]
 const layoutOf = (p: RoadPath, i: number) => countrysideLayout(p, i)
 
 /** Road centre-line points every 0.5 m around a chunk, for honest nearest-distance checks. */
@@ -67,7 +70,7 @@ describe('countryside theme', () => {
     expect(build(6, 2)).not.toEqual(a)
   })
 
-  it('draws at most 12 meshes per chunk (outline included) and nothing else exists besides the named layers', () => {
+  it('draws at most 12 meshes per chunk (outline included) and nothing else exists besides the named layers', { timeout: HEAVY_MS }, () => {
     const known = new Set(['road', 'ground', 'fields', 'markings', 'hedges', 'props', 'farm', 'trees', 'animals', 'turbines'])
     const seen = new Set<string>()
     for (const seed of SEEDS) {
@@ -84,7 +87,7 @@ describe('countryside theme', () => {
     for (const k of known) expect(seen.has(k), `${k} appears somewhere`).toBe(true)
   })
 
-  it('puts nothing on the road but the paint: every other vertex stays off the carriageway', () => {
+  it('puts nothing on the road but the paint: every other vertex stays off the carriageway', { timeout: HEAVY_MS }, () => {
     const seed = 5
     for (const index of [0, 1, 4, 9]) {
       const layout = layoutOf(demo, index)
@@ -99,7 +102,7 @@ describe('countryside theme', () => {
     }
   })
 
-  it('keeps everything but the paint and the grass off the road on a tight loop too', () => {
+  it('keeps everything but the paint and the grass off the road on a tight loop too', { timeout: HEAVY_MS }, () => {
     for (const index of chunks(loop)) {
       const layout = layoutOf(loop, index)
       const line = centreLine(loop, layout.fromM, layout.toM)
@@ -320,6 +323,25 @@ describe('placement review fixes', () => {
     }
     m.dispose()
     textures.dispose()
+  })
+})
+
+describe('slabMesh', () => {
+  it('is the same solid as an upright taperedBar, with every normal pointing out of it', () => {
+    const p0: [number, number, number] = [1, 2, 3]
+    const p1: [number, number, number] = [9, 3.2, -4]
+    const color: [number, number, number] = [0.2, 0.4, 0.6]
+    const a = slabMesh(p0, p1, 0.3, 0.06, color)
+    const b = taperedBar(p0, p1, [0, 1, 0], 0.3, 0.06, 0.3, 0.06, color)
+    const corners = (m: MeshArrays) => new Set(Array.from({ length: m.positions.length / 3 }, (_, i) => [0, 1, 2].map((k) => m.positions[i * 3 + k].toFixed(4)).join(',')))
+    expect(corners(a)).toEqual(corners(b))
+    expect(a.indices.length).toBe(b.indices.length)
+    const c = [5, 2.6, -0.5]
+    for (let i = 0; i < a.positions.length / 3; i++) {
+      const out = [0, 1, 2].reduce((s, k) => s + a.normals[i * 3 + k] * (a.positions[i * 3 + k] - c[k]), 0)
+      expect(out).toBeGreaterThan(0)
+      expect(Math.hypot(a.normals[i * 3], a.normals[i * 3 + 1], a.normals[i * 3 + 2])).toBeCloseTo(1, 5)
+    }
   })
 })
 

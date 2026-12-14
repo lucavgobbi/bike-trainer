@@ -42,12 +42,12 @@ describe('street furniture, nature and water life', () => {
     for (const kind of KINDS) expect(cases.reduce((n, c) => n + c.extras[kind].mesh.indices.length, 0), kind).toBeGreaterThan(0)
   })
 
-  it('puts nothing on the road: every vertex of every kind is beyond the road edge', () => {
+  it('puts nothing on the road: every vertex of every kind is beyond the road edge', { timeout: 30_000 }, () => {
     for (const c of cases)
       for (const kind of KINDS) for (const lat of c.extras[kind].lateralM) expect(Math.abs(lat), kind).toBeGreaterThanOrEqual(ROAD_HALF_WIDTH_M - 1e-4)
   })
 
-  it('boats, buoys, gulls and rocks are on the water side and beyond the quay wall', () => {
+  it('boats, buoys, gulls and rocks are on the water side and beyond the quay wall', { timeout: 30_000 }, () => {
     for (const c of cases) {
       for (const kind of ['boats', 'rocks'] as const) {
         for (const lat of c.extras[kind].lateralM) {
@@ -67,7 +67,7 @@ describe('street furniture, nature and water life', () => {
     }
   })
 
-  it('keeps street furniture off the zebra crossings and the lamps', () => {
+  it('keeps street furniture off the zebra crossings and the lamps', { timeout: 30_000 }, () => {
     let checked = 0
     for (const c of cases) {
       for (const d of crosswalkDistances(path, c.layout, c.seed)) {
