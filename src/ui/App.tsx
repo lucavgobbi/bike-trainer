@@ -7,7 +7,7 @@ import BrowserNotice from './BrowserNotice'
 import ByteInspector from './ByteInspector'
 import DevicePanel from './DevicePanel'
 import Hud from './Hud'
-import RideControls from './RideControls'
+import RideControlsOverlay from './RideControlsOverlay'
 import RidesPanel from './RidesPanel'
 import RideSummary from './RideSummary'
 import RoutePanel from './RoutePanel'
@@ -45,7 +45,7 @@ export default function App() {
       <WorldStage>
         <Hud />
       </WorldStage>
-      <RideControls />
+      <RideControlsOverlay />
       <SummaryHost />
       <DevicePanel />
       <RoutePanel showProfile={false} />
