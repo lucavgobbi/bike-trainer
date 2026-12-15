@@ -51,11 +51,18 @@ export function UndoIcon() {
   )
 }
 
-export function GearIcon() {
+export function BurgerIcon() {
   return (
     <Svg>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" />
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </Svg>
+  )
+}
+
+export function UploadIcon() {
+  return (
+    <Svg>
+      <path d="M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
     </Svg>
   )
 }

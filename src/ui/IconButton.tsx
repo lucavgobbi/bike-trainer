@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { CloseIcon, PlusIcon, TrashIcon, UndoIcon } from './icons'
+import { CloseIcon, PlusIcon, TrashIcon, UndoIcon, UploadIcon } from './icons'
 import './IconButton.css'
 
-export type IconAction = 'add' | 'remove' | 'close' | 'cancel'
+export type IconAction = 'add' | 'remove' | 'close' | 'cancel' | 'upload'
 
 const ARM_MS = 3000
 
@@ -11,6 +11,7 @@ const ICONS: Record<IconAction, () => JSX.Element> = {
   remove: TrashIcon,
   close: CloseIcon,
   cancel: UndoIcon,
+  upload: UploadIcon,
 }
 
 export interface IconButtonProps {

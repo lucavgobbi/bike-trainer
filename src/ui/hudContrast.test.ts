@@ -23,7 +23,7 @@ describe('contrast helpers', () => {
 describe('icon button colours', () => {
   const actions = Object.keys(ICON_COLORS) as IconAction[]
   it('keeps the agreed colours', () => {
-    expect(ICON_COLORS).toEqual({ add: '#3fb950', remove: '#f85149', close: '#9aa7b5', cancel: '#9aa7b5' })
+    expect(ICON_COLORS).toEqual({ add: '#3fb950', remove: '#f85149', close: '#9aa7b5', cancel: '#9aa7b5', upload: '#58a6ff' })
     expect(CANCEL_HOVER).toBe('#d29922')
     expect(PANEL_BG).toBe('#131820')
   })

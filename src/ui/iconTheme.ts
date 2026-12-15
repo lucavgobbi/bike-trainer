@@ -6,6 +6,7 @@ export const ICON_COLORS: Record<IconAction, string> = {
   remove: '#f85149',
   close: '#9aa7b5',
   cancel: '#9aa7b5',
+  upload: '#58a6ff',
 }
 
 /** Cancel turns amber on hover and focus. */

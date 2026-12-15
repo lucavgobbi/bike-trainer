@@ -5,8 +5,9 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-width: 32px;
-  min-height: 32px;
+  /* the same square as a regular text button (min-height 40px in App.css) */
+  width: 40px;
+  height: 40px;
   padding: 4px;
   border: 1px solid currentColor;
   border-radius: 6px;
@@ -25,6 +26,10 @@
 
 .icon-btn--close {
   --icon-color: #9aa7b5;
+}
+
+.icon-btn--upload {
+  --icon-color: #58a6ff;
 }
 
 .icon-btn--cancel {
@@ -67,4 +72,5 @@
 
 label.icon-btn {
   position: relative;
+  flex: none;
 }

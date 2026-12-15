@@ -9,7 +9,7 @@ import { StorageError } from '../storage/idb'
 import { RouteLibrary, type RouteSummary } from '../storage/routeLibrary'
 import { ElevationProfile } from './ElevationProfile'
 import IconButton from './IconButton'
-import { PlusIcon } from './icons'
+import { UploadIcon } from './icons'
 import { formatDistance, formatElevation } from './units'
 import { useRideMode } from './useRideMode'
 
@@ -126,8 +126,8 @@ export default function RoutePanel({ library, showProfile = true }: { library?: 
     <section aria-label="Routes" className="routes">
       <h2>Route</h2>
       <div className="route-actions">
-        <label className="icon-btn icon-btn--add" title="Upload GPX route">
-          <PlusIcon />
+        <label className="icon-btn icon-btn--upload" title="Upload GPX route">
+          <UploadIcon />
           <input type="file" accept=".gpx" aria-label="Upload GPX route" onChange={onFile} disabled={rideActive} />
         </label>
         <button type="button" disabled={rideActive} onClick={() => select(buildRoute('Demo route', demoRoutePoints()))}>

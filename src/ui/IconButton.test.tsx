@@ -10,7 +10,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-test.each<IconAction>(['add', 'remove', 'close', 'cancel'])('%s renders its class, aria-label and title', (action) => {
+test.each<IconAction>(['add', 'remove', 'close', 'cancel', 'upload'])('%s renders its class, aria-label and title', (action) => {
   render(<IconButton action={action} label="Do it" onClick={() => {}} />)
   const btn = screen.getByRole('button', { name: 'Do it' })
   expect(btn).toHaveClass('icon-btn', `icon-btn--${action}`)

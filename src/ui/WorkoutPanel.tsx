@@ -9,7 +9,7 @@ import { flatten, totalDurationS } from '../workout/timeline'
 import type { Workout } from '../workout/types'
 import { parseZwo, ZwoError } from '../workout/zwo'
 import IconButton from './IconButton'
-import { PlusIcon } from './icons'
+import { UploadIcon } from './icons'
 import Modal from './Modal'
 import { formatDuration } from './units'
 import WorkoutEditor from './WorkoutEditor'
@@ -151,8 +151,8 @@ export default function WorkoutPanel({ library }: { library?: WorkoutLibrary }) 
     <section aria-label="Workouts" className="workouts">
       <h2>Workouts</h2>
       <div className="route-actions">
-        <label className="icon-btn icon-btn--add" title="Import .zwo workout">
-          <PlusIcon />
+        <label className="icon-btn icon-btn--upload" title="Import .zwo workout">
+          <UploadIcon />
           <input type="file" accept=".zwo" aria-label="Import .zwo workout" onChange={onFile} disabled={rideActive || !storageOk || editing !== null} />
         </label>
         <IconButton action="add" label="New workout" disabled={rideActive || !storageOk || editing !== null} onClick={() => setEditing(structuredClone(BLANK))} />
