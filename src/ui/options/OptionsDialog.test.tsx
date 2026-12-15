@@ -67,6 +67,16 @@ test('the tabs appear in order and arrow keys, Home and End move the selection',
   expect(screen.getByRole('tab', { name: 'Sensors' })).toHaveAttribute('tabindex', '-1')
 })
 
+test('Up and Down arrows move through the vertical tab rail', () => {
+  render(<OptionsDialog />)
+  act(() => useOptionsStore.getState().show())
+  expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical')
+  fireEvent.keyDown(screen.getByRole('tab', { name: 'Sensors' }), { key: 'ArrowDown' })
+  expect(screen.getByRole('tab', { name: 'Display' })).toHaveAttribute('aria-selected', 'true')
+  fireEvent.keyDown(screen.getByRole('tab', { name: 'Display' }), { key: 'ArrowUp' })
+  expect(screen.getByRole('tab', { name: 'Sensors' })).toHaveAttribute('aria-selected', 'true')
+})
+
 test('the last tab is remembered when the dialog is reopened', () => {
   render(<OptionsDialog />)
   act(() => useOptionsStore.getState().show())

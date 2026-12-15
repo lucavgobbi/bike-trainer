@@ -76,3 +76,13 @@ describe('HUD readability over the scene', () => {
     expect(lowest).toBeCloseTo(5.79, 2)
   })
 })
+
+describe('options side rail tabs', () => {
+  const RAIL_BG = '#0f141b'
+  it('keeps muted text readable on the rail', () => {
+    expect(contrastRatio('#9aa7b5', RAIL_BG)).toBeGreaterThanOrEqual(4.5)
+  })
+  it('keeps the selected text readable on the soft accent background', () => {
+    expect(contrastRatio('#e8ecf1', blendHex('#3b82f6', RAIL_BG, 0.15))).toBeGreaterThanOrEqual(4.5)
+  })
+})

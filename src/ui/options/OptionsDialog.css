@@ -1,7 +1,32 @@
-.options-tabs { display: flex; gap: 4px; flex-wrap: wrap; padding-right: 44px; border-bottom: 1px solid #232b36; }
-.options-tabs [role='tab'] { border-radius: 8px 8px 0 0; border-bottom: 0; background: transparent; }
-.options-tabs [role='tab'][aria-selected='true'] { background: #1d4ed8; border-color: #3b82f6; }
-.options-panel { display: grid; gap: 16px; align-content: start; width: min(900px, 88vw); min-height: 40vh; max-height: 68vh; overflow: auto; padding: 4px; }
+.modal:has(.options-layout) { width: min(860px, 100vw - 32px); }
+.modal:has(.options-layout) .modal-body { padding: 0; }
+.options-layout { display: grid; grid-template-columns: 180px minmax(0, 1fr); min-height: 40vh; }
+.options-tabs {
+  display: flex; flex-direction: column; gap: 4px; padding: 12px 8px;
+  background: #0f141b; border-right: 1px solid #232b36; border-radius: 12px 0 0 12px;
+}
+.options-tabs [role='tab'] {
+  position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px;
+  padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #9aa7b5;
+  font: inherit; text-align: left; cursor: pointer; white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.options-tabs [role='tab']:hover { background: rgba(255, 255, 255, 0.05); }
+.options-tabs [role='tab'][aria-selected='true'] { background: rgba(59, 130, 246, 0.15); color: #e8ecf1; }
+.options-tabs [role='tab'][aria-selected='true']::before {
+  content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: #3b82f6;
+}
+.options-tabs [role='tab']:focus-visible { outline: 2px solid #58a6ff; outline-offset: 2px; }
+.options-main { display: grid; align-content: start; gap: 12px; padding: 16px 52px 16px 16px; min-width: 0; }
+.options-panel { display: grid; gap: 16px; align-content: start; min-height: 40vh; max-height: 68vh; overflow: auto; padding: 4px; }
 .options-panel .panel { background: #0f141a; }
 .hud-items { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .hud-items legend { color: #9aa7b5; padding: 0; margin-bottom: 4px; }
+
+@media (max-width: 639px) {
+  .options-layout { grid-template-columns: minmax(0, 1fr); }
+  .options-tabs { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid #232b36; border-radius: 12px 12px 0 0; padding: 8px 52px 8px 8px; }
+  .options-tabs [role='tab'] { width: auto; flex: none; }
+  .options-tabs [role='tab'][aria-selected='true']::before { display: none; }
+  .options-main { padding: 12px; }
+}
