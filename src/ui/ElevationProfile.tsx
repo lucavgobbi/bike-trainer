@@ -1,8 +1,10 @@
-import { useId, useMemo } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { routeAt } from '../route/profile'
 import type { Route } from '../route/types'
 import './ElevationProfile.css'
-import { VIEW_HEIGHT, VIEW_WIDTH, buildProfileGeometry } from './profileGeometry'
+import { VIEW_WIDTH, buildProfileGeometry } from './profileGeometry'
+
+const VIEW_HEIGHT = 120
 
 interface Props {
   route: Route
@@ -15,7 +17,21 @@ const round2 = (n: number) => Math.round(n * 100) / 100
 
 export function ElevationProfile({ route, positionM, formatDistance, formatElevation }: Props) {
   const clipId = useId()
-  const geo = useMemo(() => buildProfileGeometry(route), [route])
+  const svgRef = useRef<SVGSVGElement>(null)
+  // The viewBox follows the real width (1 unit = 1 px), so the chart fills its container edge to edge with no
+  // letterboxing and its text and marker are never stretched.
+  const [width, setWidth] = useState(VIEW_WIDTH)
+  useEffect(() => {
+    const el = svgRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([entry]) => {
+      const w = Math.round(entry.contentRect.width)
+      if (w > 0) setWidth(w)
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const geo = useMemo(() => buildProfileGeometry(route, { width, height: VIEW_HEIGHT }), [route, width])
   const { line, area } = useMemo(() => {
     const pts = geo.points.map((p) => `${round2(p.x)},${round2(p.y)}`)
     const first = geo.points[0]
@@ -33,8 +49,9 @@ export function ElevationProfile({ route, positionM, formatDistance, formatEleva
 
   return (
     <svg
+      ref={svgRef}
       className="elevation-profile"
-      viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+      viewBox={`0 0 ${width} ${VIEW_HEIGHT}`}
       role="img"
       aria-label="Elevation profile"
     >
@@ -47,7 +64,7 @@ export function ElevationProfile({ route, positionM, formatDistance, formatEleva
       {marker && <path className="ep-ridden" d={area} clipPath={`url(#${clipId})`} />}
       <path className="ep-line" d={line} />
       {marker && <circle className="ep-marker" data-testid="rider-marker" cx={marker.x} cy={marker.y} r={7} />}
-      <text x={VIEW_WIDTH - 8} y={VIEW_HEIGHT - 8} textAnchor="end">{formatDistance(route.lengthM)}</text>
+      <text x={width - 8} y={VIEW_HEIGHT - 8} textAnchor="end">{formatDistance(route.lengthM)}</text>
       <text x={8} y={18}>{`max ${formatElevation(route.maxEleM)}`}</text>
       <text x={8} y={VIEW_HEIGHT - 8}>{`min ${formatElevation(route.minEleM)}`}</text>
     </svg>

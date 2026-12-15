@@ -71,6 +71,20 @@ describe('Hud layout', () => {
   })
 })
 
+describe('Hud progress', () => {
+  it('keeps the progress chart in its own region apart from the tiles, in every layout', () => {
+    useRouteSelection.getState().select(route)
+    const { container } = render(<Hud />)
+    const progress = container.querySelector('.hud-progress') as HTMLElement
+    expect(progress).toHaveTextContent('of 1.0 km')
+    expect(rest(container)).not.toHaveTextContent('of 1.0 km')
+    for (const layout of ['top', 'bottom', 'split'] as const) {
+      act(() => useSettingsStore.setState({ hudLayout: layout }))
+      expect(container.querySelector('.hud-progress')).toBe(progress)
+    }
+  })
+})
+
 describe('Hud size and items', () => {
   it('adds the size class', () => {
     useSettingsStore.setState({ hudSize: 'lg' })
@@ -131,12 +145,13 @@ describe('Hud frame stats', () => {
     expect(screen.getByLabelText('Frame stats')).toHaveTextContent('60 fps')
   })
 
-  it('renders the readout in flow, as the first row before the tiles', () => {
+  it('renders the readout in flow right after the live row, before the other items, for every layout', () => {
     useSettingsStore.setState({ showFrameStats: true })
     useWorldEngineStore.setState({ stats: { fps: 60, worstMs: 17, engineId: 'modern' } })
     const { container } = render(<Hud />)
     const hud = container.firstElementChild as HTMLElement
-    expect(hud.firstElementChild).toHaveClass('hud-stats')
-    expect(hud.firstElementChild?.nextElementSibling).toHaveClass('hud-live')
+    expect(hud.firstElementChild).toHaveClass('hud-live')
+    expect(hud.firstElementChild?.nextElementSibling).toHaveClass('hud-stats')
+    expect([...hud.children].map((c) => c.className)).toEqual(['hud-live', 'hud-stats', 'hud-rest', 'hud-progress'])
   })
 })

@@ -15,20 +15,30 @@
 .hud--lg { --hud-scale: 1.35; }
 
 .hud-live,
-.hud-rest { display: grid; gap: 8px; }
+.hud-rest,
+.hud-progress { display: grid; gap: 8px; }
 .hud-live:empty,
-.hud-rest:empty { display: none; }
+.hud-rest:empty,
+.hud-progress:empty { display: none; }
 
-/* split: live on top, the rest pushed to the bottom */
-.hud--split .hud-rest { margin-top: auto; }
-/* top: everything stacked at the top (nothing pushes) */
-/* bottom: live (and the rest after it) pushed to the bottom */
-.hud--bottom .hud-live { margin-top: auto; }
+/* Children keep one DOM order; `order` and the auto margin place them. The frame stats always sit right under the
+   top tile row (or at the very top when there is none). The progress chart sits right above the bottom tile row
+   (or at the very bottom when there is none). */
+.hud-live { order: 1; }
+.hud-stats { order: 2; flex: none; }
+.hud-progress { order: 3; margin-top: auto; }
+.hud-rest { order: 4; }
+/* top: all tiles stacked at the top, progress at the very bottom */
+.hud--top .hud-rest { order: 3; }
+.hud--top .hud-progress { order: 4; }
+/* bottom: stats at the very top, then progress above the tiles at the bottom */
+.hud--bottom .hud-stats { order: 1; }
+.hud--bottom .hud-progress { order: 2; }
+.hud--bottom .hud-live { order: 3; }
 /* room for the Options button over the top row */
 .hud--split .hud-live,
 .hud--top .hud-live { padding-right: 48px; }
 
-.hud-stats { flex: none; }
 .hud-stats .frame-stats {
   display: inline-block;
   margin: 0;
@@ -40,4 +50,4 @@
 }
 
 .hud-elevation { display: grid; gap: 4px; justify-items: start; }
-.hud-elevation > :first-child { width: 100%; max-height: calc(160px * var(--hud-scale)); }
+.hud-elevation > :first-child { width: 100%; }
