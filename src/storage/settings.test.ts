@@ -9,7 +9,39 @@ describe('sanitizeSettings', () => {
   it('fixes fields one by one', () => {
     expect(
       sanitizeSettings({ riderKg: 'x', bikeKg: 500, ftpW: NaN, unitSystem: 'furlongs', trainerDifficultyPct: 250 }),
-    ).toEqual({ riderKg: 75, bikeKg: 30, ftpW: 200, unitSystem: 'metric', trainerDifficultyPct: 100, graphicsEngine: DEFAULT_SETTINGS.graphicsEngine, graphicsThemes: {}, autoPauseRoute: true })
+    ).toEqual({ ...DEFAULT_SETTINGS, riderKg: 75, bikeKg: 30, ftpW: 200, unitSystem: 'metric', trainerDifficultyPct: 100 })
+  })
+  it('an old record without the HUD fields gets the defaults', () => {
+    const s = sanitizeSettings({ riderKg: 80, ftpW: 250 })
+    expect(s.hudLayout).toBe('split')
+    expect(s.hudSize).toBe('md')
+    expect(s.hudHidden).toEqual([])
+    expect(s.show3d).toBe(true)
+    expect(s.showByteInspector).toBe(false)
+    expect(s.showFrameStats).toBe(false)
+  })
+  it('garbage HUD values fall back, dropping unknown and duplicate ids', () => {
+    const s = sanitizeSettings({
+      hudLayout: 'left',
+      hudSize: 'xl',
+      hudHidden: ['power', 'bogus', 'power'],
+      show3d: 'yes',
+      showByteInspector: 1,
+      showFrameStats: null,
+    })
+    expect(s.hudLayout).toBe('split')
+    expect(s.hudSize).toBe('md')
+    expect(s.hudHidden).toEqual(['power'])
+    expect(s.show3d).toBe(true)
+    expect(s.showByteInspector).toBe(false)
+    expect(s.showFrameStats).toBe(false)
+  })
+  it('valid HUD values round-trip', () => {
+    const s = sanitizeSettings({ hudLayout: 'top', hudSize: 'lg', hudHidden: ['cadence', 'elevation'], show3d: false, showByteInspector: true, showFrameStats: true })
+    expect(s).toMatchObject({ hudLayout: 'top', hudSize: 'lg', hudHidden: ['cadence', 'elevation'], show3d: false, showByteInspector: true, showFrameStats: true })
+  })
+  it.each([null, 'power', 5, { 0: 'power' }])('non-array hudHidden %j gives []', (v) => {
+    expect(sanitizeSettings({ hudHidden: v }).hudHidden).toEqual([])
   })
   it('autoPauseRoute defaults to true and round-trips a boolean', () => {
     expect(DEFAULT_SETTINGS.autoPauseRoute).toBe(true)

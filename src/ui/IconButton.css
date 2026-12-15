@@ -1,0 +1,70 @@
+.icon-btn {
+  --icon-color: #9aa7b5;
+  --icon-hover: var(--icon-color);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 4px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--icon-color);
+  cursor: pointer;
+}
+
+.icon-btn--add {
+  --icon-color: #3fb950;
+}
+
+.icon-btn--remove {
+  --icon-color: #f85149;
+}
+
+.icon-btn--close {
+  --icon-color: #9aa7b5;
+}
+
+.icon-btn--cancel {
+  --icon-color: #9aa7b5;
+  --icon-hover: #d29922;
+}
+
+.icon-btn:hover:not(:disabled),
+.icon-btn:focus-visible {
+  color: var(--icon-hover);
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--icon-hover);
+  outline-offset: 2px;
+}
+
+.icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.icon-btn[data-armed='true'] {
+  background: #f85149;
+  border-color: #f85149;
+  color: #0b0d10;
+}
+
+/* The file-input variant: the input stays in the DOM for assistive tech, only the label shows. */
+.icon-btn input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+}
+
+label.icon-btn {
+  position: relative;
+}

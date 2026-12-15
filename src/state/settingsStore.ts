@@ -19,7 +19,8 @@ let opener: Opener = () => openAppDb()
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 const touched = new Set<keyof Settings>() // fields the user changed (so hydrate doesn't overwrite them)
 
-function pick(s: Settings): Settings {
+/** The persisted fields of a settings-store state. */
+export function pickSettings(s: Settings): Settings {
   return {
     riderKg: s.riderKg,
     bikeKg: s.bikeKg,
@@ -29,6 +30,12 @@ function pick(s: Settings): Settings {
     graphicsEngine: s.graphicsEngine,
     graphicsThemes: s.graphicsThemes,
     autoPauseRoute: s.autoPauseRoute,
+    hudLayout: s.hudLayout,
+    hudSize: s.hudSize,
+    hudHidden: s.hudHidden,
+    show3d: s.show3d,
+    showByteInspector: s.showByteInspector,
+    showFrameStats: s.showFrameStats,
   }
 }
 
@@ -45,7 +52,7 @@ async function save() {
   try {
     const db = await opener()
     try {
-      await saveSettings(db, pick(state))
+      await saveSettings(db, pickSettings(state))
     } finally {
       db.close()
     }
@@ -81,7 +88,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   update(patch) {
-    const next = sanitizeSettings({ ...pick(get()), ...patch })
+    const next = sanitizeSettings({ ...pickSettings(get()), ...patch })
     for (const k of Object.keys(patch) as (keyof Settings)[]) touched.add(k)
     set(next)
     scheduleSave()

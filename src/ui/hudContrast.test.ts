@@ -3,6 +3,8 @@ import { RETRO_COLORS } from '../world/engines/retro90s/palette'
 import { WATERFRONT_PALETTE } from '../world/engines/retro90s/themes/waterfront'
 import { blendHex, contrastRatio } from './contrast'
 import { HUD_BG, HUD_BG_ALPHA, HUD_MUTED, HUD_TEXT } from './hudTheme'
+import type { IconAction } from './IconButton'
+import { CANCEL_HOVER, ICON_COLORS, PANEL_BG } from './iconTheme'
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`
 
@@ -15,6 +17,23 @@ describe('contrast helpers', () => {
   it('blends per channel with rounding', () => {
     expect(blendHex('#000000', '#ffffff', 0.5)).toBe('#808080')
     expect(blendHex('#0b0d10', '#ffffff', 0.85)).toBe('#303134')
+  })
+})
+
+describe('icon button colours', () => {
+  const actions = Object.keys(ICON_COLORS) as IconAction[]
+  it('keeps the agreed colours', () => {
+    expect(ICON_COLORS).toEqual({ add: '#3fb950', remove: '#f85149', close: '#9aa7b5', cancel: '#9aa7b5' })
+    expect(CANCEL_HOVER).toBe('#d29922')
+    expect(PANEL_BG).toBe('#131820')
+  })
+  it.each(actions)('%s icon is at least 3:1 on the HUD and panel backgrounds', (action) => {
+    expect(contrastRatio(ICON_COLORS[action], HUD_BG)).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(ICON_COLORS[action], PANEL_BG)).toBeGreaterThanOrEqual(3)
+  })
+  it('cancel hover is at least 3:1 on the HUD and panel backgrounds', () => {
+    expect(contrastRatio(CANCEL_HOVER, HUD_BG)).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(CANCEL_HOVER, PANEL_BG)).toBeGreaterThanOrEqual(3)
   })
 })
 

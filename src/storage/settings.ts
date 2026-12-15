@@ -1,6 +1,36 @@
 import { DEFAULT_ENGINE_ID } from '../world/engines/registry'
 import { reqToPromise, txDone } from './idb'
 
+export type HudLayout = 'top' | 'bottom' | 'split'
+export type HudSize = 'sm' | 'md' | 'lg'
+export type HudItemId =
+  | 'power'
+  | 'cadence'
+  | 'speed'
+  | 'heartRate'
+  | 'grade'
+  | 'trainerGrade'
+  | 'distance'
+  | 'elapsed'
+  | 'elevation'
+  | 'workout'
+
+export const HUD_ITEMS: readonly HudItemId[] = [
+  'power',
+  'cadence',
+  'speed',
+  'heartRate',
+  'grade',
+  'trainerGrade',
+  'distance',
+  'elapsed',
+  'elevation',
+  'workout',
+]
+
+const HUD_LAYOUTS: readonly HudLayout[] = ['top', 'bottom', 'split']
+const HUD_SIZES: readonly HudSize[] = ['sm', 'md', 'lg']
+
 export interface Settings {
   riderKg: number
   bikeKg: number
@@ -13,6 +43,13 @@ export interface Settings {
   graphicsThemes: Record<string, string>
   /** Route rides pause by themselves when you stop pedalling. */
   autoPauseRoute: boolean
+  hudLayout: HudLayout
+  hudSize: HudSize
+  /** HUD items the rider switched off. */
+  hudHidden: HudItemId[]
+  show3d: boolean
+  showByteInspector: boolean
+  showFrameStats: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -24,6 +61,12 @@ export const DEFAULT_SETTINGS: Settings = {
   graphicsEngine: DEFAULT_ENGINE_ID,
   graphicsThemes: {},
   autoPauseRoute: true,
+  hudLayout: 'split',
+  hudSize: 'md',
+  hudHidden: [],
+  show3d: true,
+  showByteInspector: false,
+  showFrameStats: false,
 }
 
 const ENGINE_ID = /^[a-z0-9-]+$/
@@ -43,6 +86,20 @@ function sanitizeThemes(raw: unknown): Record<string, string> {
   return out
 }
 
+function oneOf<T extends string>(v: unknown, allowed: readonly T[], fallback: T): T {
+  return allowed.find((a) => a === v) ?? fallback
+}
+
+function bool(v: unknown, fallback: boolean): boolean {
+  return typeof v === 'boolean' ? v : fallback
+}
+
+/** Known HUD item ids only, each once, in HUD_ITEMS order. */
+function sanitizeHidden(raw: unknown): HudItemId[] {
+  if (!Array.isArray(raw)) return []
+  return HUD_ITEMS.filter((id) => raw.includes(id))
+}
+
 function num(v: unknown, fallback: number, min: number, max: number): number {
   if (typeof v !== 'number' || !Number.isFinite(v)) return fallback
   return Math.min(max, Math.max(min, v))
@@ -60,7 +117,13 @@ export function sanitizeSettings(raw: unknown): Settings {
     trainerDifficultyPct: num(r.trainerDifficultyPct, d.trainerDifficultyPct, 0, 100),
     graphicsEngine: validId(r.graphicsEngine) ? r.graphicsEngine : d.graphicsEngine,
     graphicsThemes: sanitizeThemes(r.graphicsThemes),
-    autoPauseRoute: typeof r.autoPauseRoute === 'boolean' ? r.autoPauseRoute : d.autoPauseRoute,
+    autoPauseRoute: bool(r.autoPauseRoute, d.autoPauseRoute),
+    hudLayout: oneOf(r.hudLayout, HUD_LAYOUTS, d.hudLayout),
+    hudSize: oneOf(r.hudSize, HUD_SIZES, d.hudSize),
+    hudHidden: sanitizeHidden(r.hudHidden),
+    show3d: bool(r.show3d, d.show3d),
+    showByteInspector: bool(r.showByteInspector, d.showByteInspector),
+    showFrameStats: bool(r.showFrameStats, d.showFrameStats),
   }
 }
 

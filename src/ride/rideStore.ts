@@ -4,7 +4,7 @@ import { selectTrainer, useLiveStore } from '../state/liveStore'
 import { selectDisplayMetrics, type RideMode } from '../state/metrics'
 import type { Workout } from '../workout/types'
 import { WorkoutProgram } from './workoutProgram'
-import { useSettingsStore } from '../state/settingsStore'
+import { pickSettings, useSettingsStore } from '../state/settingsStore'
 import { RideSession, type RideSnapshot } from './rideSession'
 import { RouteProgram } from './routeProgram'
 import { Autosaver } from '../record/autosave'
@@ -134,10 +134,7 @@ export const useRideStore = create<RideStoreState>()((set, get) => ({
     }
     const mine = new RideSession({
       program,
-      getSettings: () => {
-        const { riderKg, bikeKg, ftpW, unitSystem, trainerDifficultyPct, graphicsEngine, graphicsThemes, autoPauseRoute } = useSettingsStore.getState()
-        return { riderKg, bikeKg, ftpW, unitSystem, trainerDifficultyPct, graphicsEngine, graphicsThemes, autoPauseRoute }
-      },
+      getSettings: () => pickSettings(useSettingsStore.getState()),
       getPowerW: () => currentPower(mode),
       getTrainer: () => selectTrainer(useLiveStore.getState()),
       now: Date.now,
