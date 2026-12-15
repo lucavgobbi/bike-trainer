@@ -1,8 +1,6 @@
 :root { color-scheme: dark; font-family: system-ui, sans-serif; }
 html, body { height: 100%; }
 body { margin: 0; background: #0b0d10; color: #e8ecf1; overflow: hidden; }
-.app { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
-h1 { margin: 0; font-size: 1.6rem; }
 h2 { margin: 0 0 12px; font-size: 1.1rem; color: #9aa7b5; font-weight: 600; }
 button { font: inherit; font-size: 1rem; padding: 10px 14px; border-radius: 8px; border: 1px solid #3a4452; background: #1b212a; color: inherit; cursor: pointer; }
 button:hover:not(:disabled) { background: #26303c; }
@@ -56,3 +54,12 @@ label.control { display: grid; }
 .route-list li span { flex: 1; }
 
 .warning { margin: 0; color: #fbbf24; }
+
+.banners { position: fixed; top: 0; left: 0; right: 56px; z-index: 7; display: grid; gap: 8px; padding: 8px; pointer-events: none; }
+.banners:empty { display: none; }
+.banners > * { pointer-events: auto; }
+
+.options-button { position: fixed; top: 8px; right: 8px; z-index: 6; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; padding: 6px; background: rgba(11, 13, 16, 0.85); color: #e8ecf1; }
+
+.summary-overlay { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.55); }
+.summary-card { box-sizing: border-box; width: min(900px, 100%); max-height: 100%; overflow: auto; padding: 16px; border: 1px solid #232b36; border-radius: 12px; background: #131820; }

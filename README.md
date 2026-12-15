@@ -13,17 +13,19 @@ Open <http://localhost:5173/bike-trainer/> in **Chrome** (or Edge). Web Bluetoot
 
 Close the Wahoo app (and Zwift etc.) first — the trainer accepts only one controlling connection.
 
+The 3D world fills the window and the HUD sits on top of it. Everything else lives behind the **Options** button (top right): Sensors, Display, Routes, Workouts, History, General and Advanced. The ride keeps running while Options is open. The Start / Pause / Stop controls float in the centre of the screen and fade out 3 s after the last mouse move, touch or key press while you ride.
+
 ## Route mode
 
-1. Pair (or use simulated) trainer and power meter.
-2. Load a GPX file (stored in your browser only) or click **Ride demo route**.
-3. Press **Start**. Speed comes from your power (ride physics) and the trainer's resistance follows the route grade, eased and limited to −10%…+20%.
+1. Open **Options → Sensors** and pair (or use simulated) trainer and power meter.
+2. Open **Options → Routes** and load a GPX file (stored in your browser only) or click **Ride demo route**.
+3. Press **Start** (with nothing selected, it opens Options on Routes). Speed comes from your power (ride physics) and the trainer's resistance follows the route grade, eased and limited to −10%…+20%.
 
 Close the Wahoo app first, and keep the tab visible: a hidden tab throttles timers and the ride effectively pauses.
 
 ## 3D world
 
-Once a route is loaded, the metrics appear over a 3D view of the road (low-poly scenery generated from the route, so it looks the same every time). It needs WebGL; without it a notice appears and everything else, including the 2D route profile, keeps working. A hidden tab stops rendering (and, as above, throttles the ride). **Hide 3D view** switches it off if your machine struggles.
+Once a route is loaded, the metrics appear over a 3D view of the road (low-poly scenery generated from the route, so it looks the same every time). It needs WebGL; without it a notice appears and everything else, including the 2D route profile, keeps working. A hidden tab stops rendering (and, as above, throttles the ride). Untick **Options → Display → 3D view** to switch it off if your machine struggles; the HUD stays on a plain dark background. Display also sets the HUD layout (all on top, all on bottom, or split), its size, and which items show.
 
 ## Extending the renderers
 
@@ -55,7 +57,7 @@ The 3D view is split in two. The **world core** (`src/world/worldCore.ts`) decid
 - `parity.test.ts` compares the 90s engine against `src/world/__fixtures__/retro90s-parity.json`. It must pass **without** `-u`: never regenerate the fixture to make it pass.
 - Write engine tests like the existing ones in `engines/*/engine.test.ts`.
 
-**Try it in the app**: run `npm run dev`, open Settings and pick your engine and theme from the pickers. Changing either remounts the engine without touching the ride.
+**Try it in the app**: run `npm run dev`, open **Options → Display** and pick your engine and theme from the pickers. Changing either remounts the engine without touching the ride.
 
 ## Scripts
 

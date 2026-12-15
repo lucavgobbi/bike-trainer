@@ -12,7 +12,7 @@
   gap: 8px;
   padding: 12px;
 }
-.hud-top { top: 0; }
+.hud-top { top: 0; padding-right: 60px; } /* room for the Options button */
 .hud-bottom { bottom: 0; }
 .hud-top:empty,
 .hud-bottom:empty { display: none; }

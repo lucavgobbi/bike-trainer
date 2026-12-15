@@ -5,6 +5,7 @@ import { useLiveStore } from '../state/liveStore'
 import { selectDisplayMetrics } from '../state/metrics'
 import { useThrottled } from '../state/useThrottled'
 import { NOT_PERMITTED } from './controlErrors'
+import { useOptionsStore } from './options/optionsStore'
 import { useRideMode } from './useRideMode'
 
 export default function RideControls() {
@@ -40,7 +41,13 @@ export default function RideControls() {
     <section aria-label="Ride controls" className="ride-controls">
       <div className="route-actions">
         {status === 'idle' && (
-          <button type="button" disabled={!route} onClick={() => route && void startRide(route, workout)}>Start</button>
+          <button
+            type="button"
+            title={route ? undefined : 'Choose a route or a workout first'}
+            onClick={() => (route ? void startRide(route, workout) : useOptionsStore.getState().show('routes'))}
+          >
+            Start
+          </button>
         )}
         {status === 'riding' && <button type="button" onClick={pauseRide}>Pause</button>}
         {status === 'paused' && <button type="button" onClick={resumeRide}>Resume</button>}

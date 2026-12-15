@@ -5,6 +5,7 @@ import type { RideMeta } from '../record/types'
 import { useSettingsStore } from '../state/settingsStore'
 import type { RideLibrary } from '../storage/rideLibrary'
 import IconButton from './IconButton'
+import { useOptionsStore } from './options/optionsStore'
 import { exportRide } from './RideSummary'
 import { formatDistance, formatDuration } from './units'
 import './RideSummary.css'
@@ -55,8 +56,10 @@ export default function RidesPanel({ library }: { library?: RideLibrary }) {
     try {
       const ride = await lib.load(rideId)
       if (!ride) throw new Error('This ride is no longer stored')
-      if (what === 'open') open(ride)
-      else await exportRide(ride.meta, ride.samples)
+      if (what === 'open') {
+        open(ride)
+        useOptionsStore.getState().close()
+      } else await exportRide(ride.meta, ride.samples)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong with this ride')
     }

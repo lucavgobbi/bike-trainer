@@ -4,21 +4,16 @@ import { useRideStore } from '../ride/rideStore'
 import { useSettingsStore } from '../state/settingsStore'
 import './App.css'
 import BrowserNotice from './BrowserNotice'
-import ByteInspector from './ByteInspector'
-import DevicePanel from './DevicePanel'
 import Hud from './Hud'
+import { GearIcon } from './icons'
+import OptionsDialog from './options/OptionsDialog'
+import { useOptionsStore } from './options/optionsStore'
 import RideControlsOverlay from './RideControlsOverlay'
-import RidesPanel from './RidesPanel'
 import RideSummary from './RideSummary'
-import RoutePanel from './RoutePanel'
-import SettingsPanel from './SettingsPanel'
-import SimControls from './SimControls'
-import TrainerControls from './TrainerControls'
 import UnfinishedRideBanner from './UnfinishedRideBanner'
-import WorkoutPanel from './WorkoutPanel'
 import WorldStage from './WorldStage'
 
-/** The summary of the ride that just finished, or of a saved ride opened from the list or recovered. */
+/** The summary of the ride that just finished, or of a saved ride opened from the list or recovered, as a card over the world. */
 function SummaryHost() {
   const viewed = useViewStore((s) => s.viewed)
   const lastRide = useRideStore((s) => s.lastRide)
@@ -29,7 +24,13 @@ function SummaryHost() {
     if (viewed) useViewStore.getState().close()
     else useRideStore.getState().reset()
   }
-  return <RideSummary key={shown.meta.id} meta={shown.meta} samples={shown.samples} onDone={onDone} />
+  return (
+    <div className="summary-overlay">
+      <div className="summary-card">
+        <RideSummary key={shown.meta.id} meta={shown.meta} samples={shown.samples} onDone={onDone} />
+      </div>
+    </div>
+  )
 }
 
 export default function App() {
@@ -39,22 +40,25 @@ export default function App() {
   }, [])
   return (
     <main className="app">
-      <h1>Bike Trainer</h1>
-      <BrowserNotice />
-      <UnfinishedRideBanner />
+      <div className="banners">
+        <BrowserNotice />
+        <UnfinishedRideBanner />
+      </div>
       <WorldStage>
         <Hud />
       </WorldStage>
       <RideControlsOverlay />
+      <button
+        type="button"
+        className="options-button"
+        aria-label="Options"
+        title="Options"
+        onClick={() => useOptionsStore.getState().show()}
+      >
+        <GearIcon />
+      </button>
+      <OptionsDialog />
       <SummaryHost />
-      <DevicePanel />
-      <RoutePanel showProfile={false} />
-      <WorkoutPanel />
-      <RidesPanel />
-      <SettingsPanel />
-      <TrainerControls />
-      <SimControls />
-      <ByteInspector />
     </main>
   )
 }

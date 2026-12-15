@@ -10,6 +10,7 @@ import type { Workout } from '../workout/types'
 import { parseZwo, ZwoError } from '../workout/zwo'
 import IconButton from './IconButton'
 import { PlusIcon } from './icons'
+import Modal from './Modal'
 import { formatDuration } from './units'
 import WorkoutEditor from './WorkoutEditor'
 import { WorkoutChart } from './WorkoutChart'
@@ -164,9 +165,11 @@ export default function WorkoutPanel({ library }: { library?: WorkoutLibrary }) 
         {saved.map((w) => row(w, false))}
       </ul>
       {rideActive && <p className="setting-note">Stop the ride to change workouts</p>}
-      {editing && (
-        <WorkoutEditor key={editing.id || 'new'} initial={editing} ftpW={ftpW} onSave={(w) => void save(w)} onCancel={() => setEditing(null)} />
-      )}
+      <Modal label="Workout editor" open={editing !== null} onClose={() => setEditing(null)}>
+        {editing && (
+          <WorkoutEditor key={editing.id || 'new'} initial={editing} ftpW={ftpW} onSave={(w) => void save(w)} onCancel={() => setEditing(null)} />
+        )}
+      </Modal>
       {selectedName !== null && <p>Selected: <strong>{selectedName}</strong></p>}
     </section>
   )

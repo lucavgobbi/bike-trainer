@@ -296,6 +296,24 @@ Setup: Wahoo app closed, trainer paired, FTP set in Settings. Pick a workout in 
   - Result: ____
 - Notes: ____
 
+## UI reorganization — visual check
+
+Setup: `npm run dev`, Chrome on your real screen, simulated devices are enough. Load the demo route from **Options → Routes** and start a ride.
+
+- **Full screen.** The 3D world fills the whole window with no scrollbars; the HUD sits on top of it. With **Options → Display → 3D view** off, the same screen is plain dark with the HUD still showing.
+  - Result: ____
+- **Layouts and sizes.** In **Options → Display** try all three layouts (all on top, all on bottom, split) and all three sizes (small, medium, large) mid-ride. The ride does not pause or stutter and the 3D view does not flicker or reset. Hide a few HUD items and see them go.
+  - Result: ____
+- **Controls fade.** While riding, the centre Pause / Stop controls fade about 3 s after the last mouse move, touch or key press, and come back on mouse move or any key. They stay up before Start and while paused. A key press while they are hidden only brings them back; it does not press Pause.
+  - Result: ____
+- **Options over a running ride.** Open Options mid-ride, switch tabs, open the workout editor from **Workouts** (Esc closes only the editor), then close with ✕, Esc and a backdrop click. The ride keeps going underneath.
+  - Result: ____
+- **Icon colours readable.** Add (green +), remove (red bin), close (grey ✕) and cancel (grey ↩, amber on hover) are readable over the HUD, the Options panel and the summary card. Delete needs two clicks: the first turns it solid red.
+  - Result: ____
+- **Summary and banners.** Finishing a ride shows the summary as a centred card that scrolls inside itself on a short window. Opening a ride from **History** closes Options and shows its card. The "Unfinished ride" banner sits at the top.
+  - Result: ____
+- Notes: ____
+
 # Hardware check — milestone 4
 
 ## Milestone 4 — Strava upload

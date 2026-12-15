@@ -1,0 +1,13 @@
+.modal {
+  box-sizing: border-box;
+  max-width: min(960px, 96vw);
+  max-height: 92vh;
+  padding: 0;
+  border: 1px solid #232b36;
+  border-radius: 12px;
+  background: #131820;
+  color: #e8ecf1;
+}
+.modal::backdrop { background: rgba(0, 0, 0, 0.6); }
+.modal-body { position: relative; padding: 16px; display: grid; gap: 12px; }
+.modal-close { position: absolute; top: 8px; right: 8px; z-index: 1; }

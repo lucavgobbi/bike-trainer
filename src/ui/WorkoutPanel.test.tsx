@@ -7,6 +7,8 @@ import { resetSettingsStore } from '../state/settingsStore'
 import { openAppDb } from '../storage/idb'
 import { WorkoutLibrary } from '../storage/workoutLibrary'
 import { BUILT_IN_WORKOUTS } from '../workout/builtins'
+import OptionsDialog from './options/OptionsDialog'
+import { useOptionsStore } from './options/optionsStore'
 import WorkoutPanel from './WorkoutPanel'
 
 const ZWO = `<workout_file><name>Zwift Thing</name><workout>
@@ -28,6 +30,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  useOptionsStore.setState({ open: false, tab: 'sensors' })
   useRideStore.setState({ snapshot: IDLE_SNAPSHOT })
   vi.unstubAllGlobals()
 })
@@ -138,6 +141,22 @@ test('deleting a workout needs two clicks', async () => {
   expect(del).toHaveAttribute('data-armed', 'true')
   fireEvent.click(del)
   await waitFor(async () => expect(await library.list()).toEqual([]))
+})
+
+test('the editor opens as a modal over Options and Esc closes only the editor', async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  render(<OptionsDialog />)
+  act(() => useOptionsStore.getState().show('workouts'))
+  const newWorkout = screen.getByRole('button', { name: 'New workout' })
+  await waitFor(() => expect(newWorkout).toBeEnabled())
+  fireEvent.click(newWorkout)
+  const editor = screen.getByRole('dialog', { name: 'Workout editor' })
+  expect(within(editor).getByLabelText('Workout name')).toBeInTheDocument()
+  fireEvent(editor, new Event('cancel', { cancelable: true }))
+  expect(screen.queryByRole('dialog', { name: 'Workout editor' })).not.toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: 'Options' })).toBeInTheDocument()
+  expect(useOptionsStore.getState()).toMatchObject({ open: true, tab: 'workouts' })
+  expect(screen.getByRole('tab', { name: 'Workouts' })).toHaveAttribute('aria-selected', 'true')
 })
 
 test('everything is disabled while a ride is riding or paused', async () => {
