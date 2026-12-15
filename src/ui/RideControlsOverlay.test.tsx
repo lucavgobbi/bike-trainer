@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDLE_SNAPSHOT, useRideStore } from '../ride/rideStore'
+import { buildRoute } from '../route/profile'
 import { useRouteSelection } from '../route/selection'
 import { resetSettingsStore } from '../state/settingsStore'
 import RideControlsOverlay, { CONTROLS_HIDE_MS } from './RideControlsOverlay'
@@ -66,14 +67,31 @@ describe('RideControlsOverlay', () => {
     expect(pause).not.toHaveBeenCalled()
   })
 
-  it('focus inside keeps the controls visible', () => {
+  it('keyboard focus inside keeps the controls visible', () => {
     setStatus('riding')
     const { container } = render(<RideControlsOverlay />)
     const pause = screen.getByRole('button', { name: 'Pause' })
+    fireEvent.keyDown(window, { key: 'Tab' })
     act(() => pause.focus())
     advance(10 * CONTROLS_HIDE_MS)
     expect(overlay(container)).not.toHaveAttribute('inert')
     act(() => pause.blur())
+    advance(CONTROLS_HIDE_MS)
+    expect(overlay(container)).toHaveAttribute('inert')
+  })
+
+  it('clicking Start with the mouse, then not moving, hides the controls after 3 s', () => {
+    const start = vi.fn<() => void>(() => setStatus('riding'))
+    useRouteSelection.getState().select(buildRoute('r', [{ lat: 0, lon: 0, eleM: 0 }, { lat: 0.01, lon: 0, eleM: 0 }]))
+    useRideStore.setState({ startRide: start } as never)
+    const { container } = render(<RideControlsOverlay />)
+    const button = screen.getByRole('button', { name: 'Start' })
+    // a mouse click focuses the button (real browsers do), then the Start button is replaced by Pause
+    act(() => button.focus())
+    fireEvent.pointerDown(button)
+    fireEvent.click(button)
+    expect(start).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument()
     advance(CONTROLS_HIDE_MS)
     expect(overlay(container)).toHaveAttribute('inert')
   })
