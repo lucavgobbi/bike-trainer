@@ -1,9 +1,10 @@
 .modal:has(.options-layout) { width: min(860px, 100vw - 32px); }
 .modal:has(.options-layout) .modal-body { padding: 0; }
+.modal:has(.options-layout) .modal-header { border-radius: 12px 12px 0 0; }
 .options-layout { display: grid; grid-template-columns: 180px minmax(0, 1fr); min-height: 40vh; }
 .options-tabs {
   display: flex; flex-direction: column; gap: 4px; padding: 12px 8px;
-  background: #0f141b; border-right: 1px solid #232b36; border-radius: 12px 0 0 12px;
+  background: #0f141b; border-right: 1px solid #232b36; border-radius: 0 0 0 12px;
 }
 .options-tabs [role='tab'] {
   position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px;
@@ -17,16 +18,15 @@
   content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: #3b82f6;
 }
 .options-tabs [role='tab']:focus-visible { outline: 2px solid #58a6ff; outline-offset: 2px; }
-.options-main { display: grid; align-content: start; gap: 12px; padding: 16px 52px 16px 16px; min-width: 0; }
-.options-panel { display: grid; gap: 16px; align-content: start; min-height: 40vh; max-height: 68vh; overflow: auto; padding: 4px; }
-.options-panel .panel { background: #0f141a; }
+.options-main { display: grid; align-content: start; gap: 16px; padding: 16px; min-width: 0; }
+.options-panel { display: grid; gap: 24px; align-content: start; min-height: 40vh; max-height: 68vh; overflow: auto; }
 .hud-items { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .hud-items legend { color: #9aa7b5; padding: 0; margin-bottom: 4px; }
 
 @media (max-width: 639px) {
   .options-layout { grid-template-columns: minmax(0, 1fr); }
-  .options-tabs { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid #232b36; border-radius: 12px 12px 0 0; padding: 8px 52px 8px 8px; }
+  .options-tabs { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid #232b36; border-radius: 0; padding: 8px; }
   .options-tabs [role='tab'] { width: auto; flex: none; }
   .options-tabs [role='tab'][aria-selected='true']::before { display: none; }
-  .options-main { padding: 12px; }
+  .options-main { padding: 16px; }
 }

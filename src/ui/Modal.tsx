@@ -40,12 +40,13 @@ export default function Modal({ label, open, onClose, children }: Props) {
       }}
     >
       {open && (
-        <div className="modal-body">
-          <div className="modal-close">
+        <>
+          <header className="modal-header">
+            <h2>{label}</h2>
             <IconButton action="close" label={`Close ${label}`} onClick={onClose} />
-          </div>
-          {children}
-        </div>
+          </header>
+          <div className="modal-body">{children}</div>
+        </>
       )}
     </dialog>
   )
