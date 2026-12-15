@@ -15,6 +15,10 @@ function setup(initial: Workout = base) {
   return { onSave, onCancel }
 }
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+const addStep = (kind: string, menu = 'Add step') => {
+  click(menu)
+  fireEvent.click(screen.getByRole('menuitem', { name: kind }))
+}
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
 test('parseMmSs reads m:ss and plain seconds, NaN otherwise', () => {
@@ -41,8 +45,8 @@ test('shows watts from FTP, the total and a chart; saves the workout', () => {
 
 test('adds, reorders with buttons and deletes steps', () => {
   const { onSave } = setup()
-  click('Add ramp')
-  click('Add free')
+  addStep('Ramp')
+  addStep('Free')
   expect(screen.getByLabelText('step 3 duration')).toBeInTheDocument()
   click('Move step 3 up') // free before ramp
   click('Move step 1 down') // steady after free
@@ -55,13 +59,13 @@ test('adds, reorders with buttons and deletes steps', () => {
 
 test('a repeat holds its own steps and expands to the chart', () => {
   const { onSave } = setup({ ...base, blocks: [] })
-  click('Add repeat')
+  addStep('Repeat block')
   const repeat = screen.getByRole('group', { name: 'Repeat 1' })
   expect(within(repeat).getByLabelText('repeat 1 step 2 duration')).toBeInTheDocument()
   type('Repeat 1 count', '4')
   type('repeat 1 step 1 duration', '1:00')
   type('repeat 1 step 2 duration', '0:30')
-  click('Add ramp to repeat 1')
+  addStep('Ramp', 'Add step to repeat 1')
   click('Delete repeat 1 step 3')
   click('Move repeat 1 step 2 up')
   expect(screen.getByText('Total 6:00')).toBeInTheDocument()
@@ -140,6 +144,38 @@ test('a drag from another scope is not accepted, and drag end clears the drag', 
 
 test('cancel reports back', () => {
   const { onCancel } = setup()
-  click('Cancel')
+  click('Cancel editing')
   expect(onCancel).toHaveBeenCalled()
+})
+
+test('the Add step menu adds each kind', () => {
+  const { onSave } = setup({ ...base, blocks: [] })
+  addStep('Steady')
+  addStep('Ramp')
+  addStep('Free')
+  addStep('Repeat block')
+  click('Save')
+  expect((onSave.mock.calls[0][0] as Workout).blocks.map((b) => b.kind)).toEqual(['steady', 'ramp', 'free', 'repeat'])
+})
+
+test('the repeat menu only offers steady and ramp', () => {
+  setup({ ...base, blocks: [{ kind: 'repeat', count: 2, steps: [{ kind: 'steady', durationS: 60, targetPct: 75 }] }] })
+  click('Add step to repeat 1')
+  expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Steady', 'Ramp'])
+})
+
+test('Esc closes the add menu without adding anything', () => {
+  setup()
+  click('Add step')
+  expect(screen.getByRole('menu')).toBeInTheDocument()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('step 2 duration')).not.toBeInTheDocument()
+})
+
+test('an outside click closes the add menu', () => {
+  setup()
+  click('Add step')
+  fireEvent.mouseDown(document.body)
+  expect(screen.queryByRole('menu')).not.toBeInTheDocument()
 })

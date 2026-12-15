@@ -4,6 +4,7 @@ import { getRideLibrary, useRideStore } from '../ride/rideStore'
 import type { RideMeta } from '../record/types'
 import { useSettingsStore } from '../state/settingsStore'
 import type { RideLibrary } from '../storage/rideLibrary'
+import IconButton from './IconButton'
 import { exportRide } from './RideSummary'
 import { formatDistance, formatDuration } from './units'
 import './RideSummary.css'
@@ -17,7 +18,6 @@ export default function RidesPanel({ library }: { library?: RideLibrary }) {
   const [rides, setRides] = useState<RideMeta[]>([])
   const [storageOk, setStorageOk] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [confirmId, setConfirmId] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
     try {
@@ -63,11 +63,6 @@ export default function RidesPanel({ library }: { library?: RideLibrary }) {
   }
 
   async function remove(rideId: string) {
-    if (confirmId !== rideId) {
-      setConfirmId(rideId)
-      return
-    }
-    setConfirmId(null)
     setError(null)
     try {
       await lib.delete(rideId)
@@ -92,9 +87,7 @@ export default function RidesPanel({ library }: { library?: RideLibrary }) {
             <div className="workout-actions">
               <button type="button" aria-label={`Open ${m.name}`} onClick={() => void act(m.id, 'open')}>Open</button>
               <button type="button" aria-label={`Export ${m.name}`} onClick={() => void act(m.id, 'export')}>Export FIT</button>
-              <button type="button" aria-label={`Delete ${m.name}`} onClick={() => void remove(m.id)}>
-                {confirmId === m.id ? 'Confirm delete' : 'Delete'}
-              </button>
+              <IconButton action="remove" confirm label={`Delete ride ${m.name}`} onClick={() => void remove(m.id)} />
             </div>
           </li>
         ))}

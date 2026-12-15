@@ -20,6 +20,14 @@ async function storeUnfinished(lib: RideLibrary, id = 'u1') {
   await lib.appendSamples(id, 0, rideSamples(150))
 }
 
+/** Discard is two-step: the first click arms it, the second discards. */
+async function discardRide() {
+  const btn = await screen.findByRole('button', { name: /^Discard unfinished ride from / })
+  fireEvent.click(btn)
+  expect(btn).toHaveAttribute('data-armed', 'true')
+  fireEvent.click(btn)
+}
+
 beforeEach(() => {
   vi.stubGlobal('IDBKeyRange', FakeKeyRange)
   useViewStore.getState().close()
@@ -67,8 +75,8 @@ test('Discard deletes the ride and all its samples', async () => {
   const lib = makeLib()
   await storeUnfinished(lib)
   render(<UnfinishedRideBanner library={lib} />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Discard' })).toBeNull())
+  await discardRide()
+  await waitFor(() => expect(screen.queryByRole('button', { name: /^Discard unfinished ride/ })).toBeNull())
   expect(await lib.load('u1')).toBeNull()
   expect(await lib.list()).toEqual([])
   expect(useViewStore.getState().viewed).toBeNull()
@@ -93,7 +101,7 @@ test('a discarded ride triggers a list refresh', async () => {
   await storeUnfinished(lib)
   const before = useRideStore.getState().savedCount
   render(<UnfinishedRideBanner library={lib} />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+  await discardRide()
   await waitFor(() => expect(useRideStore.getState().savedCount).toBe(before + 1))
 })
 

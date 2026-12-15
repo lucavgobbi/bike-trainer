@@ -4,6 +4,7 @@ import type { RideMeta, RideSample } from '../record/types'
 import { useViewStore } from '../record/viewStore'
 import { getRideLibrary, useRideStore } from '../ride/rideStore'
 import type { RideLibrary } from '../storage/rideLibrary'
+import IconButton from './IconButton'
 import './RideSummary.css'
 
 interface Unfinished {
@@ -78,7 +79,7 @@ export default function UnfinishedRideBanner({ library }: { library?: RideLibrar
         <div className="unfinished-ride" key={r.meta.id}>
           <span>{`Unfinished ride from ${clock(r.meta.startT)} (${Math.round(computeTotals(r.meta, r.samples).movingS / 60)} min)`}</span>
           <button type="button" onClick={() => void save(r)}>Save</button>
-          <button type="button" onClick={() => void discard(r)}>Discard</button>
+          <IconButton action="remove" confirm label={`Discard unfinished ride from ${clock(r.meta.startT)}`} onClick={() => void discard(r)} />
         </div>
       ))}
     </section>

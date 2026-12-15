@@ -76,9 +76,9 @@ test('an export failure is shown', async () => {
   expect(downloadBytes).not.toHaveBeenCalled()
 })
 
-test('Done calls onDone', () => {
+test('Close summary calls onDone', () => {
   const onDone = vi.fn<() => void>()
   render(<RideSummary meta={meta()} samples={samples(10)} onDone={onDone} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Close summary' }))
   expect(onDone).toHaveBeenCalledOnce()
 })

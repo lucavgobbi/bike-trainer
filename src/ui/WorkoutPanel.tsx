@@ -8,6 +8,8 @@ import { BUILT_IN_WORKOUTS } from '../workout/builtins'
 import { flatten, totalDurationS } from '../workout/timeline'
 import type { Workout } from '../workout/types'
 import { parseZwo, ZwoError } from '../workout/zwo'
+import IconButton from './IconButton'
+import { PlusIcon } from './icons'
 import { formatDuration } from './units'
 import WorkoutEditor from './WorkoutEditor'
 import { WorkoutChart } from './WorkoutChart'
@@ -38,7 +40,6 @@ export default function WorkoutPanel({ library }: { library?: WorkoutLibrary }) 
   const [storageOk, setStorageOk] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [confirmId, setConfirmId] = useState<string | null>(null)
   const [editing, setEditing] = useState<Workout | null>(null)
 
   const refresh = useCallback(async () => {
@@ -101,11 +102,6 @@ export default function WorkoutPanel({ library }: { library?: WorkoutLibrary }) 
   }
 
   async function remove(w: Workout) {
-    if (confirmId !== w.id) {
-      setConfirmId(w.id)
-      return
-    }
-    setConfirmId(null)
     try {
       await lib.delete(w.id)
       if (selectedId === w.id) selectWorkout(null)
@@ -141,9 +137,7 @@ export default function WorkoutPanel({ library }: { library?: WorkoutLibrary }) 
           ) : (
             <>
               <button type="button" aria-label={`Edit ${w.name}`} disabled={rideActive} onClick={() => setEditing(structuredClone(w))}>Edit</button>
-              <button type="button" aria-label={`Delete ${w.name}`} disabled={rideActive} onClick={() => void remove(w)}>
-                {confirmId === w.id ? 'Confirm delete' : 'Delete'}
-              </button>
+              <IconButton action="remove" confirm label={`Delete workout ${w.name}`} disabled={rideActive} onClick={() => void remove(w)} />
             </>
           )}
         </div>
@@ -156,10 +150,11 @@ export default function WorkoutPanel({ library }: { library?: WorkoutLibrary }) 
     <section aria-label="Workouts" className="workouts">
       <h2>Workouts</h2>
       <div className="route-actions">
-        <label>
-          Import .zwo <input type="file" accept=".zwo" onChange={onFile} disabled={rideActive || !storageOk || editing !== null} />
+        <label className="icon-btn icon-btn--add" title="Import .zwo workout">
+          <PlusIcon />
+          <input type="file" accept=".zwo" aria-label="Import .zwo workout" onChange={onFile} disabled={rideActive || !storageOk || editing !== null} />
         </label>
-        <button type="button" disabled={rideActive || !storageOk || editing !== null} onClick={() => setEditing(structuredClone(BLANK))}>New workout</button>
+        <IconButton action="add" label="New workout" disabled={rideActive || !storageOk || editing !== null} onClick={() => setEditing(structuredClone(BLANK))} />
       </div>
       {error && <p role="alert" className="error">{error}</p>}
       {notice && <p role="status" className="workout-notice">{notice}</p>}

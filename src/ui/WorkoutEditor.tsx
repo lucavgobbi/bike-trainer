@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { flatten, totalDurationS, validateWorkout } from '../workout/timeline'
 import type { Block, Step, Workout } from '../workout/types'
+import AddStepMenu from './AddStepMenu'
+import IconButton from './IconButton'
 import { formatDuration } from './units'
 import { WorkoutChart } from './WorkoutChart'
 import { formatMmSs, parseMmSs } from './workoutTime'
@@ -121,7 +123,7 @@ function StepRow({ step, label, ftpW, index, count, scope, dragRef, onChange, on
       )}
       <button type="button" aria-label={`Move ${label} up`} disabled={index === 0} onClick={() => onMove(index, index - 1)}>↑</button>
       <button type="button" aria-label={`Move ${label} down`} disabled={index === count - 1} onClick={() => onMove(index, index + 1)}>↓</button>
-      <button type="button" aria-label={`Delete ${label}`} onClick={onDelete}>Delete</button>
+      <IconButton action="remove" label={`Delete ${label}`} onClick={onDelete} />
     </div>
   )
 }
@@ -204,7 +206,7 @@ export default function WorkoutEditor({ initial, ftpW, onSave, onCancel }: Props
                 <span>×</span>
                 <button type="button" aria-label={`Move repeat ${i + 1} up`} disabled={i === 0} onClick={() => setBlocks((bs) => move(bs, i, i - 1))}>↑</button>
                 <button type="button" aria-label={`Move repeat ${i + 1} down`} disabled={i === blocks.length - 1} onClick={() => setBlocks((bs) => move(bs, i, i + 1))}>↓</button>
-                <button type="button" aria-label={`Delete repeat ${i + 1}`} onClick={() => setBlocks((bs) => bs.filter((_, j) => j !== i))}>Delete</button>
+                <IconButton action="remove" label={`Delete repeat ${i + 1}`} onClick={() => setBlocks((bs) => bs.filter((_, j) => j !== i))} />
               </div>
               <div className="editor-rows">
                 {b.steps.map((s, j) => (
@@ -224,8 +226,11 @@ export default function WorkoutEditor({ initial, ftpW, onSave, onCancel }: Props
                 ))}
               </div>
               <div className="editor-add">
-                <button type="button" onClick={() => addInner(i, 'steady')}>{`Add steady to repeat ${i + 1}`}</button>
-                <button type="button" onClick={() => addInner(i, 'ramp')}>{`Add ramp to repeat ${i + 1}`}</button>
+                <AddStepMenu
+                  label={`Add step to repeat ${i + 1}`}
+                  kinds={['steady', 'ramp']}
+                  onAdd={(kind) => kind !== 'free' && kind !== 'repeat' && addInner(i, kind)}
+                />
               </div>
             </div>
           ) : (
@@ -247,15 +252,16 @@ export default function WorkoutEditor({ initial, ftpW, onSave, onCancel }: Props
       </div>
 
       <div className="editor-add">
-        <button type="button" onClick={() => setBlocks((bs) => [...bs, blankStep('steady')])}>Add steady</button>
-        <button type="button" onClick={() => setBlocks((bs) => [...bs, blankStep('ramp')])}>Add ramp</button>
-        <button type="button" onClick={() => setBlocks((bs) => [...bs, blankStep('free')])}>Add free</button>
-        <button
-          type="button"
-          onClick={() => setBlocks((bs) => [...bs, { kind: 'repeat', key: newKey(), count: 2, steps: [blankStep('steady'), blankStep('steady')] }])}
-        >
-          Add repeat
-        </button>
+        <AddStepMenu
+          label="Add step"
+          kinds={['steady', 'ramp', 'free', 'repeat']}
+          onAdd={(kind) =>
+            setBlocks((bs) => [
+              ...bs,
+              kind === 'repeat' ? { kind: 'repeat', key: newKey(), count: 2, steps: [blankStep('steady'), blankStep('steady')] } : blankStep(kind),
+            ])
+          }
+        />
       </div>
 
       {shown && <WorkoutChart timeline={shown.timeline} totalS={shown.totalS} ftpW={ftpW} />}
@@ -267,7 +273,7 @@ export default function WorkoutEditor({ initial, ftpW, onSave, onCancel }: Props
       )}
       <div className="workout-actions">
         <button type="button" disabled={!valid} onClick={() => onSave(workout)}>Save</button>
-        <button type="button" onClick={onCancel}>Cancel</button>
+        <IconButton action="cancel" label="Cancel editing" onClick={onCancel} />
       </div>
     </div>
   )

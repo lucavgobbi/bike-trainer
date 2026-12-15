@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ByteLogEntry } from '../ble/byteLog'
 import { useLiveStore } from '../state/liveStore'
+import IconButton from './IconButton'
 
 const SHOWN = 200
 
@@ -52,7 +53,7 @@ export default function ByteInspector() {
             {names.map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </label>
-        <button onClick={() => { log.clear(); setEntries([]) }}>Clear</button>
+        <IconButton action="remove" label="Clear packet log" onClick={() => { log.clear(); setEntries([]) }} />
       </div>
       <div className="log">
         {shown.length === 0 && <div className="log-empty">No packets yet.</div>}

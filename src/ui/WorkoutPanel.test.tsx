@@ -81,9 +81,9 @@ test('duplicating a built-in saves an editable copy that can be edited and delet
   expect(await screen.findByText(/^Renamed · /)).toBeInTheDocument()
   expect(screen.queryByRole('group', { name: 'Workout editor' })).not.toBeInTheDocument()
 
-  const del = screen.getByRole('button', { name: 'Delete Renamed' })
+  const del = screen.getByRole('button', { name: 'Delete workout Renamed' })
   fireEvent.click(del)
-  expect(del).toHaveTextContent('Confirm delete')
+  expect(del).toHaveAttribute('data-armed', 'true')
   expect(await library.list()).toHaveLength(1)
   fireEvent.click(del)
   await waitFor(async () => expect(await library.list()).toEqual([]))
@@ -122,10 +122,22 @@ test('deleting the selected workout clears the selection', async () => {
   render(<WorkoutPanel library={library} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Select Mine' }))
   expect(useRouteSelection.getState().workout?.id).toBe('mine')
-  const del = screen.getByRole('button', { name: 'Delete Mine' })
+  const del = screen.getByRole('button', { name: 'Delete workout Mine' })
   fireEvent.click(del)
   fireEvent.click(del)
   await waitFor(() => expect(useRouteSelection.getState().workout).toBeNull())
+})
+
+test('deleting a workout needs two clicks', async () => {
+  const library = makeLib()
+  await library.save({ id: 'mine', name: 'Mine', blocks: [{ kind: 'steady', durationS: 60, targetPct: 50 }] })
+  render(<WorkoutPanel library={library} />)
+  const del = await screen.findByRole('button', { name: 'Delete workout Mine' })
+  fireEvent.click(del)
+  expect(await library.list()).toHaveLength(1)
+  expect(del).toHaveAttribute('data-armed', 'true')
+  fireEvent.click(del)
+  await waitFor(async () => expect(await library.list()).toEqual([]))
 })
 
 test('everything is disabled while a ride is riding or paused', async () => {

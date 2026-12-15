@@ -63,11 +63,32 @@ test('delete needs a second click', async () => {
   upload(file(VALID))
   await screen.findByText(/Morning Loop ·/)
   const item = screen.getByText(/Morning Loop ·/).closest('li') as HTMLElement
-  fireEvent.click(within(item).getByRole('button', { name: 'Delete' }))
+  const del = within(item).getByRole('button', { name: 'Delete route Morning Loop' })
+  fireEvent.click(del)
   expect(await library.list()).toHaveLength(1)
-  fireEvent.click(within(item).getByRole('button', { name: 'Confirm delete' }))
+  expect(del).toHaveAttribute('data-armed', 'true')
+  fireEvent.click(del)
   await waitFor(() => expect(screen.queryByText(/Morning Loop ·/)).toBeNull())
   expect(await library.list()).toEqual([])
+})
+
+test('arming delete on one route then clicking delete on another arms the second and deletes neither', async () => {
+  const library = makeLib()
+  render(<RoutePanel library={library} />)
+  upload(file(VALID))
+  await screen.findByText(/Morning Loop ·/)
+  upload(file(trk([[52.5, -0.1, 10], [52.501, -0.1, 12], [52.502, -0.1, 15], [52.503, -0.1, 14]]).replace('Morning Loop', 'Evening Loop'), 'evening.gpx'))
+  await screen.findByText(/Evening Loop ·/)
+  const a = screen.getByRole('button', { name: 'Delete route Morning Loop' })
+  const b = screen.getByRole('button', { name: 'Delete route Evening Loop' })
+  fireEvent.click(a)
+  expect(a).toHaveAttribute('data-armed', 'true')
+  // A real click moves focus, so the first button blurs before the second one is clicked.
+  fireEvent.blur(a)
+  fireEvent.click(b)
+  expect(b).toHaveAttribute('data-armed', 'true')
+  expect(a).not.toHaveAttribute('data-armed')
+  expect(await library.list()).toHaveLength(2)
 })
 
 test('select loads a stored route', async () => {

@@ -8,6 +8,8 @@ import { useSettingsStore } from '../state/settingsStore'
 import { StorageError } from '../storage/idb'
 import { RouteLibrary, type RouteSummary } from '../storage/routeLibrary'
 import { ElevationProfile } from './ElevationProfile'
+import IconButton from './IconButton'
+import { PlusIcon } from './icons'
 import { formatDistance, formatElevation } from './units'
 import { useRideMode } from './useRideMode'
 
@@ -53,7 +55,6 @@ export default function RoutePanel({ library, showProfile = true }: { library?: 
   const [storageOk, setStorageOk] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const rideActive = useRideStore((s) => s.snapshot.status === 'riding' || s.snapshot.status === 'paused')
-  const [confirmId, setConfirmId] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
     try {
@@ -113,11 +114,6 @@ export default function RoutePanel({ library, showProfile = true }: { library?: 
   }
 
   async function remove(id: string) {
-    if (confirmId !== id) {
-      setConfirmId(id)
-      return
-    }
-    setConfirmId(null)
     try {
       await lib.delete(id)
       await refresh()
@@ -130,8 +126,9 @@ export default function RoutePanel({ library, showProfile = true }: { library?: 
     <section aria-label="Routes" className="routes">
       <h2>Route</h2>
       <div className="route-actions">
-        <label>
-          Load GPX file <input type="file" accept=".gpx" onChange={onFile} disabled={rideActive} />
+        <label className="icon-btn icon-btn--add" title="Upload GPX route">
+          <PlusIcon />
+          <input type="file" accept=".gpx" aria-label="Upload GPX route" onChange={onFile} disabled={rideActive} />
         </label>
         <button type="button" disabled={rideActive} onClick={() => select(buildRoute('Demo route', demoRoutePoints()))}>
           Ride demo route
@@ -147,9 +144,7 @@ export default function RoutePanel({ library, showProfile = true }: { library?: 
                 {r.name} · {formatDistance(r.lengthM, system)} · ↑ {formatElevation(r.ascentM, system)}
               </span>
               <button type="button" disabled={rideActive} onClick={() => void choose(r.id, r.name)}>Select</button>
-              <button type="button" disabled={rideActive} onClick={() => void remove(r.id)}>
-                {confirmId === r.id ? 'Confirm delete' : 'Delete'}
-              </button>
+              <IconButton action="remove" confirm label={`Delete route ${r.name}`} disabled={rideActive} onClick={() => void remove(r.id)} />
             </li>
           ))}
         </ul>
