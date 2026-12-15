@@ -6,9 +6,8 @@ import { useRouteSelection } from '../route/selection'
 import { useLiveStore } from '../state/liveStore'
 import { resetSettingsStore } from '../state/settingsStore'
 import { BUILT_IN_WORKOUTS } from '../workout/builtins'
+import Hud from './Hud'
 import RideControls from './RideControls'
-import RideHud from './RideHud'
-import { RouteProfile } from './RoutePanel'
 
 const route = buildRoute('r', Array.from({ length: 11 }, (_, i) => ({ lat: i * 0.0009, lon: 0, eleM: 100 + 5 * i })))
 
@@ -61,11 +60,11 @@ test('a workout ride starts the selected workout and shows Skip step and Intensi
 
 test('workout mode hides the grade tiles, the progress line and the elevation profile', async () => {
   useRouteSelection.getState().select(route)
-  const { rerender } = render(<><RideHud /><RouteProfile /></>)
+  const { rerender } = render(<Hud />)
   expect(screen.getByText('Grade · Route')).toBeInTheDocument()
   expect(screen.getByText(/of 1\.0 km/)).toBeInTheDocument()
   act(() => useRouteSelection.getState().selectWorkout(BUILT_IN_WORKOUTS[0]))
-  rerender(<><RideHud /><RouteProfile /></>)
+  rerender(<Hud />)
   expect(screen.queryByText('Grade · Route')).not.toBeInTheDocument()
   expect(screen.queryByText('Trainer grade · Sent to trainer')).not.toBeInTheDocument()
   expect(screen.queryByText(/ of .* km/)).not.toBeInTheDocument()

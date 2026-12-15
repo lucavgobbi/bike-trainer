@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetSettingsStore, useSettingsStore } from '../state/settingsStore'
@@ -80,11 +80,12 @@ describe('WorldStage', () => {
     expect(screen.queryByRole('button', { name: /3D view/ })).toBeNull()
   })
 
-  it('without a route there is no stage and the children render in flow', async () => {
+  it('without a route the stage is a plain background with the children and no canvas', async () => {
     const { container } = render(<WorldStage>{kids()}</WorldStage>)
     await flush()
     expect(screen.getByTestId('kid')).toBeInTheDocument()
-    expect(container.querySelector('.world-stage')).toBeNull()
+    expect(container.querySelector('.world-stage')).not.toBeNull()
+    expect(container.querySelector('.world-canvas')).toBeNull()
     expect(createWorldCore).not.toHaveBeenCalled()
   })
 
@@ -97,7 +98,7 @@ describe('WorldStage', () => {
     expect(views[0].container).toHaveAttribute('role', 'img')
     expect(views[0].container).toHaveAttribute('aria-label')
     expect(views[0].setRoute).toHaveBeenCalledWith(route)
-    expect(container.querySelector('.world-stage')).not.toBeNull()
+    expect(container.querySelector('.world-canvas')).not.toBeNull()
     unmount()
     expect(views[0].dispose).toHaveBeenCalledTimes(1)
   })
@@ -129,7 +130,7 @@ describe('WorldStage', () => {
     await flush()
     expect(screen.getByRole('status')).toHaveTextContent('3D view unavailable')
     expect(screen.getByTestId('kid')).toBeInTheDocument()
-    expect(container.querySelector('.world-stage')).toBeNull()
+    expect(container.querySelector('.world-canvas')).toBeNull()
   })
 
   it('an error status disposes the view and falls back', async () => {
@@ -151,17 +152,29 @@ describe('WorldStage', () => {
     expect(screen.queryByRole('status')).toBeNull()
   })
 
-  it('hides and shows the 3D view', async () => {
+  it('follows the show3d setting without remounting the children', async () => {
     await select(route)
     const { container } = render(<WorldStage>{kids()}</WorldStage>)
     await flush()
-    fireEvent.click(screen.getByRole('button', { name: 'Hide 3D view' }))
+    const kid = screen.getByTestId('kid')
+    act(() => useSettingsStore.setState({ show3d: false }))
     expect(views[0].dispose).toHaveBeenCalledTimes(1)
-    expect(container.querySelector('.world-stage')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Show 3D view' }))
+    expect(container.querySelector('.world-canvas')).toBeNull()
+    expect(container.querySelector('.world-stage')).not.toBeNull()
+    expect(screen.getByTestId('kid')).toBe(kid)
+    act(() => useSettingsStore.setState({ show3d: true }))
     await flush()
     expect(createWorldCore).toHaveBeenCalledTimes(2)
     expect(live()).toBe(1)
+    expect(screen.getByTestId('kid')).toBe(kid)
+  })
+
+  it('does not create a view while show3d is off', async () => {
+    useSettingsStore.setState({ show3d: false })
+    await select(route)
+    render(<WorldStage>{kids()}</WorldStage>)
+    await flush()
+    expect(createWorldCore).not.toHaveBeenCalled()
   })
 
   it('waits for the saved settings: no core until hydrated, then one core with the saved engine and no switch', async () => {
@@ -313,6 +326,5 @@ describe('WorldStage', () => {
     const stage = container.querySelector('.world-stage') as HTMLElement
     expect(stage.contains(before)).toBe(true)
     expect(stage.contains(screen.getByRole('button', { name: 'Start' }))).toBe(false)
-    expect(stage.contains(screen.getByRole('button', { name: 'Hide 3D view' }))).toBe(false)
   })
 })

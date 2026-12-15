@@ -6,18 +6,15 @@ import './App.css'
 import BrowserNotice from './BrowserNotice'
 import ByteInspector from './ByteInspector'
 import DevicePanel from './DevicePanel'
-import FrameStatsPanel from './FrameStatsPanel'
-import LiveDashboard from './LiveDashboard'
+import Hud from './Hud'
 import RideControls from './RideControls'
-import RideHud from './RideHud'
 import RidesPanel from './RidesPanel'
 import RideSummary from './RideSummary'
-import RoutePanel, { RouteProfile } from './RoutePanel'
+import RoutePanel from './RoutePanel'
 import SettingsPanel from './SettingsPanel'
 import SimControls from './SimControls'
 import TrainerControls from './TrainerControls'
 import UnfinishedRideBanner from './UnfinishedRideBanner'
-import WorkoutHud from './WorkoutHud'
 import WorkoutPanel from './WorkoutPanel'
 import WorldStage from './WorldStage'
 
@@ -46,11 +43,8 @@ export default function App() {
       <BrowserNotice />
       <UnfinishedRideBanner />
       <WorldStage>
-        <LiveDashboard />
-        <RideHud />
-        <WorkoutHud />
+        <Hud />
       </WorldStage>
-      <RouteProfile />
       <RideControls />
       <SummaryHost />
       <DevicePanel />
@@ -60,7 +54,6 @@ export default function App() {
       <SettingsPanel />
       <TrainerControls />
       <SimControls />
-      <FrameStatsPanel />
       <ByteInspector />
     </main>
   )

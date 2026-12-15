@@ -13,7 +13,7 @@ import './WorldStage.css'
 export const SETTINGS_WAIT_MS = 1500
 
 const UNAVAILABLE =
-  "3D view unavailable: this browser has WebGL turned off or doesn't support it. Everything else works, including the route profile."
+  "3D view unavailable: this browser has WebGL turned off or doesn't support it. Everything else works, including the elevation chart."
 
 /** One import for every mount (StrictMode mounts twice); a failed import is forgotten so a retry can try again. */
 let worldModule: Promise<typeof import('../world/worldCore')> | null = null
@@ -26,9 +26,9 @@ function loadWorld() {
 }
 
 /**
- * The 16:9 3D stage with the live metrics and ride HUD overlaid on it. The children sit in the same place in the
- * tree whether or not the stage is shown (only class names change), so they never remount. The 3D code (three.js) is
- * a lazy chunk, loaded only when WebGL works and a route exists.
+ * The full-viewport 3D stage with the HUD overlaid on it. The children sit in the same place in the tree whether or
+ * not the canvas is shown, so they never remount; without a canvas the stage is the plain dark background. The 3D
+ * code (three.js) is a lazy chunk, loaded only when WebGL works, the 3D view is on and a route exists.
  */
 export default function WorldStage({ children }: { children: ReactNode }) {
   const rideRoute = useRideStore((s) => s.route)
@@ -36,7 +36,7 @@ export default function WorldStage({ children }: { children: ReactNode }) {
   const route = rideRoute ?? selected
   const hasRoute = route !== null
   const [webgl] = useState(() => isWebGlAvailable())
-  const [shown, setShown] = useState(true)
+  const shown = useSettingsStore((s) => s.show3d)
   const [failed, setFailed] = useState(false)
   const [lost, setLost] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -119,20 +119,13 @@ export default function WorldStage({ children }: { children: ReactNode }) {
 
   const active = wantView
   return (
-    <>
-      <div className={active ? 'world-stage' : 'world-flow'}>
-        {active && <div ref={containerRef} className="world-canvas" role="img" aria-label="3D view of the route" />}
-        <div className="world-overlay">{children}</div>
-      </div>
+    <div className="world-stage">
+      {active && <div ref={containerRef} className="world-canvas" role="img" aria-label="3D view of the route" />}
+      <div className="world-overlay">{children}</div>
       {!webgl || failed ? <p role="status" className="world-notice">{UNAVAILABLE}</p> : null}
       {active && lost && (
         <p role="status" className="world-notice">3D view paused (graphics context lost). It resumes automatically.</p>
       )}
-      {webgl && hasRoute && !failed && (
-        <button type="button" className="world-toggle" onClick={() => setShown((v) => !v)}>
-          {shown ? 'Hide 3D view' : 'Show 3D view'}
-        </button>
-      )}
-    </>
+    </div>
   )
 }

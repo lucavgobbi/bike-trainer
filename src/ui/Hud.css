@@ -1,0 +1,36 @@
+/* Two regions over the world; the layout setting decides which items go where. */
+.hud { --hud-scale: 1; position: absolute; inset: 0; pointer-events: none; }
+.hud--sm { --hud-scale: 0.75; }
+.hud--lg { --hud-scale: 1.35; }
+
+.hud-top,
+.hud-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+.hud-top { top: 0; }
+.hud-bottom { bottom: 0; }
+.hud-top:empty,
+.hud-bottom:empty { display: none; }
+
+.hud-stats {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 1;
+}
+.hud-stats .frame-stats {
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(11, 13, 16, 0.85);
+  color: #e8ecf1;
+  font-size: 0.75rem;
+}
+
+.hud-elevation { display: grid; gap: 4px; justify-items: start; }
+.hud-elevation > :first-child { width: 100%; max-height: calc(160px * var(--hud-scale)); }

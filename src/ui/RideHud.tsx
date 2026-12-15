@@ -1,9 +1,8 @@
 import { useRideStore } from '../ride/rideStore'
-import { useRouteSelection } from '../route/selection'
 import { useSettingsStore } from '../state/settingsStore'
 import { VIRTUAL_SPEED_SOURCE } from '../state/metrics'
-import { useRideMode } from './useRideMode'
-import { distanceUnit, formatDistance, formatDuration, metersToDistance } from './units'
+import type { HudItemId } from '../storage/settings'
+import { distanceUnit, formatDuration, metersToDistance } from './units'
 
 function Tile(props: { label: string; value: string; unit: string; source: string }) {
   return (
@@ -17,21 +16,18 @@ function Tile(props: { label: string; value: string; unit: string; source: strin
   )
 }
 
-export default function RideHud() {
+const NONE: ReadonlySet<HudItemId> = new Set()
+
+export default function RideHud({ hidden = NONE }: { hidden?: ReadonlySet<HudItemId> }) {
   const snap = useRideStore((s) => s.snapshot)
-  const rideRoute = useRideStore((s) => s.route)
-  const selected = useRouteSelection((s) => s.route)
   const system = useSettingsStore((s) => s.unitSystem)
-  const route = rideRoute ?? selected
   const idle = snap.status === 'idle'
-  const isWorkout = useRideMode() === 'workout'
-  const pct = route && route.lengthM > 0 ? Math.round((snap.distanceM / route.lengthM) * 100) : 0
 
   return (
     <section aria-label="Ride" className="ride-hud">
       <div className="tiles">
-        {!isWorkout && <Tile label="Grade" unit="%" value={idle ? '—' : snap.gradePct.toFixed(1)} source="Route" />}
-        {!isWorkout && (
+        {!hidden.has('grade') && <Tile label="Grade" unit="%" value={idle ? '—' : snap.gradePct.toFixed(1)} source="Route" />}
+        {!hidden.has('trainerGrade') && (
           <Tile
             label="Trainer grade"
             unit="%"
@@ -39,19 +35,18 @@ export default function RideHud() {
             source="Sent to trainer"
           />
         )}
-        <Tile
-          label="Distance"
-          unit={distanceUnit(system)}
-          value={metersToDistance(snap.distanceM, system).toFixed(2)}
-          source={VIRTUAL_SPEED_SOURCE}
-        />
-        <Tile label="Elapsed" unit="" value={formatDuration(snap.elapsedS)} source={VIRTUAL_SPEED_SOURCE} />
+        {!hidden.has('distance') && (
+          <Tile
+            label="Distance"
+            unit={distanceUnit(system)}
+            value={metersToDistance(snap.distanceM, system).toFixed(2)}
+            source={VIRTUAL_SPEED_SOURCE}
+          />
+        )}
+        {!hidden.has('elapsed') && (
+          <Tile label="Elapsed" unit="" value={formatDuration(snap.elapsedS)} source={VIRTUAL_SPEED_SOURCE} />
+        )}
       </div>
-      {route && !isWorkout && (
-        <p className="setting-note">
-          {`${formatDistance(snap.distanceM, system)} of ${formatDistance(route.lengthM, system)} (${pct}%)`}
-        </p>
-      )}
     </section>
   )
 }
