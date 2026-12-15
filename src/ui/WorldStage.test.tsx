@@ -80,6 +80,16 @@ describe('WorldStage', () => {
     expect(screen.queryByRole('button', { name: /3D view/ })).toBeNull()
   })
 
+  it('puts the notice in flow before the children, inside the overlay', async () => {
+    vi.mocked(isWebGlAvailable).mockReturnValue(false)
+    const { container } = render(<WorldStage>{kids()}</WorldStage>)
+    await flush()
+    const overlay = container.querySelector('.world-overlay') as HTMLElement
+    expect(overlay.firstElementChild).toHaveClass('world-notice')
+    expect(overlay.firstElementChild?.nextElementSibling).toBe(screen.getByTestId('kid'))
+    expect(css).not.toMatch(/\.world-notice\s*{[^}]*position:\s*absolute/)
+  })
+
   it('without a route the stage is a plain background with the children and no canvas', async () => {
     const { container } = render(<WorldStage>{kids()}</WorldStage>)
     await flush()

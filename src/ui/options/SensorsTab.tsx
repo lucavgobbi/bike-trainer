@@ -8,7 +8,7 @@ export default function SensorsTab() {
   return (
     <>
       <DevicePanel />
-      <section aria-label="Trainer settings"className="settings">
+      <section aria-label="Trainer settings" className="settings">
         <label className="setting">
           <span>Trainer difficulty</span>
           <input

@@ -121,11 +121,13 @@ export default function WorldStage({ children }: { children: ReactNode }) {
   return (
     <div className="world-stage">
       {active && <div ref={containerRef} className="world-canvas" role="img" aria-label="3D view of the route" />}
-      <div className="world-overlay">{children}</div>
-      {!webgl || failed ? <p role="status" className="world-notice">{UNAVAILABLE}</p> : null}
-      {active && lost && (
-        <p role="status" className="world-notice">3D view paused (graphics context lost). It resumes automatically.</p>
-      )}
+      <div className="world-overlay">
+        {!webgl || failed ? <p role="status" className="world-notice">{UNAVAILABLE}</p> : null}
+        {active && lost && (
+          <p role="status" className="world-notice">3D view paused (graphics context lost). It resumes automatically.</p>
+        )}
+        {children}
+      </div>
     </div>
   )
 }

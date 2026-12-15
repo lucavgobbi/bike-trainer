@@ -9,8 +9,8 @@ import Hud from './Hud'
 
 const route = buildRoute('r', Array.from({ length: 11 }, (_, i) => ({ lat: i * 0.0009, lon: 0, eleM: 100 + 5 * i })))
 
-const region = (name: 'top' | 'bottom', container: HTMLElement) =>
-  container.querySelector(`.hud-${name}`) as HTMLElement
+const live = (container: HTMLElement) => container.querySelector('.hud-live') as HTMLElement
+const rest = (container: HTMLElement) => container.querySelector('.hud-rest') as HTMLElement
 
 beforeEach(() => {
   resetSettingsStore()
@@ -27,26 +27,47 @@ afterEach(() => {
 describe('Hud layout', () => {
   it('split puts the live tiles on top and the ride tiles at the bottom', () => {
     const { container } = render(<Hud />)
-    expect(region('top', container)).toHaveTextContent('Power')
-    expect(region('top', container)).not.toHaveTextContent('Distance')
-    expect(region('bottom', container)).toHaveTextContent('Distance')
-    expect(region('bottom', container)).not.toHaveTextContent('Power')
+    expect(container.firstElementChild).toHaveClass('hud--split')
+    expect(live(container)).toHaveAttribute('data-region', 'top')
+    expect(live(container)).toHaveTextContent('Power')
+    expect(live(container)).not.toHaveTextContent('Distance')
+    expect(rest(container)).toHaveAttribute('data-region', 'bottom')
+    expect(rest(container)).toHaveTextContent('Distance')
+    expect(rest(container)).not.toHaveTextContent('Power')
   })
 
   it('top puts everything in the top region', () => {
     useSettingsStore.setState({ hudLayout: 'top' })
     const { container } = render(<Hud />)
-    expect(region('top', container)).toHaveTextContent('Power')
-    expect(region('top', container)).toHaveTextContent('Distance')
-    expect(region('bottom', container)).toBeEmptyDOMElement()
+    expect(container.firstElementChild).toHaveClass('hud--top')
+    expect(live(container)).toHaveAttribute('data-region', 'top')
+    expect(rest(container)).toHaveAttribute('data-region', 'top')
+    expect(live(container)).toHaveTextContent('Power')
+    expect(rest(container)).toHaveTextContent('Distance')
   })
 
   it('bottom puts everything in the bottom region', () => {
     useSettingsStore.setState({ hudLayout: 'bottom' })
     const { container } = render(<Hud />)
-    expect(region('bottom', container)).toHaveTextContent('Power')
-    expect(region('bottom', container)).toHaveTextContent('Distance')
-    expect(region('top', container)).toBeEmptyDOMElement()
+    expect(container.firstElementChild).toHaveClass('hud--bottom')
+    expect(live(container)).toHaveAttribute('data-region', 'bottom')
+    expect(rest(container)).toHaveAttribute('data-region', 'bottom')
+    expect(live(container)).toHaveTextContent('Power')
+    expect(rest(container)).toHaveTextContent('Distance')
+  })
+
+  it('switching layouts keeps the same DOM nodes and moves only the region', () => {
+    const { container } = render(<Hud />)
+    const power = screen.getByText(/^Power/).closest('.tile') as HTMLElement
+    const distance = screen.getByText(/^Distance/).closest('.tile') as HTMLElement
+    for (const layout of ['top', 'bottom', 'split'] as const) {
+      act(() => useSettingsStore.setState({ hudLayout: layout }))
+      expect(screen.getByText(/^Power/).closest('.tile')).toBe(power)
+      expect(screen.getByText(/^Distance/).closest('.tile')).toBe(distance)
+      expect(container.firstElementChild).toHaveClass(`hud--${layout}`)
+      expect(live(container)).toHaveAttribute('data-region', layout === 'bottom' ? 'bottom' : 'top')
+      expect(rest(container)).toHaveAttribute('data-region', layout === 'top' ? 'top' : 'bottom')
+    }
   })
 })
 
@@ -108,5 +129,14 @@ describe('Hud frame stats', () => {
     act(() => useSettingsStore.setState({ showFrameStats: true }))
     rerender(<Hud />)
     expect(screen.getByLabelText('Frame stats')).toHaveTextContent('60 fps')
+  })
+
+  it('renders the readout in flow, as the first row before the tiles', () => {
+    useSettingsStore.setState({ showFrameStats: true })
+    useWorldEngineStore.setState({ stats: { fps: 60, worstMs: 17, engineId: 'modern' } })
+    const { container } = render(<Hud />)
+    const hud = container.firstElementChild as HTMLElement
+    expect(hud.firstElementChild).toHaveClass('hud-stats')
+    expect(hud.firstElementChild?.nextElementSibling).toHaveClass('hud-live')
   })
 })

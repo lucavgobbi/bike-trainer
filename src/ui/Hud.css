@@ -1,29 +1,36 @@
-/* Two regions over the world; the layout setting decides which items go where. */
-.hud { --hud-scale: 1; position: absolute; inset: 0; pointer-events: none; }
+/* One column over the world. Items are always rendered in the same order (frame stats, live, rest); the layout
+   modifier only decides where the free space goes, so React never re-parents them. */
+.hud {
+  --hud-scale: 1;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  pointer-events: none;
+}
 .hud--sm { --hud-scale: 0.75; }
 .hud--lg { --hud-scale: 1.35; }
 
-.hud-top,
-.hud-bottom {
-  position: absolute;
-  left: 0;
-  right: 0;
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-}
-.hud-top { top: 0; padding-right: 60px; } /* room for the Options button */
-.hud-bottom { bottom: 0; }
-.hud-top:empty,
-.hud-bottom:empty { display: none; }
+.hud-live,
+.hud-rest { display: grid; gap: 8px; }
+.hud-live:empty,
+.hud-rest:empty { display: none; }
 
-.hud-stats {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  z-index: 1;
-}
+/* split: live on top, the rest pushed to the bottom */
+.hud--split .hud-rest { margin-top: auto; }
+/* top: everything stacked at the top (nothing pushes) */
+/* bottom: live (and the rest after it) pushed to the bottom */
+.hud--bottom .hud-live { margin-top: auto; }
+/* room for the Options button over the top row */
+.hud--split .hud-live,
+.hud--top .hud-live { padding-right: 48px; }
+
+.hud-stats { flex: none; }
 .hud-stats .frame-stats {
+  display: inline-block;
   margin: 0;
   padding: 2px 8px;
   border-radius: 6px;

@@ -42,29 +42,21 @@ export default function Hud() {
   if (isWorkout) for (const id of ['grade', 'trainerGrade', 'elevation'] as const) hidden.add(id)
   else hidden.add('workout')
 
-  const live = <LiveDashboard hidden={hidden} />
-  const rest = (
-    <>
-      <RideHud hidden={hidden} />
-      {!hidden.has('elevation') && <ElevationItem />}
-      {!hidden.has('workout') && <WorkoutHud />}
-    </>
-  )
-
+  // the same children in the same order for every layout: CSS places them, so a layout change never remounts them
   return (
-    <div className={`hud hud--${size}`}>
+    <div className={`hud hud--${size} hud--${layout}`}>
       {showFrameStats && (
         <div className="hud-stats">
           <FrameStatsPanel />
         </div>
       )}
-      <div className="hud-top">
-        {layout !== 'bottom' && live}
-        {layout === 'top' && rest}
+      <div className="hud-live" data-region={layout === 'bottom' ? 'bottom' : 'top'}>
+        <LiveDashboard hidden={hidden} />
       </div>
-      <div className="hud-bottom">
-        {layout === 'bottom' && live}
-        {layout !== 'top' && rest}
+      <div className="hud-rest" data-region={layout === 'top' ? 'top' : 'bottom'}>
+        <RideHud hidden={hidden} />
+        {!hidden.has('elevation') && <ElevationItem />}
+        {!hidden.has('workout') && <WorkoutHud />}
       </div>
     </div>
   )
