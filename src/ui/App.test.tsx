@@ -181,8 +181,8 @@ test('opening a ride from History closes Options and shows the summary card', as
   })
   expect(useOptionsStore.getState().open).toBe(false)
   expect(screen.queryByRole('dialog', { name: 'Options' })).toBeNull()
-  const card = document.querySelector('.summary-card') as HTMLElement
+  const card = screen.getByRole('dialog', { name: 'Ride summary' })
   expect(within(card).getByRole('region', { name: 'Ride summary' })).toBeInTheDocument()
-  fireEvent.click(within(card).getByRole('button', { name: 'Close summary' }))
-  expect(document.querySelector('.summary-card')).toBeNull()
+  fireEvent.click(within(card).getByRole('button', { name: 'Close Ride summary' }))
+  expect(screen.queryByRole('dialog', { name: 'Ride summary' })).toBeNull()
 })

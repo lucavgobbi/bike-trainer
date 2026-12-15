@@ -5,7 +5,8 @@ import { useSettingsStore } from '../state/settingsStore'
 import './App.css'
 import BrowserNotice from './BrowserNotice'
 import Hud from './Hud'
-import { GearIcon } from './icons'
+import { BurgerIcon } from './icons'
+import Modal from './Modal'
 import OptionsDialog from './options/OptionsDialog'
 import { useOptionsStore } from './options/optionsStore'
 import RideControlsOverlay from './RideControlsOverlay'
@@ -25,11 +26,9 @@ function SummaryHost() {
     else useRideStore.getState().reset()
   }
   return (
-    <div className="summary-overlay">
-      <div className="summary-card">
-        <RideSummary key={shown.meta.id} meta={shown.meta} samples={shown.samples} onDone={onDone} />
-      </div>
-    </div>
+    <Modal label="Ride summary" open onClose={onDone}>
+      <RideSummary key={shown.meta.id} meta={shown.meta} samples={shown.samples} />
+    </Modal>
   )
 }
 
@@ -55,7 +54,7 @@ export default function App() {
         title="Options"
         onClick={() => useOptionsStore.getState().show()}
       >
-        <GearIcon />
+        <BurgerIcon />
       </button>
       <OptionsDialog />
       <SummaryHost />

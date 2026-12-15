@@ -24,7 +24,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 test('shows totals, laps and charts', () => {
-  render(<RideSummary meta={meta()} samples={samples(120)} onDone={() => {}} />)
+  render(<RideSummary meta={meta()} samples={samples(120)} />)
   expect(screen.getByRole('heading', { name: 'Lake loop' })).toBeInTheDocument()
   const tile = (label: string) => screen.getAllByText(label)[0].nextElementSibling
   expect(tile('Moving time')).toHaveTextContent('2:00')
@@ -43,7 +43,7 @@ test('shows totals, laps and charts', () => {
 
 test('a workout ride has no elevation chart or gain, and gaps show as dashes', () => {
   const w = meta({ mode: 'workout' })
-  render(<RideSummary meta={w} samples={samples(60, () => ({ powerW: null, hrBpm: null, cadenceRpm: null, eleM: null }))} onDone={() => {}} />)
+  render(<RideSummary meta={w} samples={samples(60, () => ({ powerW: null, hrBpm: null, cadenceRpm: null, eleM: null }))} />)
   expect(screen.queryByText('Elevation gain')).toBeNull()
   expect(screen.queryByRole('img', { name: 'Elevation chart' })).toBeNull()
   expect(screen.queryByRole('img', { name: 'Power chart' })).toBeNull()
@@ -52,7 +52,7 @@ test('a workout ride has no elevation chart or gain, and gaps show as dashes', (
 
 test('uses imperial units', () => {
   useSettingsStore.setState({ unitSystem: 'imperial' })
-  render(<RideSummary meta={meta()} samples={samples(120)} onDone={() => {}} />)
+  render(<RideSummary meta={meta()} samples={samples(120)} />)
   expect(screen.getByText('Distance').nextElementSibling).toHaveTextContent('0.7 mi')
   expect(screen.getByText('Elevation gain').nextElementSibling).toHaveTextContent('ft')
 })
@@ -62,7 +62,7 @@ test('Export FIT encodes this ride and downloads it under its file name', async 
   encodeRideFit.mockResolvedValue(bytes)
   const m = meta()
   const s = samples(10)
-  render(<RideSummary meta={m} samples={s} onDone={() => {}} />)
+  render(<RideSummary meta={m} samples={s} />)
   fireEvent.click(screen.getByRole('button', { name: 'Export FIT' }))
   await waitFor(() => expect(downloadBytes).toHaveBeenCalledWith(bytes, '2026-12-14-1830-Lake-loop.fit'))
   expect(encodeRideFit).toHaveBeenCalledWith(m, s)
@@ -70,15 +70,9 @@ test('Export FIT encodes this ride and downloads it under its file name', async 
 
 test('an export failure is shown', async () => {
   encodeRideFit.mockRejectedValue(new Error('boom'))
-  render(<RideSummary meta={meta()} samples={samples(10)} onDone={() => {}} />)
+  render(<RideSummary meta={meta()} samples={samples(10)} />)
   fireEvent.click(screen.getByRole('button', { name: 'Export FIT' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not export: boom')
   expect(downloadBytes).not.toHaveBeenCalled()
 })
 
-test('Close summary calls onDone', () => {
-  const onDone = vi.fn<() => void>()
-  render(<RideSummary meta={meta()} samples={samples(10)} onDone={onDone} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Close summary' }))
-  expect(onDone).toHaveBeenCalledOnce()
-})

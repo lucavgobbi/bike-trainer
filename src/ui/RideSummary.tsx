@@ -4,7 +4,6 @@ import { encodeRideFit, fitFileName } from '../record/fitExport'
 import { computeTotals, lapTotals } from '../record/totals'
 import type { RideMeta, RideSample } from '../record/types'
 import { useSettingsStore } from '../state/settingsStore'
-import IconButton from './IconButton'
 import RideCharts from './RideCharts'
 import { distanceUnit, elevationUnit, formatDistance, formatDuration, formatElevation, kmhToSpeed, metersToDistance, metersToElevation, speedUnit } from './units'
 import './RideSummary.css'
@@ -26,10 +25,9 @@ export async function exportRide(meta: RideMeta, samples: readonly RideSample[])
 interface Props {
   meta: RideMeta
   samples: readonly RideSample[]
-  onDone(): void
 }
 
-export default function RideSummary({ meta, samples, onDone }: Props) {
+export default function RideSummary({ meta, samples }: Props) {
   const units = useSettingsStore((s) => s.unitSystem)
   const [error, setError] = useState<string | null>(null)
   const totals = computeTotals(meta, samples)
@@ -87,7 +85,6 @@ export default function RideSummary({ meta, samples, onDone }: Props) {
       {error && <p role="alert" className="error">{error}</p>}
       <div className="route-actions">
         <button type="button" onClick={() => void onExport()}>Export FIT</button>
-        <IconButton action="close" label="Close summary" onClick={onDone} />
       </div>
     </section>
   )

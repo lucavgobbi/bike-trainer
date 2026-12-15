@@ -1,7 +1,13 @@
 .modal {
   box-sizing: border-box;
-  max-width: min(960px, 96vw);
-  max-height: 92vh;
+  /* pinned 80px from the top, centred sideways, scrolls inside on a short screen */
+  position: fixed;
+  top: 80px;
+  bottom: auto;
+  margin: 0 auto;
+  width: min(960px, 96vw);
+  max-height: calc(100vh - 80px - 24px);
+  overflow: auto;
   padding: 0;
   border: 1px solid #232b36;
   border-radius: 12px;
@@ -9,5 +15,7 @@
   color: #e8ecf1;
 }
 .modal::backdrop { background: rgba(0, 0, 0, 0.6); }
-.modal-body { position: relative; padding: 16px; display: grid; gap: 12px; }
-.modal-close { position: absolute; top: 8px; right: 8px; z-index: 1; }
+.modal-body { padding: 16px; display: grid; gap: 12px; }
+/* the close button: top-right of every modal, kept in view while the content scrolls, taking no layout space */
+.modal-close { position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; height: 0; margin-bottom: -12px; }
+.modal-close > * { transform: translate(8px, -8px); }
