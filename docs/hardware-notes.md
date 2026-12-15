@@ -147,8 +147,8 @@ Setup: `npm run dev`, Chrome at `http://localhost:5173/bike-trainer/`. Use simul
 Date: ____  Chrome version: ____  OS: ____  GPU / display refresh rate: ____
 
 ## 1. First look
-"Ride demo route" with simulated devices: the 16:9 stage appears with a 3D road, water on one side, buildings on the other, and the avatar visible from behind. The metric tiles and ride HUD sit over the stage, and Start/Pause/Stop stay below it.
-- Stage appears behind the HUD (pass / fail): ____
+"Ride demo route" with simulated devices: the full-window 3D view appears with a road, water on one side, buildings on the other, and the avatar visible from behind. The metric tiles and ride HUD sit over it, and the ride controls (Start/Pause/Stop) float in the centre and fade after 3 s. Everything else lives in the Options tabs.
+- 3D view appears behind the HUD (pass / fail): ____
 - Which side is the water: ____
 - Result: ____
 
@@ -193,21 +193,21 @@ Switch to another tab for 60 s and come back: the rider hasn't jumped or sped al
 - Result: ____
 
 ## 9. HUD readability
-The numbers are readable over bright sky, water and buildings at your normal viewing distance; the Start/Pause/Stop buttons are not covered; on a narrow window (under 700 px) the tiles go to two columns and are still readable.
+The numbers are readable over bright sky, water and buildings at your normal viewing distance; the floating Start/Pause/Stop controls are not covered; on a narrow window (under 700 px) the tiles go to two columns and are still readable.
 - Result: ____
 
 ## 10. No WebGL fallback (manual browser check)
-Turn WebGL off (chrome://flags → disable hardware acceleration, or launch Chrome with `--disable-gpu --disable-software-rasterizer`) and reload: the "3D view unavailable" notice appears, the metric tiles and ride HUD flow in the page as before, and the 2D route profile, route loading, Start/Pause/Stop and the ride all still work.
+Turn WebGL off (chrome://flags → disable hardware acceleration, or launch Chrome with `--disable-gpu --disable-software-rasterizer`) and reload: the "3D view unavailable" notice appears at the top (in flow, not over the HUD), the metric tiles and ride HUD sit on the plain dark background, and the 2D route profile, route loading, Start/Pause/Stop and the ride all still work.
 - Notice shown: ____
 - 2D profile and ride work: ____
 - Result: ____
 
-## 11. Hide 3D view
-With WebGL on, click "Hide 3D view": the stage disappears, the HUD returns to normal flow and the ride keeps going; "Show 3D view" brings the world back at the rider's position. Also reload with a route selected a few times (React StrictMode mounts twice in dev): no console errors about WebGL contexts.
+## 11. 3D view toggle
+With WebGL on, untick Options → Display → 3D view: the world disappears, the HUD stays on a plain dark background and the ride keeps going; ticking it again brings the world back at the rider's position. Also reload with a route selected a few times (React StrictMode mounts twice in dev): no console errors about WebGL contexts.
 - Result: ____
 
 ## 12. Weak GPU / second device (if you have one)
-Frame rate on the weaker machine, and whether "Hide 3D view" is enough of an escape hatch.
+Frame rate on the weaker machine, and whether turning off Options → Display → 3D view is enough of an escape hatch.
 - Result: ____
 
 ## 13. Self-overlapping routes (known limitation)
