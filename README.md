@@ -1,6 +1,21 @@
 # Bike Trainer
 
-A static web app that pairs a smart trainer (FTMS), a power meter (Cycling Power) and a heart-rate strap over Web Bluetooth, shows live metrics with their source device, and controls the trainer (grade / target power). Simulated devices are available for use without hardware.
+[![Buy me a coffee](https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=&slug=lucavgobbi&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff)](https://www.buymeacoffee.com/lucavgobbi)
+
+A browser-based indoor cycling app. Pair a smart trainer (FTMS), a power meter (Cycling Power) and a heart-rate strap over Web Bluetooth, then ride GPX routes in a 3D world with the grade sent to your trainer, or follow structured workouts in ERG mode. Record rides and export them as FIT. Everything stays in your browser. Simulated devices are available for use without hardware.
+
+[View on GitHub](https://github.com/lucavgobbi/bike-trainer)
+
+## Quick start
+
+1. Use Chrome or Edge (Web Bluetooth needs a Chromium browser).
+2. Open **Options → Sensors** and pair your trainer, or click **Use simulated** to try it without hardware.
+3. Open **Options → Routes** and upload a GPX file or pick the demo route, or open **Workouts** and pick or create a workout.
+4. Press **Start** (move the mouse to show the controls).
+5. Finish with **Stop**, then export the ride as FIT from the summary or **History**.
+6. Use **Display** and **General** for the HUD, units, rider weight and FTP.
+
+🇨🇦 Proudly vibe coded in Toronto
 
 ## Run
 

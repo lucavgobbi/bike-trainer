@@ -1,11 +1,12 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { useSettingsStore } from '../../state/settingsStore'
-import { AdvancedIcon, DisplayIcon, GeneralIcon, HistoryIcon, RoutesIcon, SensorsIcon, WorkoutsIcon } from '../icons'
+import { AboutIcon, AdvancedIcon, DisplayIcon, GeneralIcon, HistoryIcon, RoutesIcon, SensorsIcon, WorkoutsIcon } from '../icons'
 import Modal from '../Modal'
 import RidesPanel from '../RidesPanel'
 import RoutePanel from '../RoutePanel'
 import SettingsPanel from '../SettingsPanel'
 import WorkoutPanel from '../WorkoutPanel'
+import AboutTab from './AboutTab'
 import AdvancedTab from './AdvancedTab'
 import DisplayTab from './DisplayTab'
 import { OPTIONS_TABS, useOptionsStore, type OptionsTabId } from './optionsStore'
@@ -13,6 +14,7 @@ import SensorsTab from './SensorsTab'
 import './OptionsDialog.css'
 
 const TAB_ICONS: Record<OptionsTabId, ReactNode> = {
+  about: <AboutIcon />,
   sensors: <SensorsIcon />,
   display: <DisplayIcon />,
   routes: <RoutesIcon />,
@@ -24,6 +26,8 @@ const TAB_ICONS: Record<OptionsTabId, ReactNode> = {
 
 function TabContent({ tab }: { tab: OptionsTabId }) {
   switch (tab) {
+    case 'about':
+      return <AboutTab />
     case 'sensors':
       return <SensorsTab />
     case 'display':

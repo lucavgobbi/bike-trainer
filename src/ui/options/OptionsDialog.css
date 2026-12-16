@@ -37,3 +37,18 @@ fieldset.hud-items { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; 
   .options-tabs [role='tab'][aria-selected='true']::before { display: none; }
   .options-main { padding: 16px; }
 }
+
+.about { display: grid; gap: 24px; }
+.about h2, .about h3, .about p { margin: 0; }
+.about header { display: grid; gap: 8px; }
+.about ol { margin: 8px 0 0; padding-left: 24px; display: grid; gap: 8px; }
+.about-links { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.about-links a.github { display: inline-flex; align-items: center; gap: 8px; color: #e8ecf1; }
+.about-links a.bmc {
+  display: inline-flex; align-items: center; gap: 8px; box-sizing: border-box; height: 40px; padding: 0 16px;
+  background: #ffdd00; color: #000; border: 1px solid #000; border-radius: 8px; text-decoration: none;
+  font-family: 'Cookie', cursive; font-size: 22px; line-height: 1;
+}
+.about-links a.bmc:hover { filter: brightness(0.95); }
+.about-links a:focus-visible { outline: 2px solid #58a6ff; outline-offset: 2px; }
+.about .muted { color: #9aa7b5; }

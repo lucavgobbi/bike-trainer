@@ -1,8 +1,9 @@
 import { create } from 'zustand'
 
-export type OptionsTabId = 'sensors' | 'display' | 'routes' | 'workouts' | 'history' | 'general' | 'advanced'
+export type OptionsTabId = 'about' | 'sensors' | 'display' | 'routes' | 'workouts' | 'history' | 'general' | 'advanced'
 
 export const OPTIONS_TABS: readonly { id: OptionsTabId; label: string }[] = [
+  { id: 'about', label: 'About' },
   { id: 'sensors', label: 'Sensors' },
   { id: 'display', label: 'Display' },
   { id: 'routes', label: 'Routes' },
@@ -23,7 +24,7 @@ interface OptionsState {
 /** Whether the Options dialog is open and on which tab. The tab lasts for the session and is not persisted. */
 export const useOptionsStore = create<OptionsState>((set) => ({
   open: false,
-  tab: 'sensors',
+  tab: 'about',
   show: (tab) => set((s) => ({ open: true, tab: tab ?? s.tab })),
   close: () => set({ open: false }),
 }))
