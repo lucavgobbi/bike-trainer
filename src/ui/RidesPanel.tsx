@@ -75,26 +75,53 @@ export default function RidesPanel({ library }: { library?: RideLibrary }) {
     }
   }
 
+  const groups: { month: string; rides: RideMeta[] }[] = []
+  for (const m of rides) {
+    const month = new Date(m.startT).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+    const last = groups[groups.length - 1]
+    if (last?.month === month) last.rides.push(m)
+    else groups.push({ month, rides: [m] })
+  }
+
   return (
     <section aria-label="Rides" className="rides">
       <h2>Rides</h2>
       {error && <p role="alert" className="error">{error}</p>}
       {!storageOk && <p className="setting-note">Rides can't be saved in this browser</p>}
-      {storageOk && rides.length === 0 && <p className="setting-note">No saved rides yet</p>}
-      <ul className="ride-list" aria-label="Ride list">
-        {rides.map((m) => (
-          <li key={m.id}>
-            <span>
-              {`${new Date(m.startT).toLocaleString()} · ${m.name} · ${formatDuration(durationS(m))} · ${m.distanceM === undefined ? '—' : formatDistance(m.distanceM, units)}`}
-            </span>
-            <div className="workout-actions">
-              <button type="button" aria-label={`Open ${m.name}`} onClick={() => void act(m.id, 'open')}>Open</button>
-              <button type="button" aria-label={`Export ${m.name}`} onClick={() => void act(m.id, 'export')}>Export FIT</button>
-              <IconButton action="remove" label={`Delete ride ${m.name}`} onClick={() => void remove(m.id)} />
-            </div>
-          </li>
-        ))}
-      </ul>
+      {storageOk && rides.length === 0 && <p className="rides-empty">No saved rides yet — finished rides show up here.</p>}
+      {groups.map((g) => (
+        <div key={g.month} className="ride-month">
+          <h3>{g.month}</h3>
+          <ul className="ride-list" aria-label={`Rides in ${g.month}`}>
+            {g.rides.map((m) => (
+              <li key={m.id} className="ride-row">
+                <div className="ride-main">
+                  <span className="ride-name">{m.name}</span>
+                  <span className="ride-sub">
+                    {new Date(m.startT).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                    <span className="ride-tag">{m.mode === 'workout' ? 'Workout' : 'Route'}</span>
+                  </span>
+                </div>
+                <dl className="ride-stats">
+                  <div>
+                    <dt>Time</dt>
+                    <dd>{formatDuration(durationS(m))}</dd>
+                  </div>
+                  <div>
+                    <dt>Distance</dt>
+                    <dd>{m.distanceM === undefined ? '—' : formatDistance(m.distanceM, units)}</dd>
+                  </div>
+                </dl>
+                <div className="ride-actions">
+                  <button type="button" aria-label={`Open ${m.name}`} onClick={() => void act(m.id, 'open')}>Open</button>
+                  <button type="button" aria-label={`Export ${m.name}`} onClick={() => void act(m.id, 'export')}>Export FIT</button>
+                  <IconButton action="remove" label={`Delete ride ${m.name}`} onClick={() => void remove(m.id)} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </section>
   )
 }

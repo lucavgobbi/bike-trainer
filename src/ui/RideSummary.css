@@ -10,7 +10,22 @@
 .ride-chart .rc-line { fill: none; stroke: #fbbf24; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .summary-laps { border-collapse: collapse; }
 .summary-laps th, .summary-laps td { text-align: left; padding: 4px 10px 4px 0; border-bottom: 1px solid #232b36; font-variant-numeric: tabular-nums; }
-.ride-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.ride-list li { display: grid; gap: 6px; }
+.rides-empty { margin: 0; padding: 24px 0; text-align: center; color: #9aa7b5; }
+.ride-month h3 { margin: 16px 0 8px; font-size: 0.8rem; font-weight: 400; color: #9aa7b5; text-transform: uppercase; letter-spacing: 0.04em; }
+.ride-list { list-style: none; margin: 0; padding: 0; }
+.ride-row { display: flex; align-items: center; gap: 16px; padding: 12px 8px; border-bottom: 1px solid #232b36; }
+.ride-row:hover { background: rgba(255, 255, 255, 0.04); }
+.ride-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.ride-name { font-weight: 600; color: #e8ecf1; overflow-wrap: anywhere; }
+.ride-sub { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #9aa7b5; }
+.ride-tag { padding: 0 8px; border: 1px solid #232b36; border-radius: 999px; font-size: 0.7rem; }
+.ride-stats { display: flex; gap: 16px; margin: 0; font-variant-numeric: tabular-nums; }
+.ride-stats dt { font-size: 0.7rem; color: #9aa7b5; }
+.ride-stats dd { margin: 0; color: #e8ecf1; }
+.ride-actions { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 639px) {
+  .ride-row { flex-wrap: wrap; gap: 8px 16px; }
+  .ride-main { flex-basis: 100%; }
+}
 .unfinished-rides { display: grid; gap: 8px; padding: 8px 12px; background: #3b2f12; border: 1px solid #fbbf24; border-radius: 8px; }
 .unfinished-ride { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

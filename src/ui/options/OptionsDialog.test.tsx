@@ -140,7 +140,7 @@ test('Workouts has New workout', () => {
 test('History has the rides list', () => {
   render(<OptionsDialog />)
   act(() => useOptionsStore.getState().show('history'))
-  expect(panel().getByRole('list', { name: 'Ride list' })).toBeInTheDocument()
+  expect(panel().getByRole('region', { name: 'Rides' })).toBeInTheDocument()
 })
 
 test('General has rider weight, FTP and auto-pause', () => {

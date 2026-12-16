@@ -90,7 +90,7 @@ test('a recovered ride appears in the Rides list right after Save', async () => 
       <RidesPanel library={lib} />
     </>,
   )
-  expect(await screen.findByText('No saved rides yet')).toBeInTheDocument()
+  expect(await screen.findByText(/^No saved rides yet/)).toBeInTheDocument()
   fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
   expect(await screen.findByRole('button', { name: 'Open Interrupted' })).toBeInTheDocument()
 })
