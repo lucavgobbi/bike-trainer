@@ -90,7 +90,7 @@ export default function RidesPanel({ library }: { library?: RideLibrary }) {
             <div className="workout-actions">
               <button type="button" aria-label={`Open ${m.name}`} onClick={() => void act(m.id, 'open')}>Open</button>
               <button type="button" aria-label={`Export ${m.name}`} onClick={() => void act(m.id, 'export')}>Export FIT</button>
-              <IconButton action="remove" confirm label={`Delete ride ${m.name}`} onClick={() => void remove(m.id)} />
+              <IconButton action="remove" label={`Delete ride ${m.name}`} onClick={() => void remove(m.id)} />
             </div>
           </li>
         ))}

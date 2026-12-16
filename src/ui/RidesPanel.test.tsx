@@ -75,15 +75,14 @@ test('Export FIT encodes the stored ride and downloads it', async () => {
   expect(encodeRideFit.mock.calls[0][1]).toHaveLength(30)
 })
 
-test('Delete needs a second click, then removes the ride and its samples', async () => {
+test('Delete asks first, then removes the ride and its samples', async () => {
   const lib = makeLib()
   await store(lib, 'a', START)
   render(<RidesPanel library={lib} />)
   const del = await screen.findByRole('button', { name: 'Delete ride Ride a' })
   fireEvent.click(del)
-  expect(del).toHaveAttribute('data-armed', 'true')
   expect(await lib.list()).toHaveLength(1)
-  fireEvent.click(del)
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
   await waitFor(() => expect(screen.queryByRole('listitem')).toBeNull())
   expect(await lib.load('a')).toBeNull()
   expect(screen.getByText('No saved rides yet')).toBeInTheDocument()

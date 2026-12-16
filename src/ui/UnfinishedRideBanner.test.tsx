@@ -20,12 +20,11 @@ async function storeUnfinished(lib: RideLibrary, id = 'u1') {
   await lib.appendSamples(id, 0, rideSamples(150))
 }
 
-/** Discard is two-step: the first click arms it, the second discards. */
+/** Discard asks first: the popover's Discard button confirms. */
 async function discardRide() {
   const btn = await screen.findByRole('button', { name: /^Discard unfinished ride from / })
   fireEvent.click(btn)
-  expect(btn).toHaveAttribute('data-armed', 'true')
-  fireEvent.click(btn)
+  fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
 }
 
 beforeEach(() => {

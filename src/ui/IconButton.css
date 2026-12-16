@@ -52,7 +52,56 @@
   cursor: not-allowed;
 }
 
-.icon-btn[data-armed='true'] {
+.confirm-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.confirm-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 10;
+  display: grid;
+  gap: 8px;
+  width: max-content;
+  max-width: min(280px, 80vw);
+  padding: 12px;
+  background: #1b222c;
+  border: 1px solid #232b36;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  color: #e8ecf1;
+}
+
+.confirm-pop--up {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+
+.confirm-pop--left {
+  left: auto;
+  right: 0;
+}
+
+.confirm-pop p {
+  margin: 0;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.confirm-actions button {
+  min-height: 32px;
+  padding: 4px 12px;
+}
+
+.confirm-actions .danger {
   background: #f85149;
   border-color: #f85149;
   color: #0b0d10;

@@ -138,7 +138,7 @@ export default function WorkoutPanel({ library }: { library?: WorkoutLibrary }) 
           ) : (
             <>
               <button type="button" aria-label={`Edit ${w.name}`} disabled={rideActive} onClick={() => setEditing(structuredClone(w))}>Edit</button>
-              <IconButton action="remove" confirm label={`Delete workout ${w.name}`} disabled={rideActive} onClick={() => void remove(w)} />
+              <IconButton action="remove" label={`Delete workout ${w.name}`} disabled={rideActive} onClick={() => void remove(w)} />
             </>
           )}
         </div>

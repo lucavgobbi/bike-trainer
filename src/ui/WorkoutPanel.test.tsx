@@ -86,9 +86,8 @@ test('duplicating a built-in saves an editable copy that can be edited and delet
 
   const del = screen.getByRole('button', { name: 'Delete workout Renamed' })
   fireEvent.click(del)
-  expect(del).toHaveAttribute('data-armed', 'true')
   expect(await library.list()).toHaveLength(1)
-  fireEvent.click(del)
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
   await waitFor(async () => expect(await library.list()).toEqual([]))
 })
 
@@ -127,19 +126,18 @@ test('deleting the selected workout clears the selection', async () => {
   expect(useRouteSelection.getState().workout?.id).toBe('mine')
   const del = screen.getByRole('button', { name: 'Delete workout Mine' })
   fireEvent.click(del)
-  fireEvent.click(del)
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
   await waitFor(() => expect(useRouteSelection.getState().workout).toBeNull())
 })
 
-test('deleting a workout needs two clicks', async () => {
+test('deleting a workout needs a confirmation', async () => {
   const library = makeLib()
   await library.save({ id: 'mine', name: 'Mine', blocks: [{ kind: 'steady', durationS: 60, targetPct: 50 }] })
   render(<WorkoutPanel library={library} />)
   const del = await screen.findByRole('button', { name: 'Delete workout Mine' })
   fireEvent.click(del)
   expect(await library.list()).toHaveLength(1)
-  expect(del).toHaveAttribute('data-armed', 'true')
-  fireEvent.click(del)
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
   await waitFor(async () => expect(await library.list()).toEqual([]))
 })
 

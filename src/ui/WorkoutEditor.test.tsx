@@ -15,6 +15,11 @@ function setup(initial: Workout = base) {
   return { onSave, onCancel }
 }
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+/** Remove buttons ask first: click it, then confirm in the popover. */
+const del = (name: string) => {
+  click(name)
+  click('Delete')
+}
 const addStep = (kind: string, menu = 'Add step') => {
   click(menu)
   fireEvent.click(screen.getByRole('menuitem', { name: kind }))
@@ -50,7 +55,7 @@ test('adds, reorders with buttons and deletes steps', () => {
   expect(screen.getByLabelText('step 3 duration')).toBeInTheDocument()
   click('Move step 3 up') // free before ramp
   click('Move step 1 down') // steady after free
-  click('Delete step 3') // drops the ramp
+  del('Delete step 3') // drops the ramp
   expect(screen.queryByLabelText('step 3 duration')).not.toBeInTheDocument()
   click('Save')
   const saved = onSave.mock.calls[0][0] as Workout
@@ -66,7 +71,7 @@ test('a repeat holds its own steps and expands to the chart', () => {
   type('repeat 1 step 1 duration', '1:00')
   type('repeat 1 step 2 duration', '0:30')
   addStep('Ramp', 'Add step to repeat 1')
-  click('Delete repeat 1 step 3')
+  del('Delete repeat 1 step 3')
   click('Move repeat 1 step 2 up')
   expect(screen.getByText('Total 6:00')).toBeInTheDocument()
   click('Save')
@@ -100,7 +105,7 @@ test('validation messages block saving', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   expect(onSave).toHaveBeenCalledTimes(1)
   // Empty workout.
-  click('Delete step 1')
+  del('Delete step 1')
   expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   expect(screen.getByRole('list', { name: 'Problems' })).toHaveTextContent(/at least one step/)
 })

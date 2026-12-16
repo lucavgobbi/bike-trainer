@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState, type JSX } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type JSX } from 'react'
 import { CloseIcon, PlusIcon, TrashIcon, UndoIcon, UploadIcon } from './icons'
 import './IconButton.css'
 
 export type IconAction = 'add' | 'remove' | 'close' | 'cancel' | 'upload'
-
-const ARM_MS = 3000
 
 const ICONS: Record<IconAction, () => JSX.Element> = {
   add: PlusIcon,
@@ -14,56 +12,127 @@ const ICONS: Record<IconAction, () => JSX.Element> = {
   upload: UploadIcon,
 }
 
+/** Fired when a confirm popover opens, so any other open one closes (one at a time). */
+const OPENED = 'iconbutton-confirm-opened'
+
 export interface IconButtonProps {
   action: IconAction
   label: string
   onClick(): void
-  /** Two-step: the first click arms the button, a second click within 3 s runs onClick. */
-  confirm?: boolean
+  /** `action="remove"` always asks first; this is the confirming button's text ("Delete" by default). */
+  confirmText?: string
   disabled?: boolean
   className?: string
 }
 
-export default function IconButton({ action, label, onClick, confirm, disabled, className }: IconButtonProps) {
-  const [armed, setArmed] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+export default function IconButton({ action, label, onClick, confirmText = 'Delete', disabled, className }: IconButtonProps) {
+  const asks = action === 'remove'
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  const [flip, setFlip] = useState({ up: false, left: false })
+  const wrap = useRef<HTMLSpanElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const pop = useRef<HTMLDivElement>(null)
+  const cancelBtn = useRef<HTMLButtonElement>(null)
 
-  const disarm = () => {
-    clearTimeout(timer.current)
-    setArmed(false)
-  }
+  const close = useCallback((refocus: boolean) => {
+    setOpen(false)
+    if (refocus) trigger.current?.focus()
+  }, [])
 
-  useEffect(() => () => clearTimeout(timer.current), [])
+  // Keep the popover inside the modal (or viewport) by flipping it up and/or to the right edge.
+  useLayoutEffect(() => {
+    if (!open || !pop.current) return
+    const r = pop.current.getBoundingClientRect()
+    const bounds = wrap.current?.closest('dialog')?.getBoundingClientRect()
+    const right = Math.min(window.innerWidth, bounds?.right ?? Infinity)
+    const bottom = Math.min(window.innerHeight, bounds?.bottom ?? Infinity)
+    setFlip({ up: r.bottom > bottom, left: r.right > right })
+    cancelBtn.current?.focus()
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      // Only the popover closes: keep the Esc from reaching the parent dialog.
+      e.preventDefault()
+      e.stopPropagation()
+      close(true)
+    }
+    const onDown = (e: MouseEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) close(false)
+    }
+    const onOther = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== id) close(false)
+    }
+    document.addEventListener('keydown', onKey, true)
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener(OPENED, onOther)
+    return () => {
+      document.removeEventListener('keydown', onKey, true)
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener(OPENED, onOther)
+    }
+  }, [open, close, id])
 
   const handleClick = () => {
-    if (!confirm) {
+    if (!asks) {
       onClick()
       return
     }
-    if (armed) {
-      disarm()
-      onClick()
-      return
-    }
-    setArmed(true)
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => setArmed(false), ARM_MS)
+    if (open) return close(false)
+    document.dispatchEvent(new CustomEvent(OPENED, { detail: id }))
+    setFlip({ up: false, left: false })
+    setOpen(true)
   }
 
-  const name = armed ? `${label} (click again to confirm)` : label
   const Icon = ICONS[action]
-  return (
+  const button = (
     <button
+      ref={trigger}
       type="button"
       className={`icon-btn icon-btn--${action}${className ? ` ${className}` : ''}`}
-      aria-label={name}
-      title={name}
-      data-armed={armed ? 'true' : undefined}
+      aria-label={label}
+      title={label}
+      aria-haspopup={asks ? 'dialog' : undefined}
+      aria-expanded={asks ? open : undefined}
       disabled={disabled}
       onClick={handleClick}
-      onBlur={confirm ? disarm : undefined}
     >
       <Icon />
     </button>
+  )
+  if (!asks) return button
+
+  const question = `${label}?`
+  return (
+    <span className="confirm-anchor" ref={wrap}>
+      {button}
+      {open && (
+        <div
+          ref={pop}
+          role="alertdialog"
+          aria-label={question}
+          aria-describedby={`${id}-text`}
+          className={`confirm-pop${flip.up ? ' confirm-pop--up' : ''}${flip.left ? ' confirm-pop--left' : ''}`}
+        >
+          <p id={`${id}-text`}>{question}</p>
+          <div className="confirm-actions">
+            <button type="button" ref={cancelBtn} onClick={() => close(true)}>Cancel</button>
+            <button
+              type="button"
+              className="danger"
+              onClick={() => {
+                close(false)
+                onClick()
+              }}
+            >
+              {confirmText}
+            </button>
+          </div>
+        </div>
+      )}
+    </span>
   )
 }

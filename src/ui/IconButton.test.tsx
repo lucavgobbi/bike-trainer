@@ -1,14 +1,9 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'vitest'
 import IconButton, { type IconAction } from './IconButton'
+import Modal from './Modal'
 
-beforeEach(() => {
-  vi.useFakeTimers()
-})
-afterEach(() => {
-  cleanup()
-  vi.useRealTimers()
-})
+afterEach(cleanup)
 
 test.each<IconAction>(['add', 'remove', 'close', 'cancel', 'upload'])('%s renders its class, aria-label and title', (action) => {
   render(<IconButton action={action} label="Do it" onClick={() => {}} />)
@@ -25,61 +20,95 @@ test('click calls onClick', () => {
   expect(onClick).toHaveBeenCalledOnce()
 })
 
-test('confirm: the first click arms, the second calls onClick once', () => {
+test('remove opens a confirm popover instead of calling onClick', () => {
   const onClick = vi.fn<() => void>()
-  render(<IconButton action="remove" label="Delete x" confirm onClick={onClick} />)
+  render(<IconButton action="remove" label="Delete x" onClick={onClick} />)
   fireEvent.click(screen.getByRole('button', { name: 'Delete x' }))
   expect(onClick).not.toHaveBeenCalled()
-  const armed = screen.getByRole('button', { name: 'Delete x (click again to confirm)' })
-  expect(armed).toHaveAttribute('data-armed', 'true')
-  expect(armed).toHaveAttribute('title', 'Delete x (click again to confirm)')
-  fireEvent.click(armed)
+  const pop = screen.getByRole('alertdialog', { name: 'Delete x?' })
+  expect(pop).toHaveTextContent('Delete x?')
+  expect(pop).toHaveAttribute('aria-describedby')
+  expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+})
+
+test('confirm runs onClick once and closes; confirmText customises the button', () => {
+  const onClick = vi.fn<() => void>()
+  render(<IconButton action="remove" label="Clear log" confirmText="Clear" onClick={onClick} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Clear log' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
   expect(onClick).toHaveBeenCalledOnce()
-  expect(screen.getByRole('button', { name: 'Delete x' })).not.toHaveAttribute('data-armed')
+  expect(screen.queryByRole('alertdialog')).toBeNull()
 })
 
-test('confirm: the arm clears after 3 s and the next click only re-arms', () => {
-  const onClick = vi.fn<() => void>()
-  render(<IconButton action="remove" label="Delete x" confirm onClick={onClick} />)
+test('the default confirm button says Delete', () => {
+  render(<IconButton action="remove" label="Delete x" onClick={() => {}} />)
   fireEvent.click(screen.getByRole('button', { name: 'Delete x' }))
-  act(() => {
-    vi.advanceTimersByTime(3000)
-  })
-  const btn = screen.getByRole('button', { name: 'Delete x' })
-  expect(btn).not.toHaveAttribute('data-armed')
-  fireEvent.click(btn)
-  expect(onClick).not.toHaveBeenCalled()
-  expect(btn).toHaveAttribute('data-armed', 'true')
+  expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('danger')
 })
 
-test('confirm: blur disarms', () => {
+test('Cancel closes the popover without calling onClick', () => {
   const onClick = vi.fn<() => void>()
-  render(<IconButton action="remove" label="Delete x" confirm onClick={onClick} />)
-  const btn = screen.getByRole('button', { name: 'Delete x' })
-  fireEvent.click(btn)
-  expect(btn).toHaveAttribute('data-armed', 'true')
-  fireEvent.blur(btn)
-  expect(btn).not.toHaveAttribute('data-armed')
+  render(<IconButton action="remove" label="Delete x" onClick={onClick} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Delete x' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(onClick).not.toHaveBeenCalled()
 })
 
-test('confirm: arming one button then clicking another arms the second and runs neither', () => {
+test('Esc closes only the popover: the parent dialog never sees it', () => {
+  const onClick = vi.fn<() => void>()
+  const parentKey = vi.fn<() => void>()
+  render(
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- stands in for the parent dialog
+    <div onKeyDown={parentKey}>
+      <IconButton action="remove" label="Delete x" onClick={onClick} />
+    </div>,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Delete x' }))
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Cancel' }), { key: 'Escape' })
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(onClick).not.toHaveBeenCalled()
+  expect(parentKey).not.toHaveBeenCalled()
+  expect(screen.getByRole('button', { name: 'Delete x' })).toHaveFocus()
+})
+
+test('Esc inside a modal leaves the modal open', () => {
+  const onClose = vi.fn<() => void>()
+  render(
+    <Modal label="Rides" open onClose={onClose}>
+      <IconButton action="remove" label="Delete x" onClick={() => {}} />
+    </Modal>,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Delete x' }))
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Cancel' }), { key: 'Escape' })
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(onClose).not.toHaveBeenCalled()
+})
+
+test('a click outside closes the popover', () => {
+  const onClick = vi.fn<() => void>()
+  render(<IconButton action="remove" label="Delete x" onClick={onClick} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Delete x' }))
+  fireEvent.mouseDown(document.body)
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(onClick).not.toHaveBeenCalled()
+})
+
+test('only one popover is open at a time', () => {
   const a = vi.fn<() => void>()
   const b = vi.fn<() => void>()
   render(
     <>
-      <IconButton action="remove" label="Delete a" confirm onClick={a} />
-      <IconButton action="remove" label="Delete b" confirm onClick={b} />
+      <IconButton action="remove" label="Delete a" onClick={a} />
+      <IconButton action="remove" label="Delete b" onClick={b} />
     </>,
   )
   fireEvent.click(screen.getByRole('button', { name: 'Delete a' }))
-  const second = screen.getByRole('button', { name: 'Delete b' })
-  // A real click moves focus, so the first button blurs before the second one receives the click.
-  fireEvent.blur(screen.getByRole('button', { name: 'Delete a (click again to confirm)' }))
-  fireEvent.click(second)
+  fireEvent.click(screen.getByRole('button', { name: 'Delete b' }))
+  expect(screen.getAllByRole('alertdialog')).toHaveLength(1)
+  expect(screen.getByRole('alertdialog', { name: 'Delete b?' })).toBeInTheDocument()
   expect(a).not.toHaveBeenCalled()
   expect(b).not.toHaveBeenCalled()
-  expect(second).toHaveAttribute('data-armed', 'true')
-  expect(screen.getByRole('button', { name: 'Delete a' })).not.toHaveAttribute('data-armed')
 })
 
 test('disabled blocks clicks', () => {
@@ -87,11 +116,4 @@ test('disabled blocks clicks', () => {
   render(<IconButton action="add" label="Add" disabled onClick={onClick} />)
   fireEvent.click(screen.getByRole('button', { name: 'Add' }))
   expect(onClick).not.toHaveBeenCalled()
-})
-
-test('unmounting clears the arm timer', () => {
-  const { unmount } = render(<IconButton action="remove" label="Delete x" confirm onClick={() => {}} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Delete x' }))
-  unmount()
-  expect(vi.getTimerCount()).toBe(0)
 })

@@ -144,7 +144,7 @@ export default function RoutePanel({ library, showProfile = true }: { library?: 
                 {r.name} · {formatDistance(r.lengthM, system)} · ↑ {formatElevation(r.ascentM, system)}
               </span>
               <button type="button" disabled={rideActive} onClick={() => void choose(r.id, r.name)}>Select</button>
-              <IconButton action="remove" confirm label={`Delete route ${r.name}`} disabled={rideActive} onClick={() => void remove(r.id)} />
+              <IconButton action="remove" label={`Delete route ${r.name}`} disabled={rideActive} onClick={() => void remove(r.id)} />
             </li>
           ))}
         </ul>

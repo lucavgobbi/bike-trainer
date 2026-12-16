@@ -79,7 +79,7 @@ export default function UnfinishedRideBanner({ library }: { library?: RideLibrar
         <div className="unfinished-ride" key={r.meta.id}>
           <span>{`Unfinished ride from ${clock(r.meta.startT)} (${Math.round(computeTotals(r.meta, r.samples).movingS / 60)} min)`}</span>
           <button type="button" onClick={() => void save(r)}>Save</button>
-          <IconButton action="remove" confirm label={`Discard unfinished ride from ${clock(r.meta.startT)}`} onClick={() => void discard(r)} />
+          <IconButton action="remove" confirmText="Discard" label={`Discard unfinished ride from ${clock(r.meta.startT)}`} onClick={() => void discard(r)} />
         </div>
       ))}
     </section>
