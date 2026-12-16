@@ -16,10 +16,10 @@ const ROWS: { kind: DeviceKind; label: string }[] = [
 ]
 
 const STATUS_TEXT = {
-  connected: 'connected',
-  connecting: 'connecting…',
-  reconnecting: 'reconnecting…',
-  disconnected: 'disconnected',
+  connected: 'Connected',
+  connecting: 'Connecting…',
+  reconnecting: 'Reconnecting…',
+  disconnected: 'Connection lost',
 } as const
 
 function makeSim(kind: DeviceKind): Device {
@@ -82,21 +82,30 @@ export default function DevicePanel() {
           <div className="device-row" key={kind} data-kind={kind}>
             <div className="device-main">
               <span className="device-label">{label}</span>
-              <span className="device-name">{device ? device.name : 'not connected'}</span>
-              <span className={`chip chip-${device ? st : 'disconnected'}`}>
-                {device ? STATUS_TEXT[st] : 'disconnected'}
-              </span>
+              {device ? (
+                <>
+                  <span className="device-name">{device.name}</span>
+                  <span className={`chip chip-${st}`}>{STATUS_TEXT[st]}</span>
+                </>
+              ) : (
+                <span className="device-name muted">Not connected</span>
+              )}
             </div>
             <div className="device-actions">
-              <button onClick={() => pair(kind)} disabled={!bluetooth}>Pair</button>
-              <button onClick={() => connect(kind, makeSim(kind))}>Use simulated</button>
-              <button onClick={() => useLiveStore.getState().detach(kind)} disabled={!device}>
-                Disconnect
-              </button>
-              {device?.simulated && (
-                <button onClick={() => (device as Device & { disconnectForTest(): void }).disconnectForTest()}>
-                  Simulate dropout
-                </button>
+              {device ? (
+                <>
+                  <button onClick={() => useLiveStore.getState().detach(kind)}>Disconnect</button>
+                  {device.simulated && (
+                    <button onClick={() => (device as Device & { disconnectForTest(): void }).disconnectForTest()}>
+                      Simulate dropout
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button onClick={() => pair(kind)} disabled={!bluetooth}>Pair</button>
+                  <button onClick={() => connect(kind, makeSim(kind))}>Use simulated</button>
+                </>
               )}
             </div>
             {kind === 'trainer' && caps && (
