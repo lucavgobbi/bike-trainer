@@ -16,6 +16,11 @@ const SIZES: readonly { id: HudSize; label: string }[] = [
   { id: 'lg', label: 'Large' },
 ]
 
+const UNITS: readonly { id: 'metric' | 'imperial'; label: string }[] = [
+  { id: 'metric', label: 'Metric' },
+  { id: 'imperial', label: 'Imperial' },
+]
+
 const ITEM_LABELS: Record<HudItemId, string> = {
   power: 'Power',
   cadence: 'Cadence',
@@ -36,12 +41,12 @@ function Radios<T extends string>(props: {
   onChange(v: T): void
 }) {
   return (
-    <div className="setting" role="radiogroup" aria-label={props.label}>
+    <div className="setting radios" role="radiogroup" aria-label={props.label}>
       <span>{props.label}</span>
       {props.options.map((o) => (
         <label key={o.id}>
           <input type="radio" name={props.label} checked={props.value === o.id} onChange={() => props.onChange(o.id)} />
-          {` ${o.label}`}
+          {o.label}
         </label>
       ))}
     </div>
@@ -67,14 +72,18 @@ export default function DisplayTab() {
       <h2>Display</h2>
       <Radios label="HUD layout" options={LAYOUTS} value={s.hudLayout} onChange={(hudLayout) => s.update({ hudLayout })} />
       <Radios label="HUD size" options={SIZES} value={s.hudSize} onChange={(hudSize) => s.update({ hudSize })} />
-      <fieldset className="setting hud-items">
+      <fieldset className="hud-items">
         <legend>HUD items</legend>
-        {HUD_ITEMS.map((id) => (
-          <label key={id}>
-            <input type="checkbox" checked={!s.hudHidden.includes(id)} onChange={(e) => toggleItem(id, e.target.checked)} />
-            {` ${ITEM_LABELS[id]}`}
-          </label>
-        ))}
+        <ul>
+          {HUD_ITEMS.map((id) => (
+            <li key={id}>
+              <label>
+                <input type="checkbox" checked={!s.hudHidden.includes(id)} onChange={(e) => toggleItem(id, e.target.checked)} />
+                {ITEM_LABELS[id]}
+              </label>
+            </li>
+          ))}
+        </ul>
       </fieldset>
       <p className="setting-note">Items that don't apply to the current ride are hidden automatically.</p>
       <label className="setting">
@@ -105,11 +114,12 @@ export default function DisplayTab() {
       <p className="setting-note">{runningTheme.description}</p>
       {!webgl && <p className="setting-note">3D view unavailable in this browser.</p>}
       {webgl && fellBack && <p role="status" className="setting-note">{chosen.name} graphics couldn't start; using 90s games.</p>}
-      <div className="setting" role="group" aria-label="Units">
-        <span>Units</span>
-        <button type="button" aria-pressed={sys === 'metric'} onClick={() => s.update({ unitSystem: 'metric' })}>Metric</button>
-        <button type="button" aria-pressed={sys === 'imperial'} onClick={() => s.update({ unitSystem: 'imperial' })}>Imperial</button>
-      </div>
+      <Radios
+        label="Units"
+        options={UNITS}
+        value={sys}
+        onChange={(unitSystem) => s.update({ unitSystem })}
+      />
     </section>
   )
 }

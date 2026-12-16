@@ -50,10 +50,10 @@ test('3D view checkbox follows show3d', () => {
   expect(useSettingsStore.getState().show3d).toBe(false)
 })
 
-test('units buttons switch the unit system', () => {
+test('units radios switch the unit system', () => {
   render(<DisplayTab />)
-  expect(screen.getByRole('button', { name: 'Metric' })).toHaveAttribute('aria-pressed', 'true')
-  fireEvent.click(screen.getByRole('button', { name: 'Imperial' }))
+  expect(screen.getByRole('radio', { name: 'Metric' })).toBeChecked()
+  fireEvent.click(screen.getByRole('radio', { name: 'Imperial' }))
   expect(useSettingsStore.getState().unitSystem).toBe('imperial')
 })
 

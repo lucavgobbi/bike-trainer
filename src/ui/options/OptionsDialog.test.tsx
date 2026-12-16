@@ -108,12 +108,12 @@ test('Display has layout, size, item checkboxes, engine, 3D view and units, and 
     expect(p.getByRole('checkbox', { name })).toBeInTheDocument()
   }
   expect(p.getByLabelText('Graphics')).toBeInTheDocument()
-  expect(p.getByRole('group', { name: 'Units' })).toBeInTheDocument()
+  expect(p.getByRole('radiogroup', { name: 'Units' })).toBeInTheDocument()
   fireEvent.click(p.getByRole('radio', { name: 'All on top' }))
   fireEvent.click(p.getByRole('radio', { name: 'Small' }))
   fireEvent.click(p.getByRole('checkbox', { name: 'Speed' }))
   fireEvent.click(p.getByRole('checkbox', { name: '3D view' }))
-  fireEvent.click(p.getByRole('button', { name: 'Imperial' }))
+  fireEvent.click(p.getByRole('radio', { name: 'Imperial' }))
   expect(useSettingsStore.getState()).toMatchObject({
     hudLayout: 'top',
     hudSize: 'sm',
