@@ -47,7 +47,7 @@ fieldset.hud-items { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; 
 .about-links a.bmc {
   display: inline-flex; align-items: center; gap: 8px; box-sizing: border-box; height: 40px; padding: 0 16px;
   background: #ffdd00; color: #000; border: 1px solid #000; border-radius: 8px; text-decoration: none;
-  font-family: 'Cookie', cursive; font-size: 22px; line-height: 1;
+  font: inherit; line-height: normal;
 }
 .about-links a.bmc:hover { filter: brightness(0.95); }
 .about-links a:focus-visible { outline: 2px solid #58a6ff; outline-offset: 2px; }
