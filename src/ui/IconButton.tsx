@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type JSX } from 'react'
+import { placePopover } from './placePopover'
 import { CloseIcon, PlusIcon, TrashIcon, UndoIcon, UploadIcon } from './icons'
 import './IconButton.css'
 
@@ -29,7 +30,7 @@ export default function IconButton({ action, label, onClick, confirmText = 'Dele
   const asks = action === 'remove'
   const id = useId()
   const [open, setOpen] = useState(false)
-  const [flip, setFlip] = useState({ up: false, left: false })
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const wrap = useRef<HTMLSpanElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const pop = useRef<HTMLDivElement>(null)
@@ -40,14 +41,12 @@ export default function IconButton({ action, label, onClick, confirmText = 'Dele
     if (refocus) trigger.current?.focus()
   }, [])
 
-  // Keep the popover inside the modal (or viewport) by flipping it up and/or to the right edge.
+  // Fixed position from the trigger's rect, so scrolling ancestors cannot clip it.
   useLayoutEffect(() => {
-    if (!open || !pop.current) return
-    const r = pop.current.getBoundingClientRect()
-    const bounds = wrap.current?.closest('dialog')?.getBoundingClientRect()
-    const right = Math.min(window.innerWidth, bounds?.right ?? Infinity)
-    const bottom = Math.min(window.innerHeight, bounds?.bottom ?? Infinity)
-    setFlip({ up: r.bottom > bottom, left: r.right > right })
+    if (!open || !pop.current || !trigger.current) return
+    const size = pop.current.getBoundingClientRect()
+    const { top, left } = placePopover(trigger.current.getBoundingClientRect(), size, { width: window.innerWidth, height: window.innerHeight })
+    setPos({ top, left })
     cancelBtn.current?.focus()
   }, [open])
 
@@ -69,10 +68,15 @@ export default function IconButton({ action, label, onClick, confirmText = 'Dele
     document.addEventListener('keydown', onKey, true)
     document.addEventListener('mousedown', onDown)
     document.addEventListener(OPENED, onOther)
+    const onMove = () => close(false)
+    window.addEventListener('scroll', onMove, true)
+    window.addEventListener('resize', onMove)
     return () => {
       document.removeEventListener('keydown', onKey, true)
       document.removeEventListener('mousedown', onDown)
       document.removeEventListener(OPENED, onOther)
+      window.removeEventListener('scroll', onMove, true)
+      window.removeEventListener('resize', onMove)
     }
   }, [open, close, id])
 
@@ -83,7 +87,7 @@ export default function IconButton({ action, label, onClick, confirmText = 'Dele
     }
     if (open) return close(false)
     document.dispatchEvent(new CustomEvent(OPENED, { detail: id }))
-    setFlip({ up: false, left: false })
+    setPos(null)
     setOpen(true)
   }
 
@@ -115,7 +119,8 @@ export default function IconButton({ action, label, onClick, confirmText = 'Dele
           role="alertdialog"
           aria-label={question}
           aria-describedby={`${id}-text`}
-          className={`confirm-pop${flip.up ? ' confirm-pop--up' : ''}${flip.left ? ' confirm-pop--left' : ''}`}
+          className="confirm-pop"
+          style={pos ?? { top: 0, left: 0, visibility: 'hidden' }}
         >
           <p id={`${id}-text`}>{question}</p>
           <div className="confirm-actions">
