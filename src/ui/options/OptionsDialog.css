@@ -52,3 +52,12 @@ fieldset.hud-items { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; 
 .about-links a.bmc:hover { filter: brightness(0.95); }
 .about-links a:focus-visible { outline: 2px solid #58a6ff; outline-offset: 2px; }
 .about .muted { color: #9aa7b5; }
+.info { display: grid; gap: 24px; }
+.info h2, .info h3, .info p { margin: 0; }
+.info header, .info > div { display: grid; gap: 8px; }
+.info dl { margin: 0; display: grid; gap: 4px; }
+.info dt { font-weight: 600; margin-top: 8px; }
+.info dt:first-child { margin-top: 0; }
+.info dd { margin: 0; }
+.info ul { margin: 0; padding-left: 24px; display: grid; gap: 4px; }
+.info .muted { color: #9aa7b5; }
