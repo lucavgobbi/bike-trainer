@@ -1,9 +1,10 @@
 import { create } from 'zustand'
 
-export type OptionsTabId = 'about' | 'sensors' | 'display' | 'routes' | 'workouts' | 'history' | 'general' | 'advanced'
+export type OptionsTabId = 'about' | 'info' | 'sensors' | 'display' | 'routes' | 'workouts' | 'history' | 'general' | 'advanced'
 
 export const OPTIONS_TABS: readonly { id: OptionsTabId; label: string }[] = [
   { id: 'about', label: 'About' },
+  { id: 'info', label: 'Info' },
   { id: 'sensors', label: 'Sensors' },
   { id: 'display', label: 'Display' },
   { id: 'routes', label: 'Routes' },

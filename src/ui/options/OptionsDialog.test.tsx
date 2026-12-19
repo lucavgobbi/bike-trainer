@@ -51,13 +51,13 @@ test('the tabs appear in order and arrow keys, Home and End move the selection',
   render(<OptionsDialog />)
   act(() => useOptionsStore.getState().show())
   const tabs = screen.getAllByRole('tab')
-  expect(tabs.map((t) => t.textContent)).toEqual(['About', 'Sensors', 'Display', 'Routes', 'Workouts', 'History', 'General', 'Advanced'])
+  expect(tabs.map((t) => t.textContent)).toEqual(['About', 'Info', 'Sensors', 'Display', 'Routes', 'Workouts', 'History', 'General', 'Advanced'])
   expect(tabs.map((t) => t.textContent)).toEqual(OPTIONS_TABS.map((t) => t.label))
   expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
   fireEvent.keyDown(tabs[0], { key: 'ArrowRight' })
-  expect(screen.getByRole('tab', { name: 'Sensors' })).toHaveAttribute('aria-selected', 'true')
-  expect(screen.getByRole('tab', { name: 'Sensors' })).toHaveFocus()
-  fireEvent.keyDown(screen.getByRole('tab', { name: 'Sensors' }), { key: 'ArrowLeft' })
+  expect(screen.getByRole('tab', { name: 'Info' })).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByRole('tab', { name: 'Info' })).toHaveFocus()
+  fireEvent.keyDown(screen.getByRole('tab', { name: 'Info' }), { key: 'ArrowLeft' })
   fireEvent.keyDown(screen.getByRole('tab', { name: 'About' }), { key: 'ArrowLeft' })
   expect(screen.getByRole('tab', { name: 'Advanced' })).toHaveAttribute('aria-selected', 'true')
   fireEvent.keyDown(screen.getByRole('tab', { name: 'Advanced' }), { key: 'Home' })
@@ -72,8 +72,8 @@ test('Up and Down arrows move through the vertical tab rail', () => {
   act(() => useOptionsStore.getState().show())
   expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical')
   fireEvent.keyDown(screen.getByRole('tab', { name: 'About' }), { key: 'ArrowDown' })
-  expect(screen.getByRole('tab', { name: 'Sensors' })).toHaveAttribute('aria-selected', 'true')
-  fireEvent.keyDown(screen.getByRole('tab', { name: 'Sensors' }), { key: 'ArrowUp' })
+  expect(screen.getByRole('tab', { name: 'Info' })).toHaveAttribute('aria-selected', 'true')
+  fireEvent.keyDown(screen.getByRole('tab', { name: 'Info' }), { key: 'ArrowUp' })
   expect(screen.getByRole('tab', { name: 'About' })).toHaveAttribute('aria-selected', 'true')
 })
 
@@ -182,4 +182,18 @@ test('a settings save failure shows on every tab', () => {
   render(<OptionsDialog />)
   act(() => useOptionsStore.getState().show('display'))
   expect(screen.getByRole('alert')).toHaveTextContent("can't be saved")
+})
+
+test('Info explains every HUD item for route rides and workouts', () => {
+  render(<OptionsDialog />)
+  act(() => useOptionsStore.getState().show())
+  openTab('Info')
+  const p = panel()
+  expect(p.getByRole('heading', { name: 'What the HUD shows' })).toBeInTheDocument()
+  for (const term of [
+    'Power (W)', 'Cadence (rpm)', 'Speed', 'Heart rate (bpm)', 'Grade (%), route only', 'Trainer grade (%), route only',
+    'Distance', 'Elapsed', 'Elevation, route only', 'Workout, workout only', 'Frame stats',
+  ]) {
+    expect(p.getByText(term, { selector: 'dt' })).toBeInTheDocument()
+  }
 })
