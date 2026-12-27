@@ -4,7 +4,7 @@ import { mixSeed, mulberry32 } from '../../../../rng'
 import { roadAt, type RoadNode, type RoadPath } from '../../../../roadPath'
 import { hexToLinearRgb } from '../../palette'
 import { blobMesh, coneMesh, FaceBuilder, tubeMesh, type V3 } from '../../shapes'
-import { crosswalkDistances, furnitureMeshes } from './streetscape'
+import { clampedAt, crosswalkDistances, furnitureMeshes } from './streetscape'
 import { waterLife } from './waterlife'
 
 /** `trees` also holds the verge's bushes and flower beds; `boats` holds buoys and gulls too (everything the bob shader moves). */
@@ -64,6 +64,12 @@ class PartBuilder {
   }
 }
 
+/** True when only the reach (another part of the route nearby) clamps `lateralM`, not the inside of a bend. */
+function reachClamped(path: RoadPath, distanceM: number, lateralM: number): boolean {
+  const n = roadAt(path, distanceM)
+  return clampLateral(lateralM, n) !== clampLateral(lateralM, n, { reach: false })
+}
+
 /** Kerb: top and the two walls, a section at a time so it follows slopes and bends. */
 function kerbs(path: RoadPath, layout: ChunkLayout): ExtraPart {
   const b = new PartBuilder()
@@ -79,6 +85,8 @@ function kerbs(path: RoadPath, layout: ChunkLayout): ExtraPart {
     }
     for (let k = 0; k < dists.length - 1; k++) {
       const [d0, d1] = [dists[k], dists[k + 1]]
+      // where another part of the route trims the outer edge, the kerb would fold into a fin: skip it
+      if ([d0, d1].some((d) => reachClamped(path, d, outer * side))) continue
       const f = new FaceBuilder()
       const lats: number[] = []
       const pts = (corners: [number, number, number][]) => corners.map(([d, l, dy]) => point(d, l, dy))
@@ -103,6 +111,7 @@ function lamps(path: RoadPath, layout: ChunkLayout): ExtraPart {
   const b = new PartBuilder()
   const lateral = layout.waterSide * 5
   for (let k = Math.ceil(layout.fromM / LAMP_SPACING_M); k * LAMP_SPACING_M < layout.toM; k++) {
+    if (clampedAt(path, k * LAMP_SPACING_M, lateral)) continue
     const node = roadAt(path, k * LAMP_SPACING_M)
     const x = node.x + Math.cos(node.headingRad) * lateral
     const z = node.z + Math.sin(node.headingRad) * lateral
@@ -195,12 +204,14 @@ function railing(path: RoadPath, layout: ChunkLayout): ExtraPart {
   const lateral = layout.waterSide * (Math.max(Math.abs(edge.innerM), Math.abs(edge.outerM)) - 0.15)
   const dists = sectionDistances(layout.fromM, layout.toM, 3)
   for (let k = 0; k < dists.length; k++) {
+    if (clampedAt(path, dists[k], lateral)) continue
     const node = roadAt(path, dists[k])
     const x = node.x + Math.cos(node.headingRad) * lateral
     const z = node.z + Math.sin(node.headingRad) * lateral
     b.add(boxMesh({ cx: x, cy: railY(node) + RAILING_HEIGHT_M / 2, cz: z, sizeAlong: 0.08, sizeUp: RAILING_HEIGHT_M, sizeAcross: 0.08, headingRad: node.headingRad, color: C.rail }), node)
     if (k === dists.length - 1) continue
     // the top rail runs from one post top to the next, so it follows slopes and bends
+    if (clampedAt(path, dists[k + 1], lateral)) continue
     const next = roadAt(path, dists[k + 1])
     const top = (n: RoadNode): V3 => [
       n.x + Math.cos(n.headingRad) * lateral, railY(n) + RAILING_HEIGHT_M, n.z + Math.sin(n.headingRad) * lateral,

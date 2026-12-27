@@ -1,25 +1,40 @@
 import { describe, expect, it } from 'vitest'
 import { buildRoadPath, roadAt, type RoadNode } from './roadPath'
 import { computeReach, MAX_REACH_M } from './reach'
+import { FAR_M as COUNTRYSIDE_FAR_M } from './engines/modern/themes/countryside/layout'
+import { FAR_M as WATERFRONT_FAR_M } from './themes/waterfrontLayout'
 import { lTurn, outAndBack, range, src, type P } from './testPaths.test-util'
 
-const median = (v: number[]) => v.toSorted((a, b) => a - b)[v.length >> 1]
-
 describe('computeReach', () => {
-  it('straight road reaches 400 m both sides', () => {
+  it('straight road reaches the maximum both sides', () => {
     const path = buildRoadPath(src(range(101).map((i) => ({ x: 0, y: 0, z: -10 * i }))))
     for (const n of path.nodes) {
-      expect(n.reachRightM).toBe(400)
-      expect(n.reachLeftM).toBe(400)
+      expect(n.reachRightM).toBe(MAX_REACH_M)
+      expect(n.reachLeftM).toBe(MAX_REACH_M)
     }
   })
 
-  it('noisy straight keeps wide reach', () => {
+  it('noisy straight is never trimmed: no other road is crossed', () => {
     const path = buildRoadPath(src(range(101).map((i) => ({ x: i % 2 ? -0.5 : 0.5, y: 0, z: -10 * i }))))
-    const all = path.nodes.flatMap((n) => [n.reachRightM, n.reachLeftM])
-    console.log(`noisy straight: min ${Math.min(...all).toFixed(1)} median ${median(all).toFixed(1)}`)
-    expect(Math.min(...all)).toBeGreaterThanOrEqual(20)
-    expect(median(all)).toBeGreaterThanOrEqual(100)
+    for (const n of path.nodes) {
+      expect(n.reachRightM).toBe(MAX_REACH_M)
+      expect(n.reachLeftM).toBe(MAX_REACH_M)
+    }
+  })
+
+  it('a gentle bend far from anything is not trimmed by reach', () => {
+    const R = 300
+    const pts: P[] = range(20).map((i) => ({ x: 0, y: 0, z: -10 * i }))
+    for (let k = 1; k <= 47; k++) {
+      const a = (k * 10) / R
+      pts.push({ x: R - R * Math.cos(a), y: 0, z: -190 - R * Math.sin(a) })
+    }
+    const path = buildRoadPath(src(pts))
+    for (const n of path.nodes) {
+      // the bend turns right (+x): the outside is left
+      expect(n.reachLeftM).toBe(MAX_REACH_M)
+      expect(n.reachRightM === MAX_REACH_M || n.reachRightM >= 0.8 * R).toBe(true)
+    }
   })
 
   it('out-and-back legs 40 m apart meet midway', () => {
@@ -31,17 +46,28 @@ describe('computeReach', () => {
       if (!onLeg || !farFromTurn) continue
       checked++
       expect(Math.abs(n.reachRightM - 20)).toBeLessThanOrEqual(1)
-      expect(n.reachLeftM).toBe(400)
+      expect(n.reachLeftM).toBe(MAX_REACH_M)
     }
     expect(checked).toBeGreaterThan(50)
   })
 
-  it('L-turn trims the inside before the corner', () => {
+  it('L-turn is not trimmed by its own corner', () => {
     const path = buildRoadPath(lTurn())
     const node = path.nodes[25] // x = 250, 50 m before the vertex; heading east, left is the inside
     expect(node.x).toBeCloseTo(250, 6)
-    expect(node.reachLeftM).toBeLessThan(60)
-    expect(node.reachRightM).toBe(400)
+    expect(node.reachLeftM).toBeGreaterThanOrEqual(12) // the bend's own fold guard (0.8/κ) is clampLateral's job
+    expect(node.reachRightM).toBe(MAX_REACH_M)
+  })
+
+  it('out-and-back legs 8 m apart with offset node phases face at half the gap', () => {
+    // the return leg's nodes sit 5 m along from the outbound leg's
+    const pts: P[] = range(41).map((i) => ({ x: 0, y: 0, z: -10 * i }))
+    pts.push({ x: 4, y: 0, z: -405 })
+    for (let i = 0; i <= 40; i++) pts.push({ x: 8, y: 0, z: -400 + 10 * i - 5 })
+    const path = buildRoadPath(src(pts))
+    const facing = path.nodes.filter((n) => n.z <= -100 && n.z >= -300 && (n.x < 1 || n.x > 7))
+    expect(facing.length).toBeGreaterThan(30)
+    for (const n of facing) expect(Math.abs(n.reachRightM - 4)).toBeLessThanOrEqual(0.3)
   })
 
   it('reach is independent of build order', () => {
@@ -82,6 +108,11 @@ describe('roadAt reach', () => {
     const mid = roadAt(path, 15)
     expect(mid.reachRightM).toBeCloseTo(15, 9)
     expect(mid.reachLeftM).toBeCloseTo(40, 9)
-    expect(MAX_REACH_M).toBe(400)
+    expect(MAX_REACH_M).toBe(500)
+  })
+
+  it('MAX_REACH_M exceeds every theme\'s far strip edge', () => {
+    expect(MAX_REACH_M).toBeGreaterThan(COUNTRYSIDE_FAR_M)
+    expect(MAX_REACH_M).toBeGreaterThan(WATERFRONT_FAR_M)
   })
 })

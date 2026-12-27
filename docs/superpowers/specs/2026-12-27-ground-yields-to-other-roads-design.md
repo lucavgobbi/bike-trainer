@@ -50,21 +50,19 @@ water, fields, buildings, trees, poles, hedges, animals, boats) is drawn on it.
 
 ### Free reach per side
 
-The world is divided Voronoi-style between stretches of the route: a ground point belongs to the stretch of road it
-is nearest to. For each road node and each side (right +, left −), precompute `reachM`: how far out along that
-node's lateral ray the points still belong to *this* node's stretch. A point P on the ray counts as this stretch's
-while its nearest route position (over the whole route, measured on the smoothed centre line in x/z) is within a
-small along-route window of the node, about the node's own neighbourhood. Past the first point that is nearer to
-some other part of the route, the reach ends.
+For each road node and each side (right +, left −), cast the lateral ray from the node and intersect it with every
+route segment (node j → j+1) except the two touching the node. The reach is half the distance along the ray to the
+nearest crossing, i.e. halfway to the other road's centre line, capped at 500 m; no crossing gives the cap. A node's
+own neighbours never trim it, so noisy or gently winding roads keep the full reach.
 
 - Use the whole route, not the live chunk window, so results are deterministic and independent of build order.
 - Combine it with today's inside-of-bend limit: the effective reach is `min(reach, 0.8/|κ|)` on the inside. Keep
   the existing fold-over guard.
-- Cap at 400 m (today's furthest strip). A node with nothing nearby gets 400 m on both sides, so plain routes are
+- Cap at 500 m (beyond every theme's far strip edge, 450 m at most). A node with nothing nearby gets 500 m on both sides, so plain routes are
   unchanged.
 - Store `reachRightM`/`reachLeftM` on `RoadNode` and interpolate them in `roadAt` like the other fields. Compute them in
   `buildRoadPath` (or a step right after it, called from the same place), once per route.
-- Performance: use a uniform grid spatial hash over the route nodes. Budget: under 200 ms for a 100 km route
+- Performance: use a uniform grid over the route segments, walked cell by cell along the ray. Budget: under 200 ms for a 100 km route
   (~10,000 nodes) on a laptop, and add a test that bounds it loosely.
 
 ### Strips
@@ -95,13 +93,12 @@ Wind turbines (62 m+ out) and other far props go through the same check.
 - Engines must not import app stores. The reach lives on the `RoadPath` they already receive, so no contract change
   beyond the new node fields.
 - No per-frame allocation. Reach is computed once per route; `roadAt` with `out` stays allocation-free.
-- The retro90s parity fixture (`src/world/__fixtures__/retro90s-parity.json`) must still match unchanged; its test
-  forbids regenerating it. If it fails, stop and report instead of regenerating.
+- The parity fixture was regenerated once, owner-approved, for this change.
 
 ## Testing
 
 Tests after implementation (no TDD on this project):
-- Reach: a straight road has 400 m both sides. Two parallel legs 40 m apart (out-and-back) have reach ≈ 20 m on the
+- Reach: a straight road has 500 m both sides. Two parallel legs 40 m apart (out-and-back) have reach ≈ 20 m on the
   facing sides. An L-turn's straight-before-turn has reach on the inside that stops near the street after the turn.
 - Strips: on those shapes, no ground triangle covers any road centre-line point from another stretch.
 - A regression test built from a small synthetic U-turn plus a sharp turn, plus a check (as in the analysis

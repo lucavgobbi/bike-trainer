@@ -3,7 +3,7 @@ import type { ChunkLayout } from '../../../../layout'
 import { ROAD_HALF_WIDTH_M } from '../../../../meshArrays'
 import type { RoadPath } from '../../../../roadPath'
 
-const FAR_M = 450
+export const FAR_M = 450
 const GROUND_DY_M = -0.08
 
 /** The road and grass on both sides; the fields, farms and the rest are the theme's own scenery on top. No water. */

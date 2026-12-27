@@ -166,3 +166,28 @@ describe('kerbs on tight bends', () => {
     expect(inside).toBeGreaterThanOrEqual(6)
   })
 })
+
+describe('legs 8 m apart (reach 4 m)', () => {
+  it('no tree, lamp or railing section stands on the facing leg\'s road', () => {
+    const pts = range(41).map((i) => ({ x: 0, y: 0, z: -10 * i }))
+    pts.push({ x: 4, y: 0, z: -405 })
+    for (let i = 0; i <= 40; i++) pts.push({ x: 8, y: 0, z: -405 + 10 * i })
+    const legs = buildPath({ lengthM: (pts.length - 1) * 10, spacingM: 10, points: pts })
+    let seen = 0
+    for (const s of [5, 6]) {
+      for (let c = 0; c * 200 < legs.lengthM; c++) {
+        const x = extrasForChunk(legs, waterfrontLayout(legs, c, s), s)
+        for (const kind of ['trees', 'lamps', 'railing'] as const) {
+          const v = x[kind].mesh.positions
+          for (let i = 0; i < v.length; i += 3) {
+            if (v[i + 2] > -20 || v[i + 2] < -380) continue // clear of the turn and the ends
+            seen++
+            expect(Math.abs(v[i]), `${kind} on the outbound road`).toBeGreaterThan(ROAD_HALF_WIDTH_M)
+            expect(Math.abs(v[i] - 8), `${kind} on the return road`).toBeGreaterThan(ROAD_HALF_WIDTH_M)
+          }
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(100)
+  })
+})

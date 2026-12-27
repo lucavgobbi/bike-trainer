@@ -5,7 +5,7 @@ import { mixSeed, mulberry32 } from '../rng'
 import { roadAt, type RoadPath } from '../roadPath'
 
 /** Engine-agnostic Waterfront layout maths, shared by every engine's Waterfront theme (so each draws the same world). */
-const FAR_M = 400
+export const FAR_M = 400
 const PROMENADE_END_M = 10
 const WATER_DY_M = -2
 const GROUND_DY_M = -0.05

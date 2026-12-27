@@ -60,8 +60,8 @@ describe('placeBuildings fixtures', () => {
     const onLegs = facing.filter((b) => b.distanceM + b.lengthM <= 480 || b.distanceM >= 560)
     expect(onLegs.every((b) => b.setbackM + b.depthM <= 20)).toBe(true)
   })
-  it('places the same buildings on a straight as with the reach forced to 400 m', () => {
-    const forced: RoadPath = { ...straight4000, nodes: straight4000.nodes.map((n) => ({ ...n, reachRightM: 400, reachLeftM: 400 })) }
+  it('places the same buildings on a straight as with the reach forced to 500 m', () => {
+    const forced: RoadPath = { ...straight4000, nodes: straight4000.nodes.map((n) => ({ ...n, reachRightM: 500, reachLeftM: 500 })) }
     for (const seed of [12345, 12346]) for (let c = 0; c < 20; c++) expect(placeBuildings(straight4000, c, seed)).toEqual(placeBuildings(forced, c, seed))
   })
   it('never overlaps, any seed', () => {

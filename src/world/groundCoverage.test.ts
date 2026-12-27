@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { chunkCount, chunkRange, wantedChunks } from './chunks'
 import { buildStrip, type MeshArrays } from './meshArrays'
 import { buildRoadPath, roadAt, type RoadPath, type RoadSource } from './roadPath'
-import { lTurn, outAndBack, range, src, type P } from './testPaths.test-util'
+import { outAndBack, range, src, type P } from './testPaths.test-util'
 
 const SAMPLE_STEP_M = 5
 
@@ -10,8 +10,8 @@ function groundMeshes(path: RoadPath): MeshArrays[][] {
   return range(chunkCount(path.lengthM)).map((i) => {
     const { from, to } = chunkRange(i, path.lengthM)
     return [
-      buildStrip(path, from, to, { innerM: 3.5, outerM: 400, dyM: -0.05 }),
-      buildStrip(path, from, to, { innerM: -400, outerM: -3.5, dyM: -0.05 }),
+      buildStrip(path, from, to, { innerM: 3.5, outerM: 500, dyM: -0.05 }),
+      buildStrip(path, from, to, { innerM: -500, outerM: -3.5, dyM: -0.05 }),
     ]
   })
 }
@@ -48,7 +48,7 @@ function groundAboveRoad(path: RoadPath): number {
 }
 
 function withFullReach(path: RoadPath): RoadPath {
-  return { ...path, nodes: path.nodes.map((n) => Object.assign({}, n, { reachRightM: 400, reachLeftM: 400 })) }
+  return { ...path, nodes: path.nodes.map((n) => Object.assign({}, n, { reachRightM: 500, reachLeftM: 500 })) }
 }
 
 /** The return leg runs 1.5 m higher than the way out. */
@@ -68,10 +68,19 @@ function closingLoop(): RoadSource {
   return src(pts)
 }
 
+/** 200 m east, a 60 m link south dropping 2 m, then 200 m back west along a street 60 m from the first. */
+function parallelStreets(): RoadSource {
+  const pts: P[] = []
+  for (let i = 0; i < 20; i++) pts.push({ x: 10 * i, y: 0, z: 0 })
+  for (let i = 0; i < 6; i++) pts.push({ x: 200, y: (-2 * i) / 5, z: 10 * i })
+  for (let i = 1; i <= 20; i++) pts.push({ x: 200 - 10 * i, y: -2, z: 60 })
+  return src(pts)
+}
+
 describe('ground never lies above the rider\'s road', () => {
-  it('control: out-and-back with reach forced to 400 shows the bug', () => {
+  it('control: out-and-back with reach forced to 500 shows the bug', () => {
     const n = groundAboveRoad(withFullReach(buildRoadPath(raisedReturn())))
-    console.log(`control out-and-back (reach 400): ${n} samples`)
+    console.log(`control out-and-back (reach 500): ${n} samples`)
     expect(n).toBeGreaterThan(0)
   })
 
@@ -81,9 +90,12 @@ describe('ground never lies above the rider\'s road', () => {
     expect(n).toBe(0)
   })
 
-  it('L-turn descending 2 m after the corner', () => {
-    const n = groundAboveRoad(buildRoadPath(lTurn(2)))
-    console.log(`L-turn: ${n} samples`)
+  it('two parallel streets 60 m apart joined by a link, the second 2 m lower', () => {
+    const path = buildRoadPath(parallelStreets())
+    const control = groundAboveRoad(withFullReach(path))
+    const n = groundAboveRoad(path)
+    console.log(`parallel streets: ${n} samples (control, reach 500: ${control})`)
+    expect(control).toBeGreaterThan(0)
     expect(n).toBe(0)
   })
 
@@ -91,7 +103,8 @@ describe('ground never lies above the rider\'s road', () => {
     const path = buildRoadPath(closingLoop())
     const control = groundAboveRoad(withFullReach(path))
     const n = groundAboveRoad(path)
-    console.log(`closing loop: ${n} samples (control, reach 400: ${control})`)
+    console.log(`closing loop: ${n} samples (control, reach 500: ${control})`)
+    expect(control).toBeGreaterThan(0)
     expect(n).toBe(0)
   })
 })

@@ -117,7 +117,7 @@ describe('sectionDistances / clampLateral', () => {
     expect(sectionDistances(5, 5)).toEqual([])
   })
   it('limits the inside of a bend', () => {
-    const at = (curvature: number) => ({ curvature, reachRightM: 400, reachLeftM: 400 })
+    const at = (curvature: number) => ({ curvature, reachRightM: 500, reachLeftM: 500 })
     expect(clampLateral(400, at(0.01))).toBeCloseTo(80, 9)
     expect(clampLateral(-400, at(0.01))).toBe(-400)
     expect(clampLateral(3.5, at(0.5))).toBeCloseTo(1.6, 9)
@@ -252,10 +252,10 @@ describe('mergeMeshes', () => {
 })
 
 describe('road strip ignores reach', () => {
-  it('matches a path whose reach is forced to 400', () => {
+  it('matches a path whose reach is forced to 500', () => {
     const source = outAndBack()
     const path = buildRoadPath(source)
-    const full: RoadPath = { ...path, nodes: path.nodes.map((n) => ({ ...n, reachRightM: 400, reachLeftM: 400 })) }
+    const full: RoadPath = { ...path, nodes: path.nodes.map((n) => ({ ...n, reachRightM: 500, reachLeftM: 500 })) }
     const road = { innerM: -3.5, outerM: 3.5, dyM: 0 }
     const a = buildStrip(path, 0, path.lengthM, { ...road, reach: false })
     const b = buildStrip(full, 0, path.lengthM, { ...road, reach: false })

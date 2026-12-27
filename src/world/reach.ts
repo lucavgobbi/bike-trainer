@@ -1,7 +1,7 @@
 import type { RoadNode } from './roadPath'
 
-/** Furthest a ground strip ever runs from the road centre. */
-export const MAX_REACH_M = 400
+/** Furthest a ground strip ever runs from the road centre; beyond every theme's far strip edge. */
+export const MAX_REACH_M = 500
 const CELL_M = 50
 const KEY_STRIDE = 1 << 21
 const KEY_OFFSET = 1 << 20
@@ -9,54 +9,77 @@ const KEY_OFFSET = 1 << 20
 const cellKey = (cx: number, cz: number) => (cx + KEY_OFFSET) * KEY_STRIDE + (cz + KEY_OFFSET)
 
 /**
- * For every node, how far its lateral ray runs on each side before another node of the route is nearer
- * (the Voronoi bisector), capped at MAX_REACH_M. Right is +lateral, the direction (cos ψ, sin ψ).
+ * For every node, how far its lateral ray runs on each side: half the distance to the first route segment the ray
+ * crosses (the two segments touching the node excluded), capped at MAX_REACH_M. Right is +lateral, the direction
+ * (cos ψ, sin ψ).
  */
 export function computeReach(nodes: RoadNode[]): void {
   const grid = new Map<number, number[]>()
-  for (let i = 0; i < nodes.length; i++) {
-    const key = cellKey(Math.floor(nodes[i].x / CELL_M), Math.floor(nodes[i].z / CELL_M))
-    const list = grid.get(key)
-    if (list) list.push(i)
-    else grid.set(key, [i])
+  for (let j = 0; j < nodes.length - 1; j++) {
+    const p = nodes[j]
+    const q = nodes[j + 1]
+    const x0 = Math.floor(Math.min(p.x, q.x) / CELL_M)
+    const x1 = Math.floor(Math.max(p.x, q.x) / CELL_M)
+    const z0 = Math.floor(Math.min(p.z, q.z) / CELL_M)
+    const z1 = Math.floor(Math.max(p.z, q.z) / CELL_M)
+    for (let cx = x0; cx <= x1; cx++) {
+      for (let cz = z0; cz <= z1; cz++) {
+        const key = cellKey(cx, cz)
+        const list = grid.get(key)
+        if (list) list.push(j)
+        else grid.set(key, [j])
+      }
+    }
   }
-  const maxRing = Math.ceil((2 * MAX_REACH_M) / CELL_M) + 1
+  const maxT = 2 * MAX_REACH_M
+
+  /** Distance along the ray (ax, az) + t·(ux, uz) to the nearest segment other than i − 1 and i, or Infinity. */
+  const castRay = (i: number, ax: number, az: number, ux: number, uz: number): number => {
+    let best = Infinity
+    let cx = Math.floor(ax / CELL_M)
+    let cz = Math.floor(az / CELL_M)
+    const stepX = ux > 0 ? 1 : -1
+    const stepZ = uz > 0 ? 1 : -1
+    const deltaX = ux === 0 ? Infinity : CELL_M / Math.abs(ux)
+    const deltaZ = uz === 0 ? Infinity : CELL_M / Math.abs(uz)
+    let nextX = ux === 0 ? Infinity : ((ux > 0 ? cx + 1 : cx) * CELL_M - ax) / ux
+    let nextZ = uz === 0 ? Infinity : ((uz > 0 ? cz + 1 : cz) * CELL_M - az) / uz
+    let entry = 0
+    while (entry <= maxT && entry <= best) {
+      const list = grid.get(cellKey(cx, cz))
+      if (list) {
+        for (const j of list) {
+          if (j === i || j === i - 1) continue
+          const p = nodes[j]
+          const ex = nodes[j + 1].x - p.x
+          const ez = nodes[j + 1].z - p.z
+          const den = ux * ez - uz * ex
+          if (Math.abs(den) < 1e-12) continue
+          const wx = p.x - ax
+          const wz = p.z - az
+          const t = (wx * ez - wz * ex) / den
+          const v = (wx * uz - wz * ux) / den
+          if (t > 0 && v >= -1e-9 && v <= 1 + 1e-9 && t < best) best = t
+        }
+      }
+      if (nextX < nextZ) {
+        entry = nextX
+        nextX += deltaX
+        cx += stepX
+      } else {
+        entry = nextZ
+        nextZ += deltaZ
+        cz += stepZ
+      }
+    }
+    return best
+  }
+
   for (let i = 0; i < nodes.length; i++) {
     const a = nodes[i]
     const ux = Math.cos(a.headingRad)
     const uz = Math.sin(a.headingRad)
-    let right = MAX_REACH_M
-    let left = MAX_REACH_M
-    const cx = Math.floor(a.x / CELL_M)
-    const cz = Math.floor(a.z / CELL_M)
-    const visit = (gx: number, gz: number) => {
-      const list = grid.get(cellKey(gx, gz))
-      if (!list) return
-      for (const j of list) {
-        if (j === i) continue
-        const dx = nodes[j].x - a.x
-        const dz = nodes[j].z - a.z
-        const s = ux * dx + uz * dz
-        if (s > 1e-9) right = Math.min(right, (dx * dx + dz * dz) / (2 * s))
-        else if (s < -1e-9) left = Math.min(left, (dx * dx + dz * dz) / (-2 * s))
-      }
-    }
-    for (let r = 0; r <= maxRing; r++) {
-      // d2/(2|s|) ≥ distance/2, so a node beyond 2× the larger reach cannot lower either one
-      if ((r - 1) * CELL_M > 2 * Math.max(right, left)) break
-      if (r === 0) visit(cx, cz)
-      else {
-        for (let g = -r; g <= r; g++) {
-          visit(cx + g, cz - r)
-          visit(cx + g, cz + r)
-        }
-        for (let g = -r + 1; g <= r - 1; g++) {
-          visit(cx - r, cz + g)
-          visit(cx + r, cz + g)
-        }
-      }
-    }
-    a.reachRightM = right
-    a.reachLeftM = left
+    a.reachRightM = Math.min(MAX_REACH_M, castRay(i, a.x, a.z, ux, uz) / 2)
+    a.reachLeftM = Math.min(MAX_REACH_M, castRay(i, a.x, a.z, -ux, -uz) / 2)
   }
 }
