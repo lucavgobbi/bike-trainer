@@ -57,7 +57,7 @@ export function layoutToLayers(path: RoadPath, layout: ChunkLayout, look: Pick<R
   const strips = (...kinds: string[]) =>
     layout.strips
       .filter((s) => kinds.includes(s.kind))
-      .map((s) => buildStrip(path, fromM, toM, { innerM: s.innerM, outerM: s.outerM, dyM: s.dyM }))
+      .map((s) => buildStrip(path, fromM, toM, { innerM: s.innerM, outerM: s.outerM, dyM: s.dyM, reach: s.kind !== 'road' }))
   return [
     { key: 'road', mesh: mergeMeshes(strips('road')) },
     { key: 'ground', mesh: mergeMeshes(strips('ground', 'promenade')) },

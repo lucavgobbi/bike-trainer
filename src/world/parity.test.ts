@@ -5,6 +5,8 @@ import { createWorldCore } from './worldCore'
 
 // The fixture was recorded from the renderer as it was before the engine split. It must never be regenerated
 // to make this test pass.
+// Regenerated once on 2026-12-27, with the owner's approval, when ground strips started stopping where another part of
+// the route is nearer.
 describe('90s world parity', () => {
   it('matches the recorded 90s world', async () => {
     const shots = await runParityScenario((opts) => {

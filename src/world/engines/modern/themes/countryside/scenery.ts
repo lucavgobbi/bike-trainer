@@ -32,7 +32,7 @@ export function countrysideScenery(path: RoadPath, layout: ChunkLayout, seed: nu
     .filter((i) => i >= 0 && i < chunkCount(path.lengthM))
     .flatMap((i) => (i === layout.index ? farms : farmsIn(path, countrysideLayout(path, i), map)))
   const strips = (kind: string) =>
-    mergeMeshes(layout.strips.filter((s) => s.kind === kind).map((s) => buildStrip(path, fromM, toM, { innerM: s.innerM, outerM: s.outerM, dyM: s.dyM, uvs: true })))
+    mergeMeshes(layout.strips.filter((s) => s.kind === kind).map((s) => buildStrip(path, fromM, toM, { innerM: s.innerM, outerM: s.outerM, dyM: s.dyM, uvs: true, reach: s.kind !== 'road' })))
   const propParts = [fencesMesh(path, layout, map, farms), roadsideMesh(path, layout, seed, nearFarms), farm.props].filter((m) => m.indices.length > 0)
   const turbines = turbinesMesh(path, layout, seed, map, farms)
   const layers: SceneryLayer[] = [

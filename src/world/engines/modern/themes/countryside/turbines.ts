@@ -1,5 +1,5 @@
 import type { ChunkLayout } from '../../../../layout'
-import { boxMesh, mergeMeshes, type MeshArrays } from '../../../../meshArrays'
+import { boxMesh, clampLateral, mergeMeshes, type MeshArrays } from '../../../../meshArrays'
 import { roadAt, type RoadPath } from '../../../../roadPath'
 import { hexToLinearRgb } from '../../palette'
 import type { V3 } from '../../shapes'
@@ -84,6 +84,7 @@ export function turbinesIn(path: RoadPath, layout: ChunkLayout, seed: number, ma
     const lateralM = side * (62 + far * far * 280)
     const radiusM = 28 + (hubM - 80) * 0.3
     const node = roadAt(path, d)
+    if (clampLateral(lateralM, node) !== lateralM) continue // another part of the route is nearer
     const x = node.x + Math.cos(node.headingRad) * lateralM
     const z = node.z + Math.sin(node.headingRad) * lateralM
     if (distanceToRoad(path, x, z, d, 420) < radiusM + TURBINE_CLEARANCE_M) continue

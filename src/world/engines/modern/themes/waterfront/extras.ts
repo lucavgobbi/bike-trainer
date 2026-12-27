@@ -74,7 +74,7 @@ function kerbs(path: RoadPath, layout: ChunkLayout): ExtraPart {
     // clamped on the inside of a bend exactly like the road strips, so the kerb meets the road edge
     const point = (d: number, lateral: number, dy: number): { p: V3; lat: number } => {
       const n = roadAt(path, d)
-      const lat = clampLateral(lateral * side, n.curvature)
+      const lat = clampLateral(lateral * side, n)
       return { p: [n.x + Math.cos(n.headingRad) * lat, n.y + dy, n.z + Math.sin(n.headingRad) * lat], lat }
     }
     for (let k = 0; k < dists.length - 1; k++) {
@@ -145,7 +145,7 @@ function treeSites(path: RoadPath, layout: ChunkLayout, seed: number, crossings:
     const hi = setback - TREE_CLEARANCE_M
     if (hi < lo || crossings.some((c) => here > c - 3.5 && here < c + 6)) continue // keep the landing of a crossing clear
     const lateral = land * (lo + lateralRoll * (hi - lo))
-    if (clampLateral(lateral, roadAt(path, here).curvature) !== lateral) continue // the inside of a bend
+    if (clampLateral(lateral, roadAt(path, here)) !== lateral) continue // the inside of a bend
     out.push({ d: here, lateral, species: speciesRoll < 0.5 ? 0 : speciesRoll < 0.85 ? 1 : 2, size, tint, crown })
   }
   return out

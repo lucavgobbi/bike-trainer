@@ -101,7 +101,7 @@ export function quayWallMesh(path: RoadPath, layout: ChunkLayout): MeshArrays {
   const indices = new Uint32Array((n - 1) * 6)
   dists.forEach((d, k) => {
     const node = roadAt(path, d)
-    const lateral = clampLateral(side * edgeM, node.curvature)
+    const lateral = clampLateral(side * edgeM, node)
     const across = [Math.cos(node.headingRad), Math.sin(node.headingRad)]
     for (let end = 0; end < 2; end++) {
       const o = (k * 2 + end) * 3
@@ -143,7 +143,7 @@ export function layoutToLayers(path: RoadPath, layout: ChunkLayout, seed = 0): S
       layout.strips
         .filter((s) => s.kind === kind)
         .map((s) =>
-          buildStrip(path, fromM, toM, { innerM: s.innerM, outerM: s.outerM, dyM: s.dyM, uvs: true }),
+          buildStrip(path, fromM, toM, { innerM: s.innerM, outerM: s.outerM, dyM: s.dyM, uvs: true, reach: s.kind !== 'road' }),
         ),
     ),
   }))

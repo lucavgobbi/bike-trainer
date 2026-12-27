@@ -33,7 +33,7 @@ describe('quay wall and roofs', () => {
       for (const [end, dy] of [[0, promenade.dyM], [1, waterStrip.dyM]] as const) {
         const i = (k * 2 + end) * 3
         const lateral = (wall.positions[i] - n.x) * across[0] + (wall.positions[i + 2] - n.z) * across[1]
-        expect(lateral).toBeCloseTo(clampLateral(side * edge, n.curvature), 4)
+        expect(lateral).toBeCloseTo(clampLateral(side * edge, n), 4)
         expect(wall.positions[i + 1] - n.y).toBeCloseTo(dy, 5)
         // the normal is horizontal, unit length and points at the water
         expect(wall.normals[i + 1]).toBe(0)

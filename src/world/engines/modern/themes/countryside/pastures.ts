@@ -27,7 +27,7 @@ const POST: V3 = hexToLinearRgb(K.post)
 const WOOD: V3 = hexToLinearRgb(K.wood)
 
 function isClamped(s: Spot, lateralM: number): boolean {
-  return clampLateral(lateralM, s.node.curvature) !== lateralM
+  return clampLateral(lateralM, s.node) !== lateralM
 }
 
 const RAIL_HEIGHT_M = 0.8
@@ -204,7 +204,7 @@ export function animalsIn(path: RoadPath, layout: ChunkLayout, map: FieldMap, fa
         for (const a of herdOf(map.seed, f)) {
           if (!(a.distanceM >= layout.fromM && a.distanceM < layout.toM && a.distanceM < path.lengthM)) continue
           const out2 = a.lateralM + side * ANIMAL_RADIUS_M
-          if (clampLateral(out2, roadAt(path, a.distanceM).curvature) !== out2) continue
+          if (clampLateral(out2, roadAt(path, a.distanceM)) !== out2) continue
           if (inFarm(farms, a.distanceM, a.lateralM, FARM_ANIMAL_GAP_M)) continue
           out.push(a)
         }

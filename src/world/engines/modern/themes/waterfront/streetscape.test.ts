@@ -114,7 +114,7 @@ describe('street furniture, nature and water life', () => {
           let best = circle.nodes[0]
           for (const n of circle.nodes) if (Math.hypot(n.x - x, n.z - z) < Math.hypot(best.x - x, best.z - z)) best = n
           const lat = (x - best.x) * Math.cos(best.headingRad) + (z - best.z) * Math.sin(best.headingRad)
-          expect(Math.abs(clampLateral(lat, best.curvature) - lat), kind).toBeLessThan(2.5)
+          expect(Math.abs(clampLateral(lat, best) - lat), kind).toBeLessThan(2.5)
         }
       }
     }

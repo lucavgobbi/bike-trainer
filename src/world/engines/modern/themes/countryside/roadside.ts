@@ -28,7 +28,7 @@ export function roadsideMesh(path: RoadPath, layout: ChunkLayout, seed: number, 
   const parts: MeshArrays[] = []
   const side = poleSide(seed)
   const lateral = side * POLE_LATERAL_M
-  const clamped = (d: number, lat: number) => clampLateral(lat, roadAt(path, d).curvature) !== lat
+  const clamped = (d: number, lat: number) => clampLateral(lat, roadAt(path, d)) !== lat
   /** A span (pole k to pole k + 1) is strung only when both poles can stand (off the farm track) and the wire stays on the strip. */
   const spanOk = (k: number): boolean => {
     const d = k * POLE_SPACING_M
@@ -96,7 +96,7 @@ export const ORCHARD_SPACING = { alongM: 9, acrossM: 8 }
 /** Orchard trees in rows inside orchard fields, and trees standing alone in the fields (never in a farm yard or a fenced pasture). */
 export function treesMesh(path: RoadPath, layout: ChunkLayout, map: FieldMap, farms: readonly Farm[]): MeshArrays {
   const parts: MeshArrays[] = []
-  const clamped = (d: number, lat: number) => clampLateral(lat, roadAt(path, d).curvature) !== lat
+  const clamped = (d: number, lat: number) => clampLateral(lat, roadAt(path, d)) !== lat
   for (const side of [1, -1] as const) {
     for (const f of map.fieldsIn(side, layout.fromM - 1, layout.toM + 1)) {
       if (f.kind !== 'orchard' || f.band > 5) continue

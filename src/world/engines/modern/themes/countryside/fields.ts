@@ -179,7 +179,7 @@ export function hedgesMesh(path: RoadPath, layout: ChunkLayout, map: FieldMap, f
         if (inner?.fenced || outer?.fenced) continue // a fence stands there instead
         if (inFarm(farms, d, lateral, 2)) continue
         const node = roadAt(path, d)
-        if (clampLateral(lateral, node.curvature) !== lateral) continue
+        if (clampLateral(lateral, node) !== lateral) continue
         // a bar between the ground at both ends of the segment, so it follows a grade instead of floating or sinking
         const reach = HEDGE_STEP_M / 2 + 0.15
         const p0 = spotAt(path, d - reach, lateral)
@@ -198,7 +198,7 @@ export function hedgesMesh(path: RoadPath, layout: ChunkLayout, map: FieldMap, f
         const mid = ((band.innerM + band.outerM) / 2) * side
         const width = band.outerM - band.innerM
         const node = roadAt(path, d)
-        if (clampLateral(band.innerM * side, node.curvature) !== band.innerM * side) continue
+        if (clampLateral(band.innerM * side, node) !== band.innerM * side) continue
         if (inFarm(farms, d, mid, band.outerM - band.innerM)) continue
         const sp = spotAt(path, d, mid)
         parts.push(lbox(frameOf(sp), 0, 0.55, 0, 1.1, 1.1, width, HEDGE_COLORS[(band.index + cell) % HEDGE_COLORS.length]))

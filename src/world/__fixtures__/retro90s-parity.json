@@ -174,7 +174,7 @@
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": 145.895,
+       "positionSum": 96.387,
        "colorSum": 0
       },
       {
@@ -207,14 +207,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -39019.423,
+       "positionSum": -38031.84,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -7563.853,
+       "positionSum": -7643.67,
        "colorSum": 0
       },
       {
@@ -247,14 +247,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -53530.552,
+       "positionSum": -53185.656,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -21635.056,
+       "positionSum": -22472.676,
        "colorSum": 0
       },
       {
@@ -525,7 +525,7 @@
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": 145.895,
+       "positionSum": 96.387,
        "colorSum": 0
       },
       {
@@ -558,14 +558,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -39019.423,
+       "positionSum": -38031.84,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -7563.853,
+       "positionSum": -7643.67,
        "colorSum": 0
       },
       {
@@ -598,14 +598,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -53530.552,
+       "positionSum": -53185.656,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -21635.056,
+       "positionSum": -22472.676,
        "colorSum": 0
       },
       {
@@ -876,7 +876,7 @@
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": 145.895,
+       "positionSum": 96.387,
        "colorSum": 0
       },
       {
@@ -909,14 +909,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -39019.423,
+       "positionSum": -38031.84,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -7563.853,
+       "positionSum": -7643.67,
        "colorSum": 0
       },
       {
@@ -949,14 +949,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -53530.552,
+       "positionSum": -53185.656,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -21635.056,
+       "positionSum": -22472.676,
        "colorSum": 0
       },
       {
@@ -1227,7 +1227,7 @@
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": 145.895,
+       "positionSum": 96.387,
        "colorSum": 0
       },
       {
@@ -1260,14 +1260,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -39019.423,
+       "positionSum": -38031.84,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -7563.853,
+       "positionSum": -7643.67,
        "colorSum": 0
       },
       {
@@ -1300,14 +1300,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -53530.552,
+       "positionSum": -53185.656,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -21635.056,
+       "positionSum": -22472.676,
        "colorSum": 0
       },
       {
@@ -1340,14 +1340,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -74347.306,
+       "positionSum": -70617.835,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -24198.46,
+       "positionSum": -27104.267,
        "colorSum": 0
       },
       {
@@ -1618,7 +1618,7 @@
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": 145.895,
+       "positionSum": 96.387,
        "colorSum": 0
       },
       {
@@ -1651,14 +1651,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -39019.423,
+       "positionSum": -38031.84,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -7563.853,
+       "positionSum": -7643.67,
        "colorSum": 0
       },
       {
@@ -1691,14 +1691,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -53530.552,
+       "positionSum": -53185.656,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -21635.056,
+       "positionSum": -22472.676,
        "colorSum": 0
       },
       {
@@ -1731,14 +1731,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -74347.306,
+       "positionSum": -70617.835,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -24198.46,
+       "positionSum": -27104.267,
        "colorSum": 0
       },
       {
@@ -1771,14 +1771,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -72022.204,
+       "positionSum": -71254.632,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -27947.491,
+       "positionSum": -28343.098,
        "colorSum": 0
       },
       {
@@ -2009,7 +2009,7 @@
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": 145.895,
+       "positionSum": 96.387,
        "colorSum": 0
       },
       {
@@ -2042,14 +2042,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -39019.423,
+       "positionSum": -38031.84,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -7563.853,
+       "positionSum": -7643.67,
        "colorSum": 0
       },
       {
@@ -2082,14 +2082,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -53530.552,
+       "positionSum": -53185.656,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -21635.056,
+       "positionSum": -22472.676,
        "colorSum": 0
       },
       {
@@ -2122,14 +2122,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -74347.306,
+       "positionSum": -70617.835,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -24198.46,
+       "positionSum": -27104.267,
        "colorSum": 0
       },
       {
@@ -2162,14 +2162,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -72022.204,
+       "positionSum": -71254.632,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -27947.491,
+       "positionSum": -28343.098,
        "colorSum": 0
       },
       {
@@ -2202,14 +2202,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -92502.799,
+       "positionSum": -92426.788,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -44582.046,
+       "positionSum": -44656.827,
        "colorSum": 0
       },
       {
@@ -2433,14 +2433,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -39019.423,
+       "positionSum": -38031.84,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -7563.853,
+       "positionSum": -7643.67,
        "colorSum": 0
       },
       {
@@ -2473,14 +2473,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -53530.552,
+       "positionSum": -53185.656,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -21635.056,
+       "positionSum": -22472.676,
        "colorSum": 0
       },
       {
@@ -2513,14 +2513,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -74347.306,
+       "positionSum": -70617.835,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -24198.46,
+       "positionSum": -27104.267,
        "colorSum": 0
       },
       {
@@ -2553,14 +2553,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -72022.204,
+       "positionSum": -71254.632,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -27947.491,
+       "positionSum": -28343.098,
        "colorSum": 0
       },
       {
@@ -2593,14 +2593,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -92502.799,
+       "positionSum": -92426.788,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -44582.046,
+       "positionSum": -44656.827,
        "colorSum": 0
       },
       {
@@ -2633,14 +2633,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -113138.342,
+       "positionSum": -110132.093,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -42720.881,
+       "positionSum": -46707.021,
        "colorSum": 0
       },
       {
@@ -2864,14 +2864,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -53530.552,
+       "positionSum": -53185.656,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -21635.056,
+       "positionSum": -22472.676,
        "colorSum": 0
       },
       {
@@ -2904,14 +2904,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -74347.306,
+       "positionSum": -70617.835,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -24198.46,
+       "positionSum": -27104.267,
        "colorSum": 0
       },
       {
@@ -2944,14 +2944,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -72022.204,
+       "positionSum": -71254.632,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -27947.491,
+       "positionSum": -28343.098,
        "colorSum": 0
       },
       {
@@ -2984,14 +2984,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -92502.799,
+       "positionSum": -92426.788,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -44582.046,
+       "positionSum": -44656.827,
        "colorSum": 0
       },
       {
@@ -3024,14 +3024,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -113138.342,
+       "positionSum": -110132.093,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -42720.881,
+       "positionSum": -46707.021,
        "colorSum": 0
       },
       {
@@ -3064,14 +3064,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -112748.168,
+       "positionSum": -112078.082,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -48049.11,
+       "positionSum": -48503.602,
        "colorSum": 0
       },
       {
@@ -3295,14 +3295,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -74347.306,
+       "positionSum": -70617.835,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -24198.46,
+       "positionSum": -27104.267,
        "colorSum": 0
       },
       {
@@ -3335,14 +3335,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -72022.204,
+       "positionSum": -71254.632,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -27947.491,
+       "positionSum": -28343.098,
        "colorSum": 0
       },
       {
@@ -3375,14 +3375,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -92502.799,
+       "positionSum": -92426.788,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -44582.046,
+       "positionSum": -44656.827,
        "colorSum": 0
       },
       {
@@ -3415,14 +3415,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -113138.342,
+       "positionSum": -110132.093,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -42720.881,
+       "positionSum": -46707.021,
        "colorSum": 0
       },
       {
@@ -3455,14 +3455,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -112748.168,
+       "positionSum": -112078.082,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -48049.11,
+       "positionSum": -48503.602,
        "colorSum": 0
       },
       {
@@ -3495,14 +3495,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -137145.81,
+       "positionSum": -136778.026,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -60772.618,
+       "positionSum": -61769.977,
        "colorSum": 0
       },
       {
@@ -3726,14 +3726,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -72022.204,
+       "positionSum": -71254.632,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -27947.491,
+       "positionSum": -28343.098,
        "colorSum": 0
       },
       {
@@ -3766,14 +3766,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -92502.799,
+       "positionSum": -92426.788,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -44582.046,
+       "positionSum": -44656.827,
        "colorSum": 0
       },
       {
@@ -3806,14 +3806,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -113138.342,
+       "positionSum": -110132.093,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -42720.881,
+       "positionSum": -46707.021,
        "colorSum": 0
       },
       {
@@ -3846,14 +3846,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -112748.168,
+       "positionSum": -112078.082,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -48049.11,
+       "positionSum": -48503.602,
        "colorSum": 0
       },
       {
@@ -3886,14 +3886,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -137145.81,
+       "positionSum": -136778.026,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -60772.618,
+       "positionSum": -61769.977,
        "colorSum": 0
       },
       {
@@ -3926,14 +3926,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -154025.89,
+       "positionSum": -153954.037,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -63967.554,
+       "positionSum": -64323.573,
        "colorSum": 0
       },
       {
@@ -4157,14 +4157,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -72022.204,
+       "positionSum": -71254.632,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -27947.491,
+       "positionSum": -28343.098,
        "colorSum": 0
       },
       {
@@ -4197,14 +4197,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -92502.799,
+       "positionSum": -92426.788,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -44582.046,
+       "positionSum": -44656.827,
        "colorSum": 0
       },
       {
@@ -4237,14 +4237,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -113138.342,
+       "positionSum": -110132.093,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -42720.881,
+       "positionSum": -46707.021,
        "colorSum": 0
       },
       {
@@ -4277,14 +4277,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -112748.168,
+       "positionSum": -112078.082,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -48049.11,
+       "positionSum": -48503.602,
        "colorSum": 0
       },
       {
@@ -4317,14 +4317,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -137145.81,
+       "positionSum": -136778.026,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -60772.618,
+       "positionSum": -61769.977,
        "colorSum": 0
       },
       {
@@ -4357,14 +4357,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -154025.89,
+       "positionSum": -153954.037,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -63967.554,
+       "positionSum": -64323.573,
        "colorSum": 0
       },
       {
@@ -4588,14 +4588,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -72022.204,
+       "positionSum": -71254.632,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -27947.491,
+       "positionSum": -28343.098,
        "colorSum": 0
       },
       {
@@ -4628,14 +4628,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -92502.799,
+       "positionSum": -92426.788,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -44582.046,
+       "positionSum": -44656.827,
        "colorSum": 0
       },
       {
@@ -4668,14 +4668,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -113138.342,
+       "positionSum": -110132.093,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -42720.881,
+       "positionSum": -46707.021,
        "colorSum": 0
       },
       {
@@ -4708,14 +4708,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -112748.168,
+       "positionSum": -112078.082,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -48049.11,
+       "positionSum": -48503.602,
        "colorSum": 0
       },
       {
@@ -4748,14 +4748,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -137145.81,
+       "positionSum": -136778.026,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -60772.618,
+       "positionSum": -61769.977,
        "colorSum": 0
       },
       {
@@ -4788,14 +4788,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -154025.89,
+       "positionSum": -153954.037,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -63967.554,
+       "positionSum": -64323.573,
        "colorSum": 0
       },
       {
@@ -5019,14 +5019,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -72022.204,
+       "positionSum": -71254.632,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -27947.491,
+       "positionSum": -28343.098,
        "colorSum": 0
       },
       {
@@ -5059,14 +5059,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -92502.799,
+       "positionSum": -92426.788,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -44582.046,
+       "positionSum": -44656.827,
        "colorSum": 0
       },
       {
@@ -5099,14 +5099,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -113138.342,
+       "positionSum": -110132.093,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -42720.881,
+       "positionSum": -46707.021,
        "colorSum": 0
       },
       {
@@ -5139,14 +5139,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -112748.168,
+       "positionSum": -112078.082,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -48049.11,
+       "positionSum": -48503.602,
        "colorSum": 0
       },
       {
@@ -5179,14 +5179,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -137145.81,
+       "positionSum": -136778.026,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -60772.618,
+       "positionSum": -61769.977,
        "colorSum": 0
       },
       {
@@ -5219,14 +5219,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -154025.89,
+       "positionSum": -153954.037,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -63967.554,
+       "positionSum": -64323.573,
        "colorSum": 0
       },
       {
@@ -5450,14 +5450,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -72022.204,
+       "positionSum": -71254.632,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -27947.491,
+       "positionSum": -28343.098,
        "colorSum": 0
       },
       {
@@ -5490,14 +5490,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -92502.799,
+       "positionSum": -92426.788,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -44582.046,
+       "positionSum": -44656.827,
        "colorSum": 0
       },
       {
@@ -5530,14 +5530,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -113138.342,
+       "positionSum": -110132.093,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -42720.881,
+       "positionSum": -46707.021,
        "colorSum": 0
       },
       {
@@ -5570,14 +5570,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -112748.168,
+       "positionSum": -112078.082,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -48049.11,
+       "positionSum": -48503.602,
        "colorSum": 0
       },
       {
@@ -5610,14 +5610,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -137145.81,
+       "positionSum": -136778.026,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -60772.618,
+       "positionSum": -61769.977,
        "colorSum": 0
       },
       {
@@ -5650,14 +5650,14 @@
        "name": "ground",
        "vertexCount": 84,
        "indexCount": 240,
-       "positionSum": -154025.89,
+       "positionSum": -153954.037,
        "colorSum": 0
       },
       {
        "name": "water",
        "vertexCount": 42,
        "indexCount": 120,
-       "positionSum": -63967.554,
+       "positionSum": -64323.573,
        "colorSum": 0
       },
       {

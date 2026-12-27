@@ -1,4 +1,4 @@
-import { roadAt, type RoadPath } from './roadPath'
+import { roadAt, type RoadNode, type RoadPath } from './roadPath'
 
 /** Pure typed arrays; the three.js layer turns them into geometry. */
 export interface MeshArrays {
@@ -34,11 +34,19 @@ export function sectionDistances(from: number, to: number, maxStepM: number = SE
   return out
 }
 
-/** On the inside of a bend an offset beyond 0.8/|κ| would fold the strip over itself. */
-export function clampLateral(lateralM: number, curvature: number): number {
-  if (curvature > 0 && lateralM > 0) return Math.min(lateralM, MAX_INNER_FRACTION / curvature)
-  if (curvature < 0 && lateralM < 0) return Math.max(lateralM, MAX_INNER_FRACTION / curvature)
-  return lateralM
+export type LateralLimits = Pick<RoadNode, 'curvature' | 'reachRightM' | 'reachLeftM'>
+
+/**
+ * On the inside of a bend an offset beyond 0.8/|κ| would fold the strip over itself. Unless `reach` is false, the offset
+ * also stops where another part of the route is nearer (the node's free reach on that side).
+ */
+export function clampLateral(lateralM: number, at: LateralLimits, opts: { reach?: boolean } = {}): number {
+  const curvature = at.curvature
+  let lateral = lateralM
+  if (curvature > 0 && lateral > 0) lateral = Math.min(lateral, MAX_INNER_FRACTION / curvature)
+  else if (curvature < 0 && lateral < 0) lateral = Math.max(lateral, MAX_INNER_FRACTION / curvature)
+  if (opts.reach === false) return lateral
+  return Math.min(Math.max(lateral, -at.reachLeftM), at.reachRightM)
 }
 
 /** Surface normal of a road node: normalize(cross(right, forward3D)) = (−sinψ·sinφ, cosφ, cosψ·sinφ). */
@@ -93,11 +101,12 @@ export function buildStrip(
   path: RoadPath,
   from: number,
   to: number,
-  o: { innerM: number; outerM: number; dyM: number; uvs?: boolean },
+  o: { innerM: number; outerM: number; dyM: number; uvs?: boolean; reach?: boolean },
 ): MeshArrays {
   const sections = sectionDistances(from, to, SECTION_STEP_M).map((distanceM) => {
-    const kappa = roadAt(path, distanceM).curvature
-    return { distanceM, innerM: clampLateral(o.innerM, kappa), outerM: clampLateral(o.outerM, kappa) }
+    const node = roadAt(path, distanceM)
+    const opts = { reach: o.reach ?? true }
+    return { distanceM, innerM: clampLateral(o.innerM, node, opts), outerM: clampLateral(o.outerM, node, opts) }
   })
   return stripThrough(path, sections, o.dyM, o.uvs ?? false)
 }

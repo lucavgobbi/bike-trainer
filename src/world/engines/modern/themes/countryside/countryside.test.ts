@@ -255,7 +255,7 @@ describe('placement review fixes', () => {
           const animals = animalsIn(path, layout, map, farms)
           for (const a of animals) {
             const out = a.lateralM + Math.sign(a.lateralM) * 2.5
-            expect(clampLateral(out, roadAt(path, a.distanceM).curvature)).toBe(out)
+            expect(clampLateral(out, roadAt(path, a.distanceM))).toBe(out)
             expect(inFarm(farms, a.distanceM, a.lateralM, 3)).toBe(false)
           }
         }
@@ -315,7 +315,7 @@ describe('placement review fixes', () => {
     for (let d = 30; d < steep.lengthM - 30; d += 7) {
       const node = roadAt(steep, d)
       for (const lat of [-40, -20, 20, 40]) {
-        if (clampLateral(lat, node.curvature) !== lat) continue // beyond the strip's reach: no ground there
+        if (clampLateral(lat, node) !== lat) continue // beyond the strip's reach: no ground there
         const x = node.x + Math.cos(node.headingRad) * lat
         const z = node.z + Math.sin(node.headingRad) * lat
         for (const guess of [-20, 0, 20]) {

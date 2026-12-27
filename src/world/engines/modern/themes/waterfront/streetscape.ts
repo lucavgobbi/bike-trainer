@@ -24,7 +24,7 @@ export function siteAt(path: RoadPath, distanceM: number, lateralM: number): Sit
 
 /** Props that must not cross the inside of a bend (the strips clamp there): true when `lateralM` would be clamped. */
 export function clampedAt(path: RoadPath, distanceM: number, lateralM: number): boolean {
-  return clampLateral(lateralM, roadAt(path, distanceM).curvature) !== lateralM
+  return clampLateral(lateralM, roadAt(path, distanceM)) !== lateralM
 }
 
 /** A box at (along, lateral) from the site, standing `y0` above the ground. */
@@ -82,7 +82,7 @@ export function crosswalkMesh(path: RoadPath, distances: readonly number[]): Mes
   const half = ROAD_HALF_WIDTH_M - 0.3
   for (const d of distances) {
     for (let lat = -half; lat + CROSSWALK_STRIPE_M <= half + 1e-9; lat += CROSSWALK_PITCH_M) {
-      parts.push(buildStrip(path, d, d + CROSSWALK_LENGTH_M, { innerM: lat, outerM: lat + CROSSWALK_STRIPE_M, dyM: 0.03, uvs: true }))
+      parts.push(buildStrip(path, d, d + CROSSWALK_LENGTH_M, { innerM: lat, outerM: lat + CROSSWALK_STRIPE_M, dyM: 0.03, uvs: true, reach: false }))
     }
   }
   return parts.length ? mergeMeshes(parts) : EMPTY_MESH
