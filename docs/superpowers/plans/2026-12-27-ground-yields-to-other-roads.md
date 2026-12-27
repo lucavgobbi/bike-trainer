@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-27-ground-yields-to-other-roads-design.md`
 
+> **Superseded in execution (2026-12-27):** review fix round 1 replaced the node-bisector rule with "reach = half the distance to the first other road segment the lateral ray crosses" and raised the cap to `MAX_REACH_M = 500` (countryside ground goes to 450 m). The parity fixture was regenerated, owner-approved. The spec is current; where this plan says 400 m or bisector, the spec wins. See `.oh-my-captain/plans/v10/working_folder/fix-round1.md`.
+
 ## Global Constraints
 
 - No TDD on this project: each task is implement → write tests → run, they pass → commit. No failing-test-first steps.

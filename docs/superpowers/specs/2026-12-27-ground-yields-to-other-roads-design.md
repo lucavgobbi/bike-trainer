@@ -99,7 +99,8 @@ Wind turbines (62 m+ out) and other far props go through the same check.
 
 Tests after implementation (no TDD on this project):
 - Reach: a straight road has 500 m both sides. Two parallel legs 40 m apart (out-and-back) have reach ≈ 20 m on the
-  facing sides. An L-turn's straight-before-turn has reach on the inside that stops near the street after the turn.
+  facing sides. An L-turn's inside is left to the existing fold guard (its lateral rays cross no other road); the sharp-turn case
+  is covered by parallel streets joined by a short link, where the second street is lower.
 - Strips: on those shapes, no ground triangle covers any road centre-line point from another stretch.
 - A regression test built from a small synthetic U-turn plus a sharp turn, plus a check (as in the analysis
   scripts) that over `Afternoon_Ride-2.gpx`-like geometry no ground lies above the rider's road. Keep the GPX itself
