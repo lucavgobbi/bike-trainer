@@ -1,5 +1,5 @@
 import type { ChunkLayout } from '../../../../layout'
-import { buildStrip, EMPTY_MESH, mergeMeshes, ROAD_HALF_WIDTH_M, type MeshArrays } from '../../../../meshArrays'
+import { buildStrip, clampLateral, EMPTY_MESH, mergeMeshes, ROAD_HALF_WIDTH_M, type MeshArrays } from '../../../../meshArrays'
 import { roadAt, type RoadPath } from '../../../../roadPath'
 import { hexToLinearRgb } from '../../palette'
 import { coneMesh, gableRoofMesh, toWorld, type Frame, type V3 } from '../../shapes'
@@ -25,7 +25,7 @@ const c = (hex: number): V3 => hexToLinearRgb(hex)
 /**
  * At most one farmstead per chunk, set well back from the road and clear of the chunk's ends (so no chunk ever needs
  * its neighbour's farm). Three candidate spots are drawn in a fixed order; the first that is not on the inside of a
- * bend and does not sit on a fenced pasture or an orchard is used.
+ * bend or facing another part of the route and does not sit on a fenced pasture or an orchard is used.
  */
 export function farmsIn(path: RoadPath, layout: ChunkLayout, map: FieldMap): readonly Farm[] {
   let cache = farmCache.get(map)
@@ -47,9 +47,8 @@ function pickFarms(path: RoadPath, layout: ChunkLayout, map: FieldMap): Farm[] {
   if (!present || len < 120) return out
   for (const cand of candidates) {
     const d = layout.fromM + 32 + cand.at * (len - 64)
-    const kappa = Math.max(...[-24, 0, 24].map((o) => Math.abs(roadAt(path, d + o).curvature)))
-    const signed = roadAt(path, d).curvature
-    const inside = Math.sign(signed) === cand.side && kappa * (cand.setback + YARD_ACROSS_M / 2) > 0.8
+    const lateral = cand.side * (cand.setback + YARD_ACROSS_M / 2)
+    const inside = [-24, 0, 24].some((o) => clampLateral(lateral, roadAt(path, d + o)) !== lateral)
     if (inside) continue
     const lo = cand.setback - YARD_ACROSS_M / 2
     const hi = cand.setback + YARD_ACROSS_M / 2

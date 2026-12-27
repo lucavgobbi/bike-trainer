@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { chunkCount } from '../chunks'
 import { buildRoadPath, type RoadPath } from '../roadPath'
+import { outAndBack } from '../testPaths.test-util'
 import { placeBuildings, waterSide, waterfrontLayout } from './waterfrontLayout'
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i)
@@ -46,6 +48,21 @@ describe('placeBuildings fixtures', () => {
     expect(placeBuildings(withCurvature(straight4000, -0.05), 0, 12345)).toHaveLength(0)
     expect(placeBuildings(withCurvature(straight4000, 0.05), 0, 12346)).toHaveLength(0)
     expect(placeBuildings(withCurvature(straight4000, -0.05), 0, 12346)).toHaveLength(8)
+  })
+  it('keeps buildings off the side that faces another part of the route', () => {
+    const path = buildRoadPath(outAndBack())
+    const all = (seed: number) => Array.from({ length: chunkCount(path.lengthM) }, (_, c) => placeBuildings(path, c, seed)).flat()
+    const facing = all(12346).filter((b) => b.side === 1)
+    const away = all(12345).filter((b) => b.side === -1)
+    expect(away.length).toBeGreaterThan(20)
+    expect(facing.length).toBeGreaterThan(0)
+    expect(facing.length).toBeLessThan(away.length)
+    const onLegs = facing.filter((b) => b.distanceM + b.lengthM <= 480 || b.distanceM >= 560)
+    expect(onLegs.every((b) => b.setbackM + b.depthM <= 20)).toBe(true)
+  })
+  it('places the same buildings on a straight as with the reach forced to 400 m', () => {
+    const forced: RoadPath = { ...straight4000, nodes: straight4000.nodes.map((n) => ({ ...n, reachRightM: 400, reachLeftM: 400 })) }
+    for (const seed of [12345, 12346]) for (let c = 0; c < 20; c++) expect(placeBuildings(straight4000, c, seed)).toEqual(placeBuildings(forced, c, seed))
   })
   it('never overlaps, any seed', () => {
     for (let seed = 1; seed <= 5; seed++) {

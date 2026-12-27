@@ -5,6 +5,7 @@ import { buildRoute } from '../../../../../route/profile'
 import { CHUNK_M, chunkCount } from '../../../../chunks'
 import { clampLateral, ROAD_HALF_WIDTH_M, type MeshArrays } from '../../../../meshArrays'
 import { buildRoadPath, roadAt, roadSourceFromRoute, type RoadPath } from '../../../../roadPath'
+import { outAndBack } from '../../../../testPaths.test-util'
 import { ModernMaterials } from '../../materials'
 import { hexToLinearRgb } from '../../palette'
 import { recordingCanvas } from '../../testing'
@@ -517,6 +518,21 @@ describe('farmsteads', () => {
       }
     }
     expect(seen).toBeGreaterThan(10)
+  })
+
+  it('are not placed across another part of the route', () => {
+    const path = buildRoadPath(outAndBack())
+    let away = 0
+    for (const seed of SEEDS) {
+      const map = fieldMapFor(path, seed)
+      for (const i of chunks(path)) {
+        for (const farm of farmsIn(path, layoutOf(path, i), map)) {
+          expect(farm.side).toBe(-1)
+          away++
+        }
+      }
+    }
+    expect(away).toBeGreaterThan(0)
   })
 
   it('gets the same farms however often it is asked', () => {

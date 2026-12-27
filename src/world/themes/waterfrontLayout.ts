@@ -1,6 +1,6 @@
 import { chunkRange } from '../chunks'
 import type { BuildingPlacement, ChunkLayout, StripLayout } from '../layout'
-import { ROAD_HALF_WIDTH_M } from '../meshArrays'
+import { clampLateral, ROAD_HALF_WIDTH_M } from '../meshArrays'
 import { mixSeed, mulberry32 } from '../rng'
 import { roadAt, type RoadPath } from '../roadPath'
 
@@ -30,10 +30,10 @@ export function placeBuildings(path: RoadPath, chunkIndex: number, seed: number)
     const colorIndex = Math.floor(rng() * 6)
     const extra = rng() * 12
     if (d + lengthM > to - 2) break
-    // inside of a bend the building would reach the centre of curvature: skip it (not re-drawn)
-    const kappa = roadAt(path, d + lengthM / 2).curvature
-    const onInside = Math.sign(kappa) === land && Math.abs(kappa) * (setbackM + depthM) > 0.8
-    if (!onInside) out.push({ distanceM: d, lengthM, depthM, heightM, setbackM, colorIndex, side: land })
+    // inside of a bend, or facing another part of the route, the footprint would not fit: skip it (not re-drawn)
+    const lateral = land * (setbackM + depthM)
+    const blocked = [d, d + lengthM / 2, d + lengthM].some((at) => clampLateral(lateral, roadAt(path, at)) !== lateral)
+    if (!blocked) out.push({ distanceM: d, lengthM, depthM, heightM, setbackM, colorIndex, side: land })
     d += lengthM + 4 + extra
   }
   return out
