@@ -1,5 +1,6 @@
 import type { Route } from '../route/types'
 import { makeProjection } from './projection'
+import { computeReach, MAX_REACH_M } from './reach'
 
 /** Uniform spacing: points[i] is at i × spacingM, the last at lengthM. */
 export interface RoadSource {
@@ -16,6 +17,9 @@ export interface RoadNode {
   headingRad: number
   curvature: number
   gradePct: number
+  /** Free ground to the right (+lateral) and left before another part of the route is nearer, ≤ MAX_REACH_M. */
+  reachRightM: number
+  reachLeftM: number
 }
 
 export interface RoadPath {
@@ -95,6 +99,8 @@ export function buildRoadPath(src: RoadSource): RoadPath {
       headingRad: headings[i],
       curvature: wrap(headings[j] - headings[i0]) / run,
       gradePct: ((ys[j] - ys[i0]) / run) * 100,
+      reachRightM: MAX_REACH_M,
+      reachLeftM: MAX_REACH_M,
     })
   }
   // Near the ends the curvature window is one-sided (the smoothing window shrinks there too, and
@@ -124,6 +130,7 @@ export function buildRoadPath(src: RoadSource): RoadPath {
     nodes[0].gradePct = nodes[1].gradePct
     nodes[n - 1].gradePct = nodes[n - 2].gradePct
   }
+  computeReach(nodes)
   return { lengthM: src.lengthM, spacingM, nodes }
 }
 
@@ -137,7 +144,7 @@ export function roadAt(path: RoadPath, distanceM: number, out?: RoadNode): RoadN
   const a = nodes[i]
   const b = nodes[i + 1]
   const lerp = (u: number, v: number) => u + (v - u) * t
-  const r = out ?? { distanceM: 0, x: 0, y: 0, z: 0, headingRad: 0, curvature: 0, gradePct: 0 }
+  const r = out ?? { distanceM: 0, x: 0, y: 0, z: 0, headingRad: 0, curvature: 0, gradePct: 0, reachRightM: MAX_REACH_M, reachLeftM: MAX_REACH_M }
   r.distanceM = d
   r.x = lerp(a.x, b.x)
   r.y = lerp(a.y, b.y)
@@ -145,5 +152,7 @@ export function roadAt(path: RoadPath, distanceM: number, out?: RoadNode): RoadN
   r.headingRad = wrap(a.headingRad + wrap(b.headingRad - a.headingRad) * t)
   r.curvature = lerp(a.curvature, b.curvature)
   r.gradePct = lerp(a.gradePct, b.gradePct)
+  r.reachRightM = lerp(a.reachRightM, b.reachRightM)
+  r.reachLeftM = lerp(a.reachLeftM, b.reachLeftM)
   return r
 }

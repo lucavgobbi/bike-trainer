@@ -8,6 +8,7 @@ import { browserLoopEnv, FrameLoop, type LoopEnv } from './frameLoop'
 import { FrameStatsMeter, type FrameStats } from './frameStats'
 import { RiderMotion, type Pace } from './motion'
 import { RiderPose, type RiderPoseInput } from './riderPose'
+import { MAX_REACH_M } from './reach'
 import { routeSeed } from './rng'
 import { buildRoadPath, roadAt, roadSourceFromRoute, type RoadNode, type RoadPath } from './roadPath'
 import type { WorldSource } from './worldSource'
@@ -63,7 +64,7 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
   // reused every frame so the frame path allocates nothing of its own
   const frameState: FrameState = createFrameState()
   const cameraStep = makeChaseCameraStep()
-  const node: RoadNode = { distanceM: 0, x: 0, y: 0, z: 0, headingRad: 0, curvature: 0, gradePct: 0 }
+  const node: RoadNode = { distanceM: 0, x: 0, y: 0, z: 0, headingRad: 0, curvature: 0, gradePct: 0, reachRightM: MAX_REACH_M, reachLeftM: MAX_REACH_M }
   const pace: Pace = { distanceM: 0, speedMs: 0, atMs: 0 }
   const poseInput: RiderPoseInput = { gradePct: 0, curvaturePerM: 0, speedMs: 0, cadenceRpm: null, dtS: 0 }
   let latest: { snapshot: RideSnapshot; atMs: number } = { snapshot: source.getSnapshot(), atMs: now() }
