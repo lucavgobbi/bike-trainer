@@ -95,8 +95,8 @@ Wind turbines (62 m+ out) and other far props go through the same check.
 - Engines must not import app stores. The reach lives on the `RoadPath` they already receive, so no contract change
   beyond the new node fields.
 - No per-frame allocation. Reach is computed once per route; `roadAt` with `out` stays allocation-free.
-- The retro90s parity fixture (`src/world/__fixtures__/retro90s-parity.json`) must still match for its route. If
-  that route self-approaches and the fixture changes, regenerate it deliberately and say so in the commit.
+- The retro90s parity fixture (`src/world/__fixtures__/retro90s-parity.json`) must still match unchanged; its test
+  forbids regenerating it. If it fails, stop and report instead of regenerating.
 
 ## Testing
 
