@@ -7,7 +7,7 @@ import { countrysideLayout } from './layout'
 import { animalsMesh, fencesMesh } from './pastures'
 import { farmMeshes, farmsIn } from './farm'
 import { fieldMapFor, fieldsMesh, hedgesMesh } from './fields'
-import { roadsideMesh, treesMesh } from './roadside'
+import { gapTreesMesh, roadsideMesh, treesMesh } from './roadside'
 import { turbinesMesh } from './turbines'
 
 const RECEIVE_ONLY = new Set(['road', 'ground', 'fields', 'markings'])
@@ -34,17 +34,22 @@ export function countrysideScenery(path: RoadPath, layout: ChunkLayout, seed: nu
   const strips = (kind: string) =>
     mergeMeshes(layout.strips.filter((s) => s.kind === kind).map((s) => buildStrip(path, fromM, toM, { innerM: s.innerM, outerM: s.outerM, dyM: s.dyM, uvs: true, reach: s.kind !== 'road' })))
   const propParts = [fencesMesh(path, layout, map, farms), roadsideMesh(path, layout, seed, nearFarms), farm.props].filter((m) => m.indices.length > 0)
+  const props = propParts.length ? mergeMeshes(propParts) : EMPTY_MESH
+  const hedges = hedgesMesh(path, layout, map, farms)
+  const animals = animalsMesh(path, layout, map, farms)
+  const placed = treesMesh(path, layout, map, farms)
+  const treeParts = [placed, gapTreesMesh(path, layout, map, nearFarms, [props, hedges, animals, placed, farm.buildings])].filter((m) => m.indices.length > 0)
   const turbines = turbinesMesh(path, layout, seed, map, farms)
   const layers: SceneryLayer[] = [
     layer('road', strips('road')),
     layer('ground', strips('ground')),
     layer('fields', fieldsMesh(path, layout, map)),
     layer('markings', layout.dashes ? buildDashes(path, fromM, toM, { uvs: true }) : EMPTY_MESH),
-    layer('hedges', hedgesMesh(path, layout, map, farms), { material: 'props' }),
-    layer('props', propParts.length ? mergeMeshes(propParts) : EMPTY_MESH),
+    layer('hedges', hedges, { material: 'props' }),
+    layer('props', props),
     layer('farm', farm.buildings, { material: 'props', outline: 'outlineFarm' }),
-    layer('trees', treesMesh(path, layout, map, farms), { material: 'props' }),
-    layer('animals', animalsMesh(path, layout, map, farms), { vertexAttribute: 'aBob', depthMaterial: 'animalsDepth' }),
+    layer('trees', treeParts.length ? mergeMeshes(treeParts) : EMPTY_MESH, { material: 'props' }),
+    layer('animals', animals, { vertexAttribute: 'aBob', depthMaterial: 'animalsDepth' }),
   ]
   if (turbines) {
     layers.push(

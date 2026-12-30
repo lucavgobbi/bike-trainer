@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { chunkCount, diffChunks, wantedChunks } from './chunks'
 import { ChunkWindow } from './chunkWindow'
+import { range } from './testPaths.test-util'
 
 /** Runs a step the way the core does and returns copies (the result object is reused). */
 function step(w: ChunkWindow, d: number, max = Infinity) {
@@ -104,5 +105,15 @@ describe('ChunkWindow', () => {
       expect(s.add).toEqual(diff.build)
       expect(live(w)).toEqual([...reference].toSorted((a, b) => a - b))
     }
+  })
+
+  it('keeps the chunks whose road trims a visible chunk, and drops them once they no longer matter', () => {
+    const w = new ChunkWindow(4000, range(20).map((i) => (i === 1 ? [15] : [])))
+    expect(step(w, 0)).toEqual({ add: [0, 1, 2, 3, 15], remove: [] })
+    step(w, 400) // chunk 1 is still wanted
+    expect(live(w)).toContain(15)
+    step(w, 650) // chunk 1 is in the margin: no thrashing
+    expect(live(w)).toContain(15)
+    expect(step(w, 850).remove).toContain(15)
   })
 })

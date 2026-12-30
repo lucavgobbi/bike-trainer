@@ -4,7 +4,8 @@ import { mixSeed, mulberry32 } from '../../../../rng'
 import { roadAt, type RoadNode, type RoadPath } from '../../../../roadPath'
 import { hexToLinearRgb } from '../../palette'
 import { blobMesh, coneMesh, FaceBuilder, tubeMesh, type V3 } from '../../shapes'
-import { clampedAt, crosswalkDistances, furnitureMeshes } from './streetscape'
+import { fillGaps } from '../roadsideGaps'
+import { bush, clampedAt, crosswalkDistances, furnitureMeshes, siteAt } from './streetscape'
 import { waterLife } from './waterlife'
 
 /** `trees` also holds the verge's bushes and flower beds; `boats` holds buoys and gulls too (everything the bob shader moves). */
@@ -186,6 +187,28 @@ function treeParts(path: RoadPath, t: TreeSite): MeshArrays[] {
   }
   // the original single cone: a young tree
   return [trunk(2), coneMesh({ cx: x, cy: y + 1.6, cz: z, radius: TREE_RADIUS_M, height: 3.4, sides: 6, color: scaleColor(C.crowns[t.crown], t.tint) })]
+}
+
+/** Longer than the lamp spacing, so a lit promenade gets nothing extra. */
+export const GAP_SLOT_M = 40
+const GAP_TREE_M = 5.5
+const GAP_BUSH_M = 4.7
+
+/**
+ * A tree (or, where another road leaves little room, a bush) on every stretch where a side has nothing tall: beside a
+ * U-turn or a parallel street there is no space for buildings, lamps or palms. `standing` is what the chunk already has.
+ */
+export function gapTreesMesh(path: RoadPath, layout: ChunkLayout, seed: number, standing: readonly MeshArrays[]): MeshArrays {
+  const crossings = crosswalkDistances(path, layout, seed)
+  const parts = fillGaps(path, layout, seed, GAP_SLOT_M, standing, ({ distanceM: d, side, roomM, rand, clear }) => {
+    const site = { d, lateral: side * GAP_TREE_M, species: (rand() < 0.5 ? 0 : 1) as 0 | 1, size: rand(), tint: 0.88 + rand() * 0.24, crown: Math.floor(rand() * C.crowns.length) }
+    if (crossings.some((x) => d > x - 3.5 && d < x + 6)) return null // keep the landing of a crossing clear
+    const room = GAP_TREE_M + 1.55 // the widest crown
+    if (room <= roomM) return clear(GAP_TREE_M, 1.55) ? treeParts(path, site) : null
+    if (GAP_BUSH_M + 0.8 > roomM || !clear(GAP_BUSH_M, 0.8)) return null
+    return bush(siteAt(path, d, side * GAP_BUSH_M), site.size)
+  }).flat()
+  return parts.length ? mergeMeshes(parts) : EMPTY_MESH
 }
 
 function trees(path: RoadPath, sites: readonly TreeSite[], extra: { mesh: MeshArrays; node: RoadNode }[]): ExtraPart {

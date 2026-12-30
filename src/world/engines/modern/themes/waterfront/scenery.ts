@@ -7,7 +7,7 @@ import { roadAt, type RoadPath } from '../../../../roadPath'
 import { crosswalkDistances, crosswalkMesh } from './streetscape'
 import { buildingDetailMesh } from './buildingDetail'
 import { facadeVariant, withFacade } from './facade'
-import { extrasForChunk, type ExtraKind } from './extras'
+import { extrasForChunk, gapTreesMesh, type ExtraKind } from './extras'
 import type { SceneryLayer } from '../../theme'
 import { hexToLinearRgb } from '../../palette'
 import { BLANK_FACADE_UV } from '../../textures'
@@ -160,7 +160,13 @@ export function layoutToLayers(path: RoadPath, layout: ChunkLayout, seed = 0): S
   ].filter((m) => m.indices.length > 0)
   layers.push({ key: 'markings', mesh: paint.length ? mergeMeshes(paint) : EMPTY_MESH })
   const extras = extrasForChunk(path, layout, seed)
+  const buildings = layers.find((l) => l.key === 'buildings')!.mesh
+  const gapTrees = gapTreesMesh(path, layout, seed, [buildings, extras.lamps.mesh, extras.trees.mesh, extras.furniture.mesh])
   for (const kind of ['kerbs', 'lamps', 'trees', 'railing', 'furniture', 'rocks', 'boats'] as ExtraKind[]) layers.push({ key: kind, mesh: extras[kind].mesh })
+  if (gapTrees.indices.length) {
+    const trees = layers.find((l) => l.key === 'trees')!
+    trees.mesh = trees.mesh.indices.length ? mergeMeshes([trees.mesh, gapTrees]) : gapTrees
+  }
   return layers.map((l) => styled(l.key, l.mesh))
 }
 

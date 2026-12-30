@@ -179,7 +179,7 @@ const palm = (site: Site, size: number, lean: number): MeshArrays[] => {
   return parts
 }
 
-const bush = (site: Site, roll: number): MeshArrays[] => {
+export const bush = (site: Site, roll: number): MeshArrays[] => {
   const r = 0.5 + roll * 0.3
   const p = spot(site, 0, 0, r * 0.55)
   return [blobMesh({ cx: p[0], cy: p[1], cz: p[2], radius: r, squash: 0.75, color: C.bushes[Math.floor(roll * 9) % C.bushes.length] })]

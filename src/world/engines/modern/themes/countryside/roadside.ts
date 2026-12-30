@@ -7,6 +7,7 @@ import { inFarm, type Farm } from './farm'
 import { VERGE_M, type FieldMap } from './fields'
 import { frameOf, lbox, rngFor, spotAt } from './geometry'
 import { COUNTRYSIDE_COLORS as K } from './palette'
+import { fillGaps } from '../roadsideGaps'
 
 export const POLE_SPACING_M = 45
 export const POLE_LATERAL_M = 5
@@ -19,6 +20,17 @@ const c = (hex: number): V3 => hexToLinearRgb(hex)
 /** The telegraph line stands on one side of the road for the whole route. */
 export const poleSide = (seed: number): 1 | -1 => (seed & 2 ? 1 : -1)
 
+/** The span from pole k to pole k + 1 is strung only when both poles can stand (off the farm track) and the wire stays on the strip. */
+function spanStrung(path: RoadPath, seed: number, farms: readonly Farm[], k: number): boolean {
+  const side = poleSide(seed)
+  const lateral = side * POLE_LATERAL_M
+  const d = k * POLE_SPACING_M
+  if (k < 0 || d + POLE_SPACING_M > path.lengthM) return false
+  if (inFarm(farms, d, lateral, 3.6) || inFarm(farms, d + POLE_SPACING_M, lateral, 3.6)) return false // the track, and the mailbox by it
+  const wire = lateral + 0.7 * side
+  return [0, 0.25, 0.5, 0.75, 1].every((t) => clampLateral(wire, roadAt(path, d + POLE_SPACING_M * t)) === wire)
+}
+
 /**
  * Telegraph poles along the verge with three sagging wires between each pair, and a road sign now and then. `farms`
  * must include the farms of the neighbouring chunks too: a span reaches into the next chunk, and both chunks must
@@ -29,13 +41,7 @@ export function roadsideMesh(path: RoadPath, layout: ChunkLayout, seed: number, 
   const side = poleSide(seed)
   const lateral = side * POLE_LATERAL_M
   const clamped = (d: number, lat: number) => clampLateral(lat, roadAt(path, d)) !== lat
-  /** A span (pole k to pole k + 1) is strung only when both poles can stand (off the farm track) and the wire stays on the strip. */
-  const spanOk = (k: number): boolean => {
-    const d = k * POLE_SPACING_M
-    if (k < 0 || d + POLE_SPACING_M > path.lengthM) return false
-    if (inFarm(farms, d, lateral, 3.6) || inFarm(farms, d + POLE_SPACING_M, lateral, 3.6)) return false // the track, and the mailbox by it
-    return ![0, 0.25, 0.5, 0.75, 1].some((t) => clamped(d + POLE_SPACING_M * t, lateral + 0.7 * side))
-  }
+  const spanOk = (k: number) => spanStrung(path, seed, farms, k)
   for (let k = Math.ceil(layout.fromM / POLE_SPACING_M); k * POLE_SPACING_M < layout.toM; k++) {
     const d = k * POLE_SPACING_M
     const strung = spanOk(k)
@@ -130,5 +136,36 @@ export function treesMesh(path: RoadPath, layout: ChunkLayout, map: FieldMap, fa
     if (Math.abs(lat) - band.innerM < 3 || band.outerM - Math.abs(lat) < 3) continue // not in a hedge on the field edge
     parts.push(...tree(path, d, lat, kind, pick))
   }
+  return parts.length ? mergeMeshes(parts) : EMPTY_MESH
+}
+
+/** A side never goes more than two of these without something tall. */
+export const GAP_SLOT_M = 25
+const GAP_POPLAR_M = 5.3
+const GAP_BUSH_M = 4.7
+
+/**
+ * A tree (or, where another road leaves little room, a bush) on every stretch where a side has nothing tall: an oak
+ * out in the field when it fits there, else a poplar on the verge. `standing` is everything the chunk already has;
+ * `farms` must include the neighbouring chunks' (as for roadsideMesh), because a wire may come in from the last chunk.
+ */
+export function gapTreesMesh(path: RoadPath, layout: ChunkLayout, map: FieldMap, farms: readonly Farm[], standing: readonly MeshArrays[]): MeshArrays {
+  const parts = fillGaps(path, layout, map.seed, GAP_SLOT_M, standing, ({ distanceM: d, side, roomM, rand, clear }) => {
+    if (side === poleSide(map.seed) && spanStrung(path, map.seed, farms, Math.floor(d / POLE_SPACING_M))) return null // under the wires
+    const out = VERGE_M + 3 + rand() * 14
+    const pick = rand()
+    // only the trunk needs clear ground: a crown may overhang a hedge or a fence
+    const fits = (offsetM: number, radiusM: number, farmMarginM: number) =>
+      offsetM + radiusM <= roomM && clear(offsetM, 0.6) && !inFarm(farms, d, side * offsetM, farmMarginM)
+    const band = map.bandsOf(side).find((b) => out - b.innerM >= 3 && b.outerM - out >= 3)
+    if (band && fits(out, 2.8, 8)) {
+      const field = map.fieldAt(side, band.index, d)
+      if (!field.fenced && field.kind !== 'orchard') return tree(path, d, side * out, 0, pick)
+    }
+    if (fits(GAP_POPLAR_M, 1.5, 3)) return tree(path, d, side * GAP_POPLAR_M, 1, pick)
+    if (roomM >= GAP_POPLAR_M + 1.5 || !fits(GAP_BUSH_M, 0.7, 3)) return null
+    const sp = spotAt(path, d, side * GAP_BUSH_M)
+    return [blobMesh({ cx: sp.x, cy: sp.y + 0.4, cz: sp.z, radius: 0.7, color: CROWNS[Math.floor(pick * CROWNS.length)], sides: 6, rings: 3, squash: 0.85, phase: pick * 6 })]
+  }).flat()
   return parts.length ? mergeMeshes(parts) : EMPTY_MESH
 }

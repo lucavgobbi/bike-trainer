@@ -1,6 +1,6 @@
 import type { Route } from '../route/types'
 import { makeProjection } from './projection'
-import { computeReach, MAX_REACH_M } from './reach'
+import { computeReach, MAX_REACH_M, type Trim } from './reach'
 
 /** Uniform spacing: points[i] is at i × spacingM, the last at lengthM. */
 export interface RoadSource {
@@ -26,6 +26,8 @@ export interface RoadPath {
   lengthM: number
   spacingM: number
   nodes: RoadNode[]
+  /** Where another part of the route cuts the ground short, and which part. */
+  trims: Trim[]
 }
 
 const MIN_CHORD_M = 1e-6
@@ -130,8 +132,8 @@ export function buildRoadPath(src: RoadSource): RoadPath {
     nodes[0].gradePct = nodes[1].gradePct
     nodes[n - 1].gradePct = nodes[n - 2].gradePct
   }
-  computeReach(nodes)
-  return { lengthM: src.lengthM, spacingM, nodes }
+  const trims = computeReach(nodes)
+  return { lengthM: src.lengthM, spacingM, nodes, trims }
 }
 
 /** Pass `out` to reuse an object (per-frame callers); it must not be one of the path's own nodes. */

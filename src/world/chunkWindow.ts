@@ -16,8 +16,19 @@ export class ChunkWindow {
   private readonly result: ChunkStep = { add: [], remove: [] }
   private readonly byNearest = (a: number, b: number) => nearest(a, b, this.wanted.rider)
 
-  constructor(lengthM: number) {
+  private readonly neighbours: readonly (readonly number[])[]
+
+  /** `neighbours[i]`: chunks to keep alongside chunk i although they are far away along the route (see chunkNeighbours). */
+  constructor(lengthM: number, neighbours: readonly (readonly number[])[] = []) {
     this.lengthM = lengthM
+    this.neighbours = neighbours
+  }
+
+  private isNeighbour(index: number, first: number, last: number): boolean {
+    for (let i = Math.max(0, first); i <= last && i < this.neighbours.length; i++) {
+      if (this.neighbours[i].includes(index)) return true
+    }
+    return false
   }
 
   get live(): ReadonlySet<number> {
@@ -25,7 +36,7 @@ export class ChunkWindow {
   }
 
   /**
-   * Missing chunks come nearest-first, at most `maxAdds` of them; chunks well outside the window are
+   * Missing chunks come nearest-first, then the neighbours of the wanted ones, at most `maxAdds` of them; chunks well outside the window are
    * always removed (a boundary does not thrash).
    */
   step(distanceM: number, maxAdds: number): ChunkStep {
@@ -33,11 +44,16 @@ export class ChunkWindow {
     add.length = 0
     remove.length = 0
     const w = wantedChunks(distanceM, this.lengthM, this.wanted)
+    const keepFirst = w.first - DISPOSE_MARGIN_CHUNKS
+    const keepLast = w.last + DISPOSE_MARGIN_CHUNKS
     for (const i of this.liveSet) {
-      if (i < w.first - DISPOSE_MARGIN_CHUNKS || i > w.last + DISPOSE_MARGIN_CHUNKS) insertSorted(remove, i, ascending)
+      if ((i < keepFirst || i > keepLast) && !this.isNeighbour(i, keepFirst, keepLast)) insertSorted(remove, i, ascending)
     }
     for (const i of remove) this.liveSet.delete(i)
     for (let i = w.first; i <= w.last; i++) if (!this.liveSet.has(i)) insertSorted(add, i, this.byNearest)
+    for (let i = w.first; i <= w.last && i < this.neighbours.length; i++) {
+      for (const n of this.neighbours[i]) if (!this.liveSet.has(n) && !add.includes(n)) add.push(n)
+    }
     if (add.length > maxAdds) add.length = Math.max(0, Math.floor(maxAdds))
     for (const i of add) this.liveSet.add(i)
     return this.result

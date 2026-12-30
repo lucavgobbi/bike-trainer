@@ -1,6 +1,7 @@
 import type { Route } from '../route/types'
 import type { RideSnapshot } from '../ride/rideSession'
 import { initChaseCamera, makeChaseCameraStep, stepChaseCamera } from './chaseCamera'
+import { chunkNeighbours } from './chunkNeighbours'
 import { ChunkWindow } from './chunkWindow'
 import { resolveThemeId, type EngineInfo, type EngineStatus, type RenderEngine, type WorldDescription } from './engine'
 import { createFrameState, type FrameState } from './frameState'
@@ -339,7 +340,7 @@ export function createWorldCore(opts: WorldCoreOptions): WorldCoreHandle {
       if (!next) return
       path = buildRoadPath(roadSourceFromRoute(next))
       world = { path, seed: routeSeed(next) }
-      chunkWin = new ChunkWindow(path.lengthM)
+      chunkWin = new ChunkWindow(path.lengthM, chunkNeighbours(path))
       motion = new RiderMotion(path.lengthM)
       motion.reset(0)
       // the rider's smoothed pose deliberately carries over to the next route (as in M3; keeps 90s parity)

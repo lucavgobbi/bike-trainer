@@ -1,5 +1,13 @@
 import type { RoadNode } from './roadPath'
 
+/** One side of a node whose reach stops at another part of the route. */
+export interface Trim {
+  nodeIndex: number
+  /** The route segment (node j to j + 1) that stops it. */
+  segmentIndex: number
+  reachM: number
+}
+
 /** Furthest a ground strip ever runs from the road centre; beyond every theme's far strip edge. */
 export const MAX_REACH_M = 500
 const CELL_M = 50
@@ -11,9 +19,10 @@ const cellKey = (cx: number, cz: number) => (cx + KEY_OFFSET) * KEY_STRIDE + (cz
 /**
  * For every node, how far its lateral ray runs on each side: half the distance to the first route segment the ray
  * crosses (the two segments touching the node excluded), capped at MAX_REACH_M. Right is +lateral, the direction
- * (cos ψ, sin ψ).
+ * (cos ψ, sin ψ). Returns every trimmed side with the segment that trims it.
  */
-export function computeReach(nodes: RoadNode[]): void {
+export function computeReach(nodes: RoadNode[]): Trim[] {
+  const trims: Trim[] = []
   const grid = new Map<number, number[]>()
   for (let j = 0; j < nodes.length - 1; j++) {
     const p = nodes[j]
@@ -33,9 +42,13 @@ export function computeReach(nodes: RoadNode[]): void {
   }
   const maxT = 2 * MAX_REACH_M
 
+  /** The segment the last castRay() stopped at, or -1. */
+  let hit = -1
+
   /** Distance along the ray (ax, az) + t·(ux, uz) to the nearest segment other than i − 1 and i, or Infinity. */
   const castRay = (i: number, ax: number, az: number, ux: number, uz: number): number => {
     let best = Infinity
+    hit = -1
     let cx = Math.floor(ax / CELL_M)
     let cz = Math.floor(az / CELL_M)
     const stepX = ux > 0 ? 1 : -1
@@ -59,7 +72,10 @@ export function computeReach(nodes: RoadNode[]): void {
           const wz = p.z - az
           const t = (wx * ez - wz * ex) / den
           const v = (wx * uz - wz * ux) / den
-          if (t > 0 && v >= -1e-9 && v <= 1 + 1e-9 && t < best) best = t
+          if (t > 0 && v >= -1e-9 && v <= 1 + 1e-9 && t < best) {
+            best = t
+            hit = j
+          }
         }
       }
       if (nextX < nextZ) {
@@ -80,6 +96,9 @@ export function computeReach(nodes: RoadNode[]): void {
     const ux = Math.cos(a.headingRad)
     const uz = Math.sin(a.headingRad)
     a.reachRightM = Math.min(MAX_REACH_M, castRay(i, a.x, a.z, ux, uz) / 2)
+    if (a.reachRightM < MAX_REACH_M) trims.push({ nodeIndex: i, segmentIndex: hit, reachM: a.reachRightM })
     a.reachLeftM = Math.min(MAX_REACH_M, castRay(i, a.x, a.z, -ux, -uz) / 2)
+    if (a.reachLeftM < MAX_REACH_M) trims.push({ nodeIndex: i, segmentIndex: hit, reachM: a.reachLeftM })
   }
+  return trims
 }
